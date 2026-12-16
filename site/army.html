@@ -41,9 +41,9 @@ canvas{display:block}
 const X0=-4.4,X1=4.4,LEFT=-3.55,RIGHT=3.4,GATE_Z=-9,GATE_X=[2.45,4.6],MID=[-2.6,2.3],SLOT=1.05;
 const ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-60;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:16000,bossSp:1.2,big:6,flow:3.4,amps:[3,10]},
+ {kind:'night',gate:300,army:1260,march:.45,hp:2,boss:11000,bossSp:1.2,big:6,flow:3.4,amps:[3,10]},
  {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
- {kind:'night',gate:420,army:1540,march:.45,hp:30,boss:200000,bossSp:1.3,big:7,flow:3.6,amps:[5,100,3]}];
+ {kind:'night',gate:420,army:1540,march:.45,hp:10,boss:80000,bossSp:1.3,big:7,flow:3.6,amps:[5,100,3]}];
 const RATE=.75,SHOT_SP=24,RANGE=17;
 const squadR=n=>.3+.16*Math.sqrt(Math.min(n,300));
 function apply(op,v,n){return Math.max(0,Math.floor(op==='+'?n+v:op==='-'?n-v:op==='x'?n*v:n/v))}
@@ -90,26 +90,21 @@ class Army{
   // every archer fires; many archers share fewer, heavier arrows
   this.fire+=p.n*RATE*dt;const per=Math.max(1,p.n*RATE/32);
   while(this.fire>=per){this.fire-=per;this.shoot(per)}
-  for(let i=this.shots.length;i--;){const s=this.shots[i],z0=s.z;s.z-=SHOT_SP*dt;if(s.tg)s.x+=(s.tg.x-s.x)*Math.min(1,dt*9);
+  // arrows fly dead straight up the bridge and hit the first thing in their column
+  for(let i=this.shots.length;i--;){const s=this.shots[i],z0=s.z;s.z-=SHOT_SP*dt;
    // flying through a damage gate multiplies the arrow
    if(z0>AMP_Z&&s.z<=AMP_Z&&s.x>MID[0]&&s.x<MID[1]){const v=ampAt(L,s.x);if(v>1){s.dmg*=v;s.amp=v;ev.push({k:'amp',x:s.x,v})}}
-   const T=s.tg;
-   if(T&&T.kind==='red'&&s.z<=T.e.z){this.shots.splice(i,1);this.hitRed(T.e,s.dmg);continue}
-   if(T&&T.kind==='boss'&&s.z<=B.z+.6){this.shots.splice(i,1);if(B.hp>0){B.hp-=s.dmg;B.hit=.1;ev.push({k:'bosshit'});if(B.hp<=0){B.hp=0;ev.push({k:'bossdie'})}}continue}
-   if(T&&T.kind==='gate'&&s.z<=GATE_Z+.3){this.shots.splice(i,1);const g=this.gate;if(g.up){g.hp=Math.max(0,g.hp-s.dmg);ev.push({k:'gatehit'});if(g.hp<=0){g.up=false;ev.push({k:'open'})}}continue}
+   let hit=null,hz=-1e9;const nr=Math.min(this.reds.length,260);
+   for(let j=0;j<nr;j++){const e=this.reds[j];if(e.z>hz&&e.z<=z0+.15&&e.z>=s.z-.15&&Math.abs(e.x-s.x)<.3){hit=e;hz=e.z}}
+   const bz=B.z+.6,gz=GATE_Z+.3;
+   if(B.hp>0&&Math.abs(s.x-B.x)<1.1&&z0>=bz&&s.z<=bz&&bz>hz){this.shots.splice(i,1);B.hp-=s.dmg;B.hit=.1;ev.push({k:'bosshit'});if(B.hp<=0){B.hp=0;ev.push({k:'bossdie'})}continue}
+   if(this.gate.up&&s.x>GATE_X[0]&&s.x<GATE_X[1]&&z0>=gz&&s.z<=gz&&gz>hz){this.shots.splice(i,1);const g=this.gate;g.hp=Math.max(0,g.hp-s.dmg);ev.push({k:'gatehit'});if(g.hp<=0){g.up=false;ev.push({k:'open'})}continue}
+   if(hit){this.shots.splice(i,1);this.hitRed(hit,s.dmg);continue}
    if(s.z<-RANGE-2)this.shots.splice(i,1)}
   if(!this.reds.length&&B.hp<=0&&!this.winT)this.winT=1.2;
   if(this.winT>0&&(this.winT-=dt)<=0){this.state='win';ev.push({k:'win'})}}
- shoot(dmg){const p=this.p,r=this.r,x=p.x+(Math.random()-.5)*r*1.4,z=(Math.random()-.5)*r*.6,B=this.boss;let tg=null,best=1e9;
-  // aim at the closest red soldier roughly ahead (only the front of the army can be close), else the boss, else the gate
-  const n=Math.min(this.reds.length,300);
-  for(let i=0;i<n;i++){const e=this.reds[i],dz=z-e.z;if(dz<0||dz>RANGE)continue;const dx=Math.abs(e.x-x);if(dx>1.3+dz*.12)continue;const s=dz+dx*2;if(s<best){best=s;tg=e}}
-  // standing in front of the gate, the archers shoot the gate unless soldiers are right on top of them
-  if(this.gate.up&&x>GATE_X[0]&&x<GATE_X[1]&&best>5)tg={kind:'gate',x};
-  else if(B.hp>0&&Math.abs(B.x-x)<2.2&&z-B.z<RANGE&&z-B.z<best){tg={kind:'boss',x:B.x}}
-  else if(tg)tg={kind:'red',e:tg,x:tg.x};
-  else if(this.gate.up&&x>GATE_X[0]&&x<GATE_X[1])tg={kind:'gate',x};
-  this.shots.push({id:this.id++,x,z,dmg,tg,amp:1});this.ev.push({k:'shot'})}
+ shoot(dmg){const p=this.p,r=this.r,x=p.x+(Math.random()-.5)*Math.min(r,1.6)*1.3,z=(Math.random()-.5)*r*.6;
+  this.shots.push({id:this.id++,x,z,dmg,amp:1});this.ev.push({k:'shot'})}
  hitRed(e,dmg){this.carry=(this.carry||0)+dmg;const HP=this.L.hp;let k=Math.floor(this.carry/HP);this.carry-=k*HP;if(!k){this.ev.push({k:'nick',x:e.x,z:e.z});return}
   const kill=j=>{const d=this.reds.splice(j,1)[0];this.kills++;this.ev.push({k:'die',x:d.x,z:d.z})};
   // heavy arrows take out the soldiers around the one they hit
