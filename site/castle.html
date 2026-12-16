@@ -20,6 +20,8 @@ canvas{display:block}
 #hp b.mid{background:linear-gradient(#ffd34a,#e8a10c)}#hp b.low{background:linear-gradient(#ff7a6a,#e0352a)}
 #hp span{font-size:22px;min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
 #hp.hit{animation:hit .35s}@keyframes hit{25%{transform:translateX(-5px);border-color:#ff5a4a}75%{transform:translateX(5px)}}
+#win{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:64px;font-weight:900;color:#ffd23a;-webkit-text-stroke:3px #7a3b00;text-shadow:0 6px 0 #7a3b00;pointer-events:none;transform:scale(0);opacity:0}
+#win.on{animation:winIn .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes winIn{to{transform:scale(1);opacity:1}}
 #flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,40,30,.6);opacity:0;transition:opacity .4s}
 #tip{position:fixed;left:0;right:0;bottom:14%;text-align:center;pointer-events:none;transition:opacity .5s}
 #tip.wait{opacity:0}
@@ -37,6 +39,7 @@ canvas{display:block}
 <div id="coins"><span id="coinN">0</span><i>◆</i></div>
 <div id="hp"><em>성</em><div class="bar"><b></b></div><span id="hpN">12</span></div>
 <div id="flash"></div>
+<div id="win">승리!</div>
 <div id="tip" class="wait"><span>끌어서 움직이면 알아서 쏴요</span></div>
 <div id="stick"><b></b></div>
 <div id="start"><span>탭해서 시작</span></div>
@@ -57,8 +60,8 @@ const PADS=[{id:'t5',cost:5,x:-2.7,z:-.4},{id:'t15',cost:15,x:3,z:-1.2},{id:'t20
 const KIND={s:{hp:3,sp:1.75,coins:4,dmg:1,r:.4},o:{hp:44,sp:.9,coins:22,dmg:4,r:.9}};
 const SPEED=5,RANGE=5.6,FIRE=.36,T_RANGE=8,T_FIRE=1,T_DMG=3,CASTLE=12;
 // what comes down the path after each tower: seconds between soldiers, seconds between ogres
-// every tower makes the next wave harder; the first towers are gentle, from the fifth on it gets tight and enemies get tougher
-const STAGE=[{s:1.3,o:0},{s:1,o:0},{s:.85,o:15},{s:.72,o:11},{s:.62,o:8.5},{s:.55,o:6.8},{s:.5,o:5.9},{s:.49,o:5.6},{s:.48,o:5.4}];
+// every tower makes the next wave harder; from the fifth on enemies get tougher and big ogres come more often
+const STAGE=[{s:1.25,o:0},{s:.92,o:15},{s:.78,o:10.5},{s:.66,o:8.2},{s:.6,o:6.8},{s:.56,o:6.2},{s:.53,o:5.4},{s:.52,o:4.9},{s:.51,o:4.5}];
 const HP_UP=.1,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
@@ -99,8 +102,8 @@ class Castle{
   // waves: steady soldiers, ogres after the second tower, one last big wave after the fourth
   if(!this.final){const S=STAGE[Math.min(8,this.stage)];this.sCd-=dt;const ramp=Math.max(.8,1-this.t/250);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
    if(S.o){this.oCd-=dt;if(this.oCd<=0){this.oCd=S.o*ramp;this.spawn('o')}}}
-  else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%6?.42:1.5}
-   if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=4.5;ev.push({k:'end'})}}
+  else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%4?.5:1.3}
+   if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=.9;ev.push({k:'end'})}}
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}
   // coins: close ones fly to the archer
   for(let i=this.drops.length;i--;){const c=this.drops[i];c.t+=dt;if(c.t<.45)continue;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);
@@ -113,7 +116,7 @@ class Castle{
     if(n>0){this.payAcc-=n;this.coins-=n;q.paid+=n;ev.push({k:'pay',q,n})}
     if(q.paid>=q.cost){q.done=true;this.payAcc=0;
      if(q.town){this.townDone=true;ev.push({k:'town',q})}
-     else if(q.up){this.up=true;ev.push({k:'up',q});this.final={t:2.5,list:'ossssoossssoossssooossssoosssssoooss'.split('')}}
+     else if(q.up){this.up=true;ev.push({k:'up',q});this.final={t:2.5,list:'oossoossossoosso'.split('')}}
      else{this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q})}
      for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after&&(!r.town2||this.townDone)){r.vis=true;ev.push({k:'pad',q:r})}}}}}
 }
@@ -290,12 +293,12 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 let shake=0,shownCoins=-1,ended=false;
 function build(){for(const v of foeV.values())foePut(v);foeV.clear();for(const v of towerV.values())scene.remove(v.g);towerV.clear();for(const v of padV.values())scene.remove(v.m);padV.clear();
  for(const b of boltV)scene.remove(b.m);boltV.length=0;coinFx.clear();flying.length=0;for(const t of town)t.visible=false;
- game=new Castle();townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
+ game=new Castle();townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';$('win').classList.remove('on');hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
 $('endB').onclick=()=>build();
 function hpShow(){const f=Math.max(0,game.hp)/CASTLE,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low';$('hpN').textContent=Math.ceil(Math.max(0,game.hp))}
 function finish(win){if(ended)return;ended=true;$('endH').textContent=win?'성을 지켰어요':'성이 무너졌어요';
  $('endP').textContent=win?`적 ${game.kills}명을 막고 동전 ${game.got}개를 모았어요.`:`탑 ${game.towers.length}개로 적 ${game.kills}명을 막았어요.`;
- setTimeout(()=>{$('end').style.display='flex'},win?400:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(win){sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}else sfx(220,.4,'sawtooth',.06,.5)}
+ setTimeout(()=>{$('end').style.display='flex'},win?700:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(win){sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}else sfx(220,.4,'sawtooth',.06,.5)}
 
 /* Main loop */
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),camAt=V(0,0,0);
@@ -320,7 +323,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(e.k==='town'){townT=.01;shake=.3;noise(.25,.2,200);sfx(520,.2,'triangle',.08,1.5)}
   if(e.k==='up'){shake=.5;noise(.3,.3,150);sfx(330,.5,'sawtooth',.06,2);setTimeout(()=>sfx(990,.35,'triangle',.08,1.3),200);
    for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;for(const r of v.roofs)r.material=mats.gold;v.g.scale.setScalar(.9);burst(w.x,3,w.z,14,mats.spark,4,.18,.7,3)}}
-  if(e.k==='end')pullT=.01;
+  if(e.k==='end'){pullT=.01;shake=.4;$('win').classList.add('on');
+   const notes=[523,659,784,1047];notes.forEach((f,i)=>setTimeout(()=>sfx(f,.28,'triangle',.08),i*110));setTimeout(()=>{sfx(1047,.6,'triangle',.07);sfx(1319,.6,'sine',.05)},460);
+   for(let i=0;i<6;i++)setTimeout(()=>{burst(rnd(-6,3),rnd(2,4),rnd(-5,4),24,mats.spark,5,.2,1,5);burst(rnd(-6,3),rnd(2,4),rnd(-5,4),14,mats.gold,4,.22,1.1,5);noise(.12,.1,1500)},i*140)}
   if(e.k==='win')finish(true);if(e.k==='lose')finish(false)}
  g.ev.length=0;coinSnd-=dt;
  // enemies
