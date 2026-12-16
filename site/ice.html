@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>얼음 마을 살리기</title>
+<title>Save the Frozen Village</title>
 <meta name="claude:search" content="Portrait 3D idle-arcade game on a frozen river that ends in a waterfall. Drag to move a fur-hooded worker who spins two hammers, smashes drifting ice blocks with whole tuna frozen inside, carries the fish to a log-fenced wooden camp where a butcher chops them into steaks, then serves the steaks to a huge hungry crowd behind the fence and spends the cash on helpers, a bigger stack, conveyor belts and a locked gate to a soup pot. Snowy low-poly look in white, ice blue and warm wood. Korean.">
 <style>
 *{box-sizing:border-box}
@@ -23,18 +23,41 @@ canvas{display:block}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #end h2{margin:0;font-size:34px;color:#1b3a52}#end p{margin:0;color:#4b6170;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:14px;min-height:56px;min-width:210px;font:inherit;font-size:20px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#13232f}
+html:lang(th),html:lang(th) body{line-height:1.45}
 </style>
 </head>
 <body>
-<div id="hungry" style="display:none;position:fixed;top:58px;left:12px;width:190px;background:rgba(19,35,47,.78);border-radius:12px;padding:6px 8px;color:#fff;font-size:13px;pointer-events:none"><div id="hungryT">배고픈 사람들</div><div style="height:9px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:4px;overflow:hidden"><div id="hungryF" style="height:100%;width:100%;background:#3fd25c;transition:width .2s"></div></div></div>
+<div id="hungry" style="display:none;position:fixed;top:58px;left:12px;width:190px;background:rgba(19,35,47,.78);border-radius:12px;padding:6px 8px;color:#fff;font-size:13px;pointer-events:none"><div id="hungryT" data-tr="hungry"></div><div style="height:9px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:4px;overflow:hidden"><div id="hungryF" style="height:100%;width:100%;background:#3fd25c;transition:width .2s"></div></div></div>
 <div id="cash"><i>$</i><span id="cashN">0</span></div>
-<div id="tip"><span>끌어서 움직여 얼음 속 참치를 잡으세요</span></div>
+<div id="tip"><span data-tr="tip"></span></div>
 <div id="stick"><b></b></div>
 <div id="white"></div>
-<div id="start"><span>탭해서 시작</span></div>
-<div id="end"><h2>마을이 살아났어요</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end"><h2 data-tr="win"></h2><p id="endP"></p><button id="endB" data-tr="again"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Save the Frozen Village",hungry:"Hungry villagers",angry:"They're angry! They pay less now",tip:"Drag to move and catch the tuna in the ice",win:"The village is alive again",winP:"You shared fish with {n} starving villagers.",hard:"Hard ice is coming faster! Don't let the people go hungry",start:"Tap to start",again:"Play again"},
+ko:{title:"얼음 마을 살리기",hungry:"배고픈 사람들",angry:"화났어요! 돈을 조금만 내요",tip:"끌어서 움직여 얼음 속 참치를 잡으세요",win:"마을이 살아났어요",winP:"굶던 마을 사람 {n}명에게 생선을 나눠줬어요.",hard:"단단한 얼음이 더 빨리 내려와요! 사람들을 굶기지 마세요",start:"탭해서 시작",again:"다시 하기"},
+ja:{title:"氷の村を救え",hungry:"お腹をすかせた人たち",angry:"怒ってる！払うお金が減るよ",tip:"ドラッグで移動して氷の中のマグロを捕まえよう",win:"村がよみがえった",winP:"お腹をすかせた村人{n}人に魚を配った。",hard:"硬い氷がもっと速く流れてくる！みんなを飢えさせないで",start:"タップでスタート",again:"もう一度"},
+'zh-Hans':{title:"拯救冰雪村庄",hungry:"饥饿的村民",angry:"他们生气了！付的钱变少了",tip:"拖动移动，抓住冰里的金枪鱼",win:"村庄得救了",winP:"你把鱼分给了 {n} 位挨饿的村民。",hard:"坚冰来得更快了！别让大家挨饿",start:"点击开始",again:"再来一次"},
+'zh-Hant':{title:"拯救冰雪村莊",hungry:"飢餓的村民",angry:"他們生氣了！付的錢變少了",tip:"拖曳移動，抓住冰裡的鮪魚",win:"村莊得救了",winP:"你把魚分給了 {n} 位挨餓的村民。",hard:"堅冰來得更快了！別讓大家挨餓",start:"點擊開始",again:"再來一次"},
+vi:{title:"Cứu ngôi làng băng giá",hungry:"Dân làng đang đói",angry:"Họ giận rồi! Họ trả ít tiền hơn",tip:"Kéo để di chuyển và bắt cá ngừ trong băng",win:"Ngôi làng đã hồi sinh",winP:"Bạn đã chia cá cho {n} dân làng đang đói.",hard:"Băng cứng trôi xuống nhanh hơn! Đừng để mọi người đói",start:"Chạm để bắt đầu",again:"Chơi lại"},
+th:{title:"ช่วยหมู่บ้านน้ำแข็ง",hungry:"ชาวบ้านที่หิวโหย",angry:"พวกเขาโกรธแล้ว! จ่ายเงินน้อยลง",tip:"ลากเพื่อเคลื่อนที่และจับปลาทูน่าในน้ำแข็ง",win:"หมู่บ้านกลับมามีชีวิตแล้ว",winP:"คุณแบ่งปลาให้ชาวบ้านที่หิวโหย {n} คน",hard:"น้ำแข็งแข็งไหลลงมาเร็วขึ้น! อย่าปล่อยให้ผู้คนหิว",start:"แตะเพื่อเริ่ม",again:"เล่นอีกครั้ง"},
+id:{title:"Selamatkan Desa Es",hungry:"Warga yang lapar",angry:"Mereka marah! Bayarnya jadi sedikit",tip:"Geser untuk bergerak dan tangkap tuna di dalam es",win:"Desa hidup kembali",winP:"Kamu membagikan ikan kepada {n} warga yang kelaparan.",hard:"Es keras datang lebih cepat! Jangan biarkan warga kelaparan",start:"Ketuk untuk mulai",again:"Main lagi"},
+tl:{title:"Iligtas ang Nayong Yelo",hungry:"Mga gutom na taganayon",angry:"Galit na sila! Kaunti na lang ang bayad",tip:"I-drag para gumalaw at hulihin ang tuna sa yelo",win:"Muling nabuhay ang nayon",winP:"Nabigyan mo ng isda ang {n} gutom na taganayon.",hard:"Mas mabilis na ang matigas na yelo! Huwag hayaang magutom ang mga tao",start:"I-tap para magsimula",again:"Maglaro ulit"},
+ar:{title:"أنقذ قرية الجليد",hungry:"القرويون الجائعون",angry:"غضبوا! سيدفعون أقل",tip:"اسحب للتحرك واصطد التونة داخل الجليد",win:"عادت الحياة إلى القرية",winP:"القرويون الجائعون الذين أطعمتهم سمكًا: {n}",hard:"الجليد الصلب ينزل أسرع! لا تترك الناس جائعين",start:"اضغط للبدء",again:"العب مجددًا"},
+arz:{title:"أنقذ قرية التلج",hungry:"الناس الجعانة",angry:"زعلوا! هيدفعوا أقل",tip:"اسحب عشان تتحرك واصطاد التونة اللي جوه التلج",win:"القرية رجعت تعيش",winP:"الناس الجعانة اللي أكّلتهم سمك: {n}",hard:"التلج الجامد بينزل أسرع! ما تسيبش الناس جعانة",start:"دوس عشان تبدأ",again:"العب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
 <script id="logic">
 /* Game rules, no drawing. Ice blocks with fish drift down a frozen river toward a waterfall.
    The worker smashes them, brings fish to the camp, the butcher cuts steaks, the crowd pays. */
@@ -374,7 +397,7 @@ function onUnlock(e){sfx(520,.12,'triangle',.08,2);setTimeout(()=>sfx(780,.2,'tr
  if(e.id==='hire')for(const h of game.helpers){const v=hammers(person(mats.helper,mats.helperD,{hood:mats.helperD,beard:true}));v.g.scale.setScalar(.92);v.g.position.set(h.x,0,h.z);helperV.push(v);burst(h.x,.5,h.z,12,mats.fur,2,.2,.6,4)}
  if(e.id==='belt'){beltVA.visible=beltVB.visible=true;beltVA.scale.setScalar(.01);beltVB.scale.setScalar(.01)}
  if(e.id==='gate'){pot.visible=true;pot.scale.setScalar(.01)}}
-function finish(){$('white').style.opacity=1;setTimeout(()=>{$('endP').textContent=`굶던 마을 사람 ${game.fed}명에게 생선을 나눠줬어요.`;$('end').style.display='flex'},1300);
+function finish(){$('white').style.opacity=1;setTimeout(()=>{$('endP').textContent=tr('winP',{n:game.fed});$('end').style.display='flex'},1300);
  parent.postMessage({adslop:'win'},'*');sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}
 
 /* Main loop */
@@ -393,7 +416,7 @@ let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/100
   if(e.k==='chip'){const v=blockV.get(e.b.id);if(v){v.hit=.12;v.cr.geometry.setDrawRange(0,Math.round(v.n*(1-e.b.hp/e.b.max))&~1)}
    if(e.who===p||Math.random()<.4){noise(.07,.05,2200);sfx(rnd(900,1200),.03,'square',.015)}burst(e.b.x+rnd(-.5,.5),e.b.s*.6,e.b.z+rnd(-.5,.5),2,mats.shard,2.5,.14,.45,3)}
   if(e.k==='bfall'){SND.splash();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}for(let i=0;i<6;i++)overFall('ice',e.b.x+rnd(-e.b.h,e.b.h));for(let i=0;i<e.b.fish;i++)overFall('fish',e.b.x+rnd(-.4,.4));sfx(160,.25,'sine',.06,.5)}
-  if(e.k==='hard'){const t=$('tip');t.firstElementChild.textContent='단단한 얼음이 더 빨리 내려와요! 사람들을 굶기지 마세요';t.style.opacity=1;setTimeout(()=>t.style.opacity=0,3200)}
+  if(e.k==='hard'){const t=$('tip');t.firstElementChild.textContent=tr('hard');t.style.opacity=1;setTimeout(()=>t.style.opacity=0,3200)}
   if(e.k==='break'){SND.crack();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}burst(e.b.x,e.b.s*.5,e.b.z,14+e.b.fish*6,mats.shard,4.5,.3,.9,5);
    if(e.who===p){shake=Math.max(shake,.14);noise(.22,.14,500);sfx(180,.12,'sine',.08,.5)}else noise(.08,.1,600)}
   if(e.k==='catch'){fly('fish',V(e.x,.8,e.z),null,.32,1.6).target=true;sfx(rnd(620,720),.05,'triangle',.04)}
@@ -443,7 +466,7 @@ let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/100
   if(t>=1){put(f.o,f.kind);fliers.splice(i,1);f.after&&f.after()}}
  for(let i=fallers.length;i--;){const f=fallers[i];f.v.y-=12*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.x+=dt*f.r;if(f.o.position.y<-5){burst(f.o.position.x,-4.9,f.o.position.z,4,mats.foam,1.5,.18,.5,3);if(f.kind==='fish')put(f.o,'fish');else scene.remove(f.o);fallers.splice(i,1)}}
  if(Math.random()<dt*2.5)overFall('ice',rnd(-8.6,-3.4));
- stepPts(dt);eat=Math.max(0,eat-dt*3);const angry=g.hard?g.hunger>HUNGRY:g.hunger>6;$('hungry').style.display=g.hard&&g.state==='play'?'block':'none';if(g.hard){const f=Math.max(0,1-g.hunger/HUNGRY);$('hungryF').style.width=(f*100)+'%';$('hungryF').style.background=f>.4?'#3fd25c':f>0?'#ffb020':'#f0402a';$('hungryT').textContent=f>0?'배고픈 사람들':'화났어요! 돈을 조금만 내요'}drawCrowd(clock,angry,eat);
+ stepPts(dt);eat=Math.max(0,eat-dt*3);const angry=g.hard?g.hunger>HUNGRY:g.hunger>6;$('hungry').style.display=g.hard&&g.state==='play'?'block':'none';if(g.hard){const f=Math.max(0,1-g.hunger/HUNGRY);$('hungryF').style.width=(f*100)+'%';$('hungryF').style.background=f>.4?'#3fd25c':f>0?'#ffb020':'#f0402a';$('hungryT').textContent=tr(f>0?'hungry':'angry')}drawCrowd(clock,angry,eat);
  for(const b of bubbles){const c=CROWD[b.i];b.s.position.set(c.x,2.55+Math.sin(clock*3+b.ph)*.1,c.z);b.s.material.map=bubT[(angry||b.angry&&g.hunger>2.5)?1:0];b.s.visible=g.state==='play'}
  fall.material.map.offset.y+=dt*1.6;riverTex.offset.y-=dt*.08;
  matGlow.visible=p.steak>0;dropGlow.visible=p.fish>0;dropGlow.material.opacity=.4+Math.sin(clock*8)*.2;matGlow.material.opacity=.22+Math.sin(clock*8)*.12;
