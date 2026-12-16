@@ -1,0 +1,101 @@
+// Serves the game, stores anonymous usage events and matches ads to games.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const{match}=require('./match.js'),maker=require('./make.js');
+const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
+const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['pin','run','tower']),NAME={pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기'};
+fs.mkdirSync(DIR,{recursive:true});
+const page=fs.readFileSync(path.join(__dirname,'site/index.html'));
+// What a visitor sent stays in memory for 15 minutes so a game can be built from it.
+const recent=new Map();setInterval(()=>{for(const[k,c]of recent)if(Date.now()-c.t>9e5)recent.delete(k)},60000).unref();
+let hits=new Map(),asks=new Map();setInterval(()=>hits=new Map(),60000).unref();setInterval(()=>asks=new Map(),600000).unref();
+
+function parse(body){
+  let e;try{e=JSON.parse(body)}catch{return null}
+  if(!e||!NAMES.has(e.n)||typeof e.v!=='string'||!/^[a-z0-9-]{8,40}$/.test(e.v))return null;
+  const r={t:Date.now(),n:e.n,v:e.v};
+  if(GAMES.has(e.k))r.k=e.k;
+  if(Number.isInteger(e.l)&&e.l>=0&&e.l<1000)r.l=e.l;
+  if(typeof e.r==='string'&&/^[\w.-]{1,60}$/.test(e.r))r.r=e.r;
+  return r}
+
+function summarize(lines){
+  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0}};
+  for(const s of lines){let e;try{e=JSON.parse(s)}catch{continue}
+    const v=V.get(e.v)||{starts:0,attach:false,ref:'direct',t:e.t};V.set(e.v,v);
+    if(e.n==='visit'&&e.r&&v.ref==='direct')v.ref=e.r;
+    if(e.n==='start')v.starts++;
+    if(e.n==='screenshot'||e.n==='link'||e.n==='submit')v.attach=true;
+    if(e.n in fit)fit[e.n]++;
+    if(e.k&&games[e.k]&&e.n in games[e.k])games[e.k][e.n]++}
+  const group=f=>{const o={};for(const v of V.values()){const k=f(v),g=o[k]||=({visitors:0,started:0,two:0,attach:0});g.visitors++;g.started+=v.starts>0;g.two+=v.starts>1;g.attach+=v.attach}return o};
+  return{all:group(()=>'all').all||{visitors:0,started:0,two:0,attach:0},refs:group(v=>v.ref),days:group(v=>new Date(v.t+9*36e5).toISOString().slice(0,10)),games,fit}}
+
+function parseAsk(body){
+  let a;try{a=JSON.parse(body)}catch{return null}
+  if(!a||typeof a.text!=='string'||!Array.isArray(a.images)||a.images.length>8)return null;
+  const images=[];for(const d of a.images){if(typeof d!=='string'||d.length<100||!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d))return null;images.push({type:'image/jpeg',data:d})}
+  const text=a.text.trim().slice(0,1000);
+  return text||images.length?{text,images,kind:a.kind==='video'?'영상':images.length?'사진':'',save:a.count===true}:null}
+
+function statsPage(s,wanted){
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-',esc=x=>String(x).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+  const rows=o=>Object.entries(o).sort((a,b)=>b[1].visitors-a[1].visitors).map(([k,g])=>`<tr><th>${esc(k)}<td>${g.visitors}<td>${pct(g.started,g.visitors)}<td>${pct(g.two,g.visitors)}<td>${pct(g.attach,g.visitors)}`).join('');
+  const head='<tr><th><th>방문자<th>시작<th>두 판 이상<th>광고 입력';
+  const goal=(name,a,target)=>`<tr><th>${name}<td>${a} / ${s.all.visitors}명<td>${pct(a,s.all.visitors)}<td>${target}%<td>${s.all.visitors<100?'표본 부족':a/s.all.visitors*100>=target?'달성':'미달'}`;
+  return`<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AdSlop 통계</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px;color:#13232f;background:#f4f8fa}h1{font-size:26px;margin:0}h2{font-size:18px;margin:28px 0 8px}div{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;font-variant-numeric:tabular-nums}td,th{padding:9px 10px;border-bottom:1px solid #dce6ec;text-align:right;white-space:nowrap}th:first-child{text-align:left}.w{white-space:normal;overflow-wrap:anywhere;font-weight:400;min-width:220px}</style>
+<h1>방문자 ${s.all.visitors}명</h1><p>판단에는 100명 이상이 필요합니다. 방문자는 브라우저 기준입니다.</p>
+<h2>검증 기준</h2><div><table><tr><th><th>인원<th>비율<th>목표<th>결과${goal('게임 시작',s.all.started,50)}${goal('두 판 이상 시작',s.all.two,30)}${goal('광고 입력',s.all.attach,10)}</table></div>
+<h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[w.game]:'없음')}`).join('')}</table></div>
+<h2>유입 경로별</h2><div><table>${head}${rows(s.refs)}</table></div>
+<h2>첫 방문일별 (한국 시간)</h2><div><table>${head}${rows(s.days)}</table></div>
+<h2>게임별</h2><div><table><tr><th><th>시작<th>승리<th>패배${Object.entries(s.games).map(([k,g])=>`<tr><th>${NAME[k]}<td>${g.start}<td>${g.win}<td>${g.lose}`).join('')}</table></div></html>`}
+
+function allowed(req){
+  if(!KEY)return false;
+  const given=Buffer.from((req.headers.authorization||'').replace(/^Basic /,''),'base64').toString().replace(/^[^:]*:/,''),h=x=>crypto.createHash('sha256').update(x).digest();
+  return crypto.timingSafeEqual(h(given),h(KEY))}
+
+const server=http.createServer((req,res)=>{
+  const url=req.url.split('?')[0],send=(c,b='',h={})=>{res.writeHead(c,{'X-Content-Type-Options':'nosniff',...h});res.end(req.method==='HEAD'?undefined:b)},html={'Content-Type':'text/html; charset=utf-8'};
+  if(req.method==='POST'&&url==='/e'){
+    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(hits.get(ip)||0)+1;hits.set(ip,n);
+    if(n>240){req.resume();return send(429)}
+    let body='',big=false;
+    req.on('data',d=>{if(body.length+d.length>500)big=true;else body+=d});
+    req.on('end',()=>{const e=big?null:parse(body);if(!e)return send(400);
+      fs.stat(LOG,(_,st)=>{if(st&&st.size>MAX_LOG)return send(507);fs.appendFile(LOG,JSON.stringify(e)+'\n',err=>{if(err)console.error('event write failed',err.code);send(err?500:204)})})});
+    return}
+  if(req.method==='POST'&&url==='/match'){
+    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(asks.get(ip)||0)+1;asks.set(ip,n);
+    if(n>20){req.resume();return send(429)}
+    const parts=[];let size=0;
+    req.on('data',d=>{size+=d.length;if(size<=6e6)parts.push(d)});
+    req.on('end',async()=>{if(size>6e6)return send(413);
+      const a=parseAsk(Buffer.concat(parts).toString());if(!a)return send(400);
+      try{const r=await match(a);
+        if(a.save)fs.stat(ASKS,(_,st)=>{if(!st||st.size<MAX_LOG)fs.appendFile(ASKS,JSON.stringify({t:Date.now(),text:a.text,kind:a.kind,game:r.game,via:r.via,summary:r.summary})+'\n',e=>e&&console.error('request write failed',e.code))});
+        const id=crypto.randomBytes(9).toString('hex');
+        if(r.via==='ai'){if(recent.size>=60)recent.delete(recent.keys().next().value);recent.set(id,{...r.context,summary:r.summary,t:Date.now()})}
+        send(200,JSON.stringify({id,game:r.game,same:r.same,canMake:r.via==='ai'&&!!r.summary&&maker.canMake(),via:r.via,summary:r.summary,linkSeen:r.linkSeen,pictureUnread:!!r.pictureUnread}),{'Content-Type':'application/json','Cache-Control':'no-store'})
+      }catch(e){console.error('match failed',e.message);send(500)}});
+    return}
+  if(req.method==='POST'&&url==='/make'){
+    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(asks.get('m'+ip)||0)+1;asks.set('m'+ip,n);let body='';
+    req.on('data',d=>{if(body.length<200)body+=d});
+    req.on('end',()=>{const c=recent.get(body);if(!c)return send(404);if(n>3)return send(429);
+      const r=maker.begin(c);if(r.error)return send(503);recent.delete(body);send(200,JSON.stringify(r),{'Content-Type':'application/json'})});
+    return}
+  if(req.method!=='GET'&&req.method!=='HEAD')return send(405);
+  const g=url.match(/^\/(make|g)\/([a-f0-9]{18})$/);
+  if(g&&g[1]==='make')return send(200,JSON.stringify({state:maker.status(g[2])}),{'Content-Type':'application/json','Cache-Control':'no-store'});
+  if(g)return fs.readFile(maker.file(g[2]),(e,d)=>e?send(404):send(200,d,maker.HEADERS));
+  if(url==='/health')return send(200,'ok');
+  if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
+  if(url==='/stats'){
+    if(!allowed(req))return send(401,'비밀번호가 필요합니다.',{'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="stats"'});
+    const read=f=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(Boolean)}catch(e){if(e.code==='ENOENT')return[];throw e}};
+    try{return send(200,statsPage(summarize(read(LOG)),read(ASKS).slice(-100).reverse().map(x=>JSON.parse(x))),{...html,'Cache-Control':'no-store'})}catch(e){console.error('stats failed',e.message);return send(500)}}
+  send(404)});
+server.listen(process.env.PORT||4173,()=>console.log('listening',server.address().port));
+process.on('SIGTERM',()=>server.close(()=>process.exit(0)));

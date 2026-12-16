@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"adslop","runtimeExecutable":"python3","runtimeArgs":["-m","http.server","4173","--directory","site"],"port":4173}]}
+{"version":"0.0.1","configurations":[{"name":"adslop","runtimeExecutable":"npm","runtimeArgs":["start"],"port":4173}]}
