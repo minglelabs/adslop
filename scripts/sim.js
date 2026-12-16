@@ -49,8 +49,8 @@ function bot(g){const p=g.p,q=g.pads.find(q=>!q.done);let T=null;
  const[a,b]=WALL,side=o=>Math.sign((b[0]-a[0])*(o.z-a[1])-(b[1]-a[1])*(o.x-a[0]));
  if(side(p)!==side(T)&&(p.x<-1.4||T.x<-1.4)&&Math.hypot(p.x+1.2,p.z-1.9)>.4)T={x:-1.2,z:1.9};
  const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d;g.jz=dz/d}else g.jx=g.jz=0}
-for(let k=0;k<3;k++){const g=new Castle();let t=0;while(g.state==='play'&&t<400){bot(g);g.update(1/60);t+=1/60}
- console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);if(g.state!=='win')throw new Error('castle bot did not win')}
+const R=Math.random;for(let k=0;k<3;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Castle();let t=0;while(g.state==='play'&&t<400){bot(g);g.update(1/60);t+=1/60}
+ console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);if(g.state!=='win')throw new Error('castle bot did not win')}Math.random=R;
 {const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp);if(g.state!=='lose')throw new Error('castle must be lost without towers')}
 `)()}
 // car jam: the hint bot clears every lot; the lot is built so the hinted order always works
