@@ -145,7 +145,7 @@ const stone=(base,line)=>ctex(256,256,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,
 const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#c9c6c3','#9c9894'),roughness:.9}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
  wallN:M(0x8d8a93),wallN2:M(0x6f6c78),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
- blue:M(0x2f6fe0),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
+ blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
  red:M(0xd8261f),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf3ece6),bossR:M(0xc22a20,{metalness:.3,roughness:.5}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
  arrow:new THREE.MeshBasicMaterial({color:0xffe14a}),glow:new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),
  spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
@@ -177,11 +177,11 @@ function bridge(day){while(world.children.length)world.remove(world.children[0])
 function signTex(text,bg,edge){return ctex(256,140,(c,w,h)=>{c.fillStyle=edge;c.fillRect(0,0,w,h);c.fillStyle=bg;c.fillRect(10,10,w-20,h-20);
  c.fillStyle='rgba(255,255,255,.18)';c.fillRect(10,10,w-20,(h-20)*.42);
  c.font='900 86px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
- c.lineWidth=12;c.strokeStyle=edge;c.strokeText(text,w/2,h/2+4);c.fillStyle='#fff';c.fillText(text,w/2,h/2+4)})}
-const boxMat={1:[new THREE.MeshStandardMaterial({map:signTex('+1','#3d86ee','#1f4fa8'),roughness:.6}),M(0x2558b8)],
- 99:[new THREE.MeshStandardMaterial({map:signTex('+99','#f6c21c','#b8860a'),roughness:.6}),M(0xd19a0e)]};
+ c.lineWidth=12;c.strokeStyle='rgba(0,0,0,.28)';c.strokeText(text,w/2,h/2+6);c.fillStyle='#fff';c.fillText(text,w/2,h/2+4)})}
+const boxMat={1:[new THREE.MeshStandardMaterial({map:signTex('+1','#3f8cf0','#d7e9ff'),roughness:.6}),M(0x2558b8)],
+ 99:[new THREE.MeshStandardMaterial({map:signTex('+99','#ffcf1f','#fff1a6'),roughness:.6}),M(0xd19a0e)]};
 function boxMesh(v){const[face,side]=boxMat[v],g=new THREE.Group();
- const m=new THREE.Mesh(G.box,[side,side,side,side,face,side]);m.scale.set(v===99?1.25:1.2,.72,.3);m.position.y=.5;m.rotation.x=-.18;m.castShadow=true;g.add(m);
+ const m=new THREE.Mesh(G.box,[side,side,side,side,face,side]);m.scale.set(v===99?1.25:1.15,.85,.14);m.position.y=.62;m.rotation.x=-.3;m.castShadow=true;g.add(m);
  mesh(G.box,side,v===99?1.25:1.2,.16,.42,0,.08,.02,g);world.add(g);return g}
 
 /* The gate: wooden planks between stone posts, with a counter plaque */
@@ -212,7 +212,7 @@ function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.castShadow
 const soldierBody=new THREE.CylinderGeometry(.11,.15,.36,8),soldierHead=new THREE.SphereGeometry(.105,10,8),bowGeo=new THREE.BoxGeometry(.04,.3,.04);
 const RED_N=1600,BLUE_N=300;
 const redB=inst(soldierBody,mats.red,RED_N),redH=inst(soldierHead,mats.redD,RED_N);
-const bluB=inst(soldierBody,mats.blue,BLUE_N),bluH=inst(soldierHead,mats.steel,BLUE_N),bluW=inst(bowGeo,mats.gold,BLUE_N);
+const bluB=inst(soldierBody,mats.blue,BLUE_N),bluH=inst(soldierHead,mats.helm,BLUE_N),bluW=inst(bowGeo,mats.gold,BLUE_N);
 const arrowGeo=new THREE.BoxGeometry(.06,.06,.9),glowGeo=new THREE.BoxGeometry(.2,.2,1.5);
 const arrI=inst(arrowGeo,mats.arrow,140),glwI=inst(glowGeo,mats.glow,140);arrI.castShadow=glwI.castShadow=false;
 const tmp=new THREE.Object3D();
@@ -235,7 +235,7 @@ function bossDraw(hp,max){const c=bossBar.c.getContext('2d');c.clearRect(0,0,256
  c.font='900 26px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#1b1f26';c.strokeText(String(Math.ceil(hp)),128,35);c.fillStyle='#fff';c.fillText(String(Math.ceil(hp)),128,35);bossBar.tex.needsUpdate=true}
 
 /* The squad count floats above the squad */
-const countS=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(2.8,1.4,1);s.renderOrder=6;scene.add(s);return{s,c,tex,shown:-1}})();
+const countS=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(1.9,.95,1);s.renderOrder=6;scene.add(s);return{s,c,tex,shown:-1}})();
 function countDraw(n){const c=countS.c.getContext('2d');c.clearRect(0,0,256,128);c.font='900 92px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  c.lineWidth=12;c.strokeStyle='rgba(20,30,60,.85)';c.strokeText(String(n),128,66);c.fillStyle='#fff';c.fillText(String(n),128,66);countS.tex.needsUpdate=true}
 
@@ -294,7 +294,7 @@ function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.tog
  if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
 
 /* Main loop */
-const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[12,9.5,-14];let camX=0,crowdN=0;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[14,12.5,-15];let camX=0,crowdN=0;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?52:38;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
