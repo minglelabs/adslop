@@ -315,7 +315,7 @@ function build(l){level=l;for(const v of boxV.values())world.remove(v);boxV.clea
  if(!day){if(!gateV)gateMesh();gateV.g.visible=true;gateV.g.position.y=0;gateV.g.rotation.x=0;gateV.shown=-1;gateV.drop=0}
  else for(const p of game.pairs){const g=pairMesh(p);pairV.set(p.id,g)}
  ampMesh(game.L);
- boss.visible=!day;camera.fov=day?50:46;camera.updateProjectionMatrix();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
+ boss.visible=!day;camera.userData.fov=day?50:46;resize();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
  $('lv').textContent=(l+1)+'판';$('end').style.display='none';ended=false;countS.shown=-1}
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
@@ -327,7 +327,7 @@ function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.tog
 
 /* Main loop */
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[15,12.5,-10];let camX=0,crowdN=0;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?52:38;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?(camera.userData.fov||52):38;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
 function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*r,Math.sin(a)*r*.75]}
