@@ -9,6 +9,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1730;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(5,10,25,.25);cursor:pointer;z-index:5}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
+@keyframes pop{50%{transform:scale(1.12)}}
 #lv{position:fixed;top:12px;left:12px;color:#fff;background:rgba(10,16,30,.55);border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:5px 10px;font-size:15px;pointer-events:none}
 #tip{position:fixed;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;transition:opacity .5s}
 #tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
@@ -24,6 +27,7 @@ canvas{display:block}
 </head>
 <body>
 <div id="lv">1판</div>
+<div id="start"><span>탭해서 시작</span></div>
 <div id="tip"><span><b id="hand">👆</b> 끌어서 좌우로 움직이면 알아서 쏴요</span></div>
 <div id="end"><h2 id="endH">승리</h2><p id="endP"></p><button id="endB">다음 판</button><button id="endR" class="sub">다시 하기</button></div>
 
@@ -130,8 +134,8 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,.1,160);
-const hemi=new THREE.HemisphereLight(0xdfe8ff,0x2a3350,.62);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,.75);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+const hemi=new THREE.HemisphereLight(0xf2f5ff,0x50586e,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:30,bottom:-10,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
 function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t}
@@ -140,13 +144,13 @@ function mesh(geo,mat,sx=1,sy=1,sz=1,x=0,y=0,z=0,parent=scene,shadow=true){const
 
 /* Stone floor: pale flagstones with dark grout, for the night bridge; warm cream for the day bridge */
 const stone=(base,line)=>ctex(256,256,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);
- for(let y=0;y<4;y++)for(let x=0;x<4;x++){const o=y%2?32:0;c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${rnd(.02,.07)})`;c.fillRect(x*64+o,y*64,64,64)}
- c.strokeStyle=line;c.lineWidth=3;for(let y=0;y<=4;y++){c.beginPath();c.moveTo(0,y*64);c.lineTo(w,y*64);c.stroke();for(let x=0;x<=4;x++){const o=y%2?32:0;c.beginPath();c.moveTo(x*64+o,y*64);c.lineTo(x*64+o,y*64+64);c.stroke()}}},[4,18]);
-const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#c9c6c3','#9c9894'),roughness:.9}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
- wallN:M(0x8d8a93),wallN2:M(0x6f6c78),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
+ for(let i=0;i<900;i++){c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.025)`;c.fillRect(rnd(0,w),rnd(0,h),rnd(2,10),rnd(2,10))}
+ c.strokeStyle=line;c.lineWidth=1.5;c.globalAlpha=.35;for(let y=0;y<=2;y++){c.beginPath();c.moveTo(0,y*128);c.lineTo(w,y*128);c.stroke()}c.globalAlpha=1},[2,18]);
+const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#cfcfd4','#a9a9b2'),roughness:.95}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
+ wallN:M(0x9b98a6),wallN2:M(0x5d5a6c),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
  blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
- red:M(0xd8261f),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf3ece6),bossR:M(0xc22a20,{metalness:.3,roughness:.5}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
+ red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf3ece6),plate:M(0xf1eef0,{metalness:.35,roughness:.35}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
  arrow:new THREE.MeshBasicMaterial({color:0xffe14a}),glow:new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),
  spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
 
@@ -174,15 +178,15 @@ function bridge(day){while(world.children.length)world.remove(world.children[0])
  floor.receiveShadow=true}
 
 /* Number boxes: blue +1 and yellow +99 signs */
-function signTex(text,bg,edge){return ctex(256,140,(c,w,h)=>{c.fillStyle=edge;c.fillRect(0,0,w,h);c.fillStyle=bg;c.fillRect(10,10,w-20,h-20);
- c.fillStyle='rgba(255,255,255,.18)';c.fillRect(10,10,w-20,(h-20)*.42);
+function signTex(text,bg,edge){return ctex(256,140,(c,w,h)=>{c.fillStyle=edge;c.beginPath();c.roundRect(2,2,w-4,h-4,18);c.fill();c.fillStyle=bg;c.beginPath();c.roundRect(11,11,w-22,h-22,12);c.fill();
+ const gr=c.createLinearGradient(0,11,0,h-11);gr.addColorStop(0,'rgba(255,255,255,.28)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.12)');c.fillStyle=gr;c.beginPath();c.roundRect(11,11,w-22,h-22,12);c.fill();
  c.font='900 86px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  c.lineWidth=12;c.strokeStyle='rgba(0,0,0,.28)';c.strokeText(text,w/2,h/2+6);c.fillStyle='#fff';c.fillText(text,w/2,h/2+4)})}
-const boxMat={1:[new THREE.MeshStandardMaterial({map:signTex('+1','#3f8cf0','#d7e9ff'),roughness:.6}),M(0x2558b8)],
- 99:[new THREE.MeshStandardMaterial({map:signTex('+99','#ffcf1f','#fff1a6'),roughness:.6}),M(0xd19a0e)]};
+const boxMat={1:[new THREE.MeshStandardMaterial({map:signTex('+1','#3f8cf0','#d7e9ff'),roughness:.6,alphaTest:.5,side:THREE.DoubleSide}),M(0x2558b8)],
+ 99:[new THREE.MeshStandardMaterial({map:signTex('+99','#ffcf1f','#fff1a6'),roughness:.6,alphaTest:.5,side:THREE.DoubleSide}),M(0xd19a0e)]};
 function boxMesh(v){const[face,side]=boxMat[v],g=new THREE.Group();
- const m=new THREE.Mesh(G.box,[side,side,side,side,face,side]);m.scale.set(v===99?1.25:1.15,.85,.14);m.position.y=.62;m.rotation.x=-.3;m.castShadow=true;g.add(m);
- mesh(G.box,side,v===99?1.25:1.2,.16,.42,0,.08,.02,g);world.add(g);return g}
+ const W=v===99?1.25:1.15,m=new THREE.Mesh(G.plane,face);m.scale.set(W,.78,1);m.position.set(0,.6,.1);m.rotation.x=-.3;m.castShadow=true;g.add(m);
+ mesh(G.box,mats.woodD,W*.96,.72,.08,0,.58,0,g).rotation.x=-.3;mesh(G.box,mats.wood,W,.14,.5,0,.07,-.08,g);world.add(g);return g}
 
 /* The gate: wooden planks between stone posts, with a counter plaque */
 let gateV=null;
@@ -209,27 +213,53 @@ let ampV=null;function ampMesh(L){if(ampV){scene.remove(ampV);ampV=null}if(!L.am
 
 /* Soldiers: instanced bodies and heads so hundreds stay smooth on a phone */
 function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.castShadow=true;m.count=0;m.frustumCulled=false;scene.add(m);return m}
-const soldierBody=new THREE.CylinderGeometry(.11,.15,.36,8),soldierHead=new THREE.SphereGeometry(.105,10,8),bowGeo=new THREE.BoxGeometry(.04,.3,.04);
+// each soldier is one mesh with baked colors: legs, armored body, shoulder pads, face, helmet with a crest, weapon
+function merge(parts){const pos=[],nor=[],col=[];const c=new THREE.Color(),o=new THREE.Object3D();
+ for(const[geo,hex,sc,at,rot]of parts){const g=geo.clone().toNonIndexed();o.scale.set(...sc);o.position.set(...at);o.rotation.set(...(rot||[0,0,0]));o.updateMatrix();g.applyMatrix4(o.matrix);
+  c.setHex(hex);const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(c.r,c.g,c.b)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g}
+const cy=new THREE.CylinderGeometry(1,1,1,10),sp=new THREE.SphereGeometry(1,12,8),hs=new THREE.SphereGeometry(1,12,6,0,TAU,0,Math.PI/2),cn=new THREE.ConeGeometry(1,1,8),bx=new THREE.BoxGeometry(1,1,1);
+function knight(a,b,c,skin,crest,weapon){return merge([
+ [cy,b,[.07,.16,.07],[-.06,.08,0]],[cy,b,[.07,.16,.07],[.06,.08,0]],
+ [cy,a,[.13,.22,.12],[0,.27,0]],[cy,c,[.135,.07,.125],[0,.18,0]],[bx,c,[.16,.14,.05],[0,.3,.1]],
+ [sp,a,[.075,.06,.075],[-.14,.36,0]],[sp,a,[.075,.06,.075],[.14,.36,0]],
+ [sp,skin,[.085,.085,.085],[0,.47,.01]],[hs,c,[.095,.1,.095],[0,.48,0]],[cy,c,[.1,.025,.1],[0,.47,0]],
+ [bx,crest,[.025,.08,.12],[0,.58,-.02]],...weapon])}
+const blueGeo=knight(0x2f74ea,0x1b3f9a,0xb9cbe6,0xf2c9a0,0xffd23a,[[bx,0xd9a21e,[.025,.34,.025],[.17,.32,.06],[-.25,0,0]],[bx,0x8a5a2a,[.2,.025,.025],[.17,.38,.1]]]),
+ redGeo=knight(0xff2418,0xb3120c,0xe33a2e,0xf2c9a0,0xffffff,[[cy,0x7a4a24,[.015,.6,.015],[.16,.38,.02]],[cn,0xd8dde3,[.035,.1,.035],[.16,.72,.02]]]);
+const kMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
 const RED_N=1600,BLUE_N=300;
-const redB=inst(soldierBody,mats.red,RED_N),redH=inst(soldierHead,mats.redD,RED_N);
-const bluB=inst(soldierBody,mats.blue,BLUE_N),bluH=inst(soldierHead,mats.helm,BLUE_N),bluW=inst(bowGeo,mats.gold,BLUE_N);
-const arrowGeo=new THREE.BoxGeometry(.06,.06,.9),glowGeo=new THREE.BoxGeometry(.2,.2,1.5);
-const arrI=inst(arrowGeo,mats.arrow,140),glwI=inst(glowGeo,mats.glow,140);arrI.castShadow=glwI.castShadow=false;
+const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
+// arrows are yellow lightning bolts, like the ad: a zigzag streak drawn on a card that lies along the flight path
+const boltTex=ctex(64,256,(c,w,h)=>{const pts=[[32,4]];for(let y=24;y<h-8;y+=22)pts.push([32+(pts.length%2?1:-1)*rnd(8,16),y]);pts.push([32,h-4]);
+ const line=(wd,col,blur)=>{c.shadowColor='#ffd400';c.shadowBlur=blur;c.lineWidth=wd;c.strokeStyle=col;c.lineJoin='round';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
+ line(14,'rgba(255,200,0,.55)',18);line(7,'#ffe23a',10);line(3,'#fffbe0',4)});
+const boltGeo=new THREE.PlaneGeometry(.55,1.9);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(1.1,2.4);haloGeo.rotateX(-Math.PI/2);
+const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,230,80,.9)');g.addColorStop(1,'rgba(255,200,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),140),
+ glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),140);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
 const tmp=new THREE.Object3D();
 
 /* Hero at the front of the squad: a slightly bigger archer with a cape */
 const hero=new THREE.Group();scene.add(hero);
-mesh(G.cyl,mats.blue,.2,.46,.2,0,.42,0,hero);mesh(G.sph,mats.skin,.15,.15,.15,0,.8,0,hero);mesh(G.cone,mats.steel,.17,.2,.17,0,.97,0,hero);
-mesh(G.box,mats.blueD,.36,.42,.05,0,.5,.13,hero);mesh(G.box,mats.gold,.05,.5,.05,.2,.55,-.12,hero);
+{const h=new THREE.Mesh(blueGeo,kMat);h.scale.setScalar(1.5);h.rotation.y=Math.PI;h.castShadow=true;hero.add(h);mesh(G.box,mats.blueD,.32,.4,.04,0,.48,.14,hero)}
 
 /* The boss: a huge red knight with white fur, gold trim and horns */
 const boss=new THREE.Group();scene.add(boss);boss.visible=false;
-{const b=new THREE.Group();boss.add(b);boss.userData.b=b;
- mesh(G.sph,mats.bossR,.85,.95,.7,0,1.35,0,b);mesh(G.sph,mats.fur,.72,.4,.62,0,1.95,0,b);mesh(G.sph,mats.bossD,.42,.42,.42,0,2.35,0,b);
- mesh(G.box,mats.gold,.5,.08,.46,0,2.27,-.18,b);for(const s of[-1,1]){mesh(G.cone,mats.fur,.12,.5,.12,s*.36,2.7,0,b).rotation.z=-s*.5;
-  mesh(G.sph,mats.bossR,.36,.36,.36,s*.95,1.9,0,b);mesh(G.cyl,mats.bossD,.2,.8,.2,s*1.05,1.35,0,b);mesh(G.sph,mats.fur,.26,.2,.26,s*.95,2.12,0,b);
-  mesh(G.cyl,mats.bossD,.24,.7,.24,s*.38,.35,0,b)}
- mesh(G.box,mats.steel,.14,1.8,.1,1.15,1.5,-.25,b);mesh(G.box,mats.gold,.5,.1,.14,1.15,.7,-.25,b);}
+{const b=new THREE.Group();boss.add(b);boss.userData.b=b;const W=mats.plate,Rr=mats.bossR,D=mats.bossD,Gd=mats.gold;
+ // legs and armored boots
+ for(const x of[-1,1]){mesh(G.cyl,D,.26,.7,.26,x*.36,.4,0,b);mesh(G.box,W,.4,.28,.5,x*.36,.12,.05,b);mesh(G.sph,W,.24,.2,.24,x*.36,.78,.08,b)}
+ // red skirt, white chest plate, gold belt
+ mesh(G.cone,Rr,.95,.6,.8,0,1.0,0,b).rotation.x=Math.PI;mesh(G.cyl,Gd,.72,.12,.62,0,1.25,0,b);
+ mesh(G.sph,W,.8,.75,.62,0,1.7,0,b);mesh(G.sph,Rr,.5,.45,.3,0,1.7,.4,b);mesh(G.box,Gd,.12,.6,.06,0,1.72,.56,b);
+ // big shoulder plates and arms with gauntlets
+ for(const x of[-1,1]){mesh(G.sph,W,.48,.38,.48,x*.88,2.05,0,b);mesh(G.sph,Rr,.38,.18,.38,x*.9,2.3,0,b);mesh(G.cone,W,.1,.38,.1,x*.98,2.5,0,b).rotation.z=-x*.4;
+  mesh(G.cyl,D,.2,.75,.2,x*1.02,1.5,0,b);mesh(G.sph,W,.26,.24,.26,x*1.04,1.1,.05,b)}
+ // helmet with a red plume and horns, dark visor
+ mesh(G.sph,W,.44,.48,.44,0,2.45,0,b);mesh(G.box,D,.5,.09,.1,0,2.42,.4,b);mesh(G.box,Gd,.08,.5,.5,0,2.75,-.05,b);
+ mesh(G.cone,Rr,.14,.7,.14,0,3.1,-.15,b).rotation.x=-.5;for(const x of[-1,1])mesh(G.cone,mats.fur,.1,.45,.1,x*.42,2.72,0,b).rotation.z=-x*.7;
+ // a huge sword
+ mesh(G.box,mats.steel,.18,2.1,.08,1.25,1.7,.3,b);mesh(G.box,Gd,.6,.12,.16,1.25,.68,.3,b);mesh(G.cyl,D,.07,.4,.07,1.25,.45,.3,b);}
 const bossBar=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(2.2,.55,1);s.renderOrder=5;scene.add(s);s.visible=false;return{s,c,tex,shown:-1}})();
 function bossDraw(hp,max){const c=bossBar.c.getContext('2d');c.clearRect(0,0,256,64);c.fillStyle='#1b1f26';c.fillRect(20,22,216,26);c.fillStyle='#e8352a';c.fillRect(24,26,208*hp/max,18);
  c.font='900 26px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#1b1f26';c.strokeText(String(Math.ceil(hp)),128,35);c.fillStyle='#fff';c.fillText(String(Math.ceil(hp)),128,35);bossBar.tex.needsUpdate=true}
@@ -262,12 +292,19 @@ function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sa
 
 /* Input: drag left and right anywhere; arrow keys or A/D on a computer */
 let game,level=0,drag=null,started=false;const keys=new Set();
-// sound has to be unlocked by a touch; on iPhones the playback session also makes it play with the silent switch on
-function begin(){if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;const k=ac.createDynamicsCompressor();out.connect(k).connect(ac.destination);
-  const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}catch{}
- if(ac&&ac.state!=='running')ac.resume().catch(()=>{});if(!started){started=true;$('tip').style.opacity=0}}
-addEventListener('touchend',()=>begin(),{passive:true});
-addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;begin();drag={id:e.pointerId,x:e.clientX,tx:game.tx}});
+// sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
+// so the game waits behind a "tap to start" button and every touch tries again.
+// A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let tag=null,playing=false;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+  if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
+function begin(){unlock();if(!started){started=true;$('tip').style.opacity=0}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;begin();drag={id:e.pointerId,x:e.clientX,tx:game.tx}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;game.tx=drag.tx+(e.clientX-drag.x)/innerWidth*11});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowLeft','ArrowRight','a','d'].includes(k)){begin();keys.add(k);e.preventDefault()}});
@@ -302,7 +339,7 @@ function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p,night=g.L.kind==='night';
  if(keys.size){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);g.tx=p.x+d*1.5}
  if(DEMO&&g.state==='play')demo(g);
- g.update(dt);
+ if(playing||DEMO)g.update(dt);
  for(const e of g.ev){
   if(e.k==='shot'&&shotSnd<=0){noise(.07,.07,3500);sfx(rnd(1400,1700),.05,'triangle',.025,.5);shotSnd=.085}
   if(e.k==='die'){if(Math.random()<.35)burst(e.x,.35,e.z,3,mats.spark,2,.07,.25,2);if(dieSnd<=0){sfx(rnd(240,300),.06,'square',.04,.5);dieSnd=.05}}
@@ -327,10 +364,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  const n=Math.min(p.n,BLUE_N),walk=night?(Math.abs(p.x-g.tx)>.05?1:.35):1;
  hero.position.set(p.x,0,.05);hero.visible=p.n>0;hero.rotation.y=Math.sin(clock*3)*.05;
  for(let i=1;i<n;i++){const[fx,fz]=formation(n,i),bob=Math.abs(Math.sin(clock*12*walk+i*1.7))*.05;
-  tmp.position.set(p.x+fx,.2+bob,fz+.1);tmp.rotation.set(0,Math.PI,0);tmp.scale.setScalar(1);tmp.updateMatrix();bluB.setMatrixAt(i-1,tmp.matrix);
-  tmp.position.y=.48+bob;tmp.updateMatrix();bluH.setMatrixAt(i-1,tmp.matrix);
-  tmp.position.set(p.x+fx+.14,.32+bob,fz+.02);tmp.rotation.set(-.2,0,0);tmp.updateMatrix();bluW.setMatrixAt(i-1,tmp.matrix)}
- bluB.count=bluH.count=bluW.count=Math.max(0,n-1);bluB.instanceMatrix.needsUpdate=bluH.instanceMatrix.needsUpdate=bluW.instanceMatrix.needsUpdate=true;
+  tmp.position.set(p.x+fx,bob,fz+.1);tmp.rotation.set(0,Math.PI,0);tmp.scale.setScalar(1.15);tmp.updateMatrix();bluB.setMatrixAt(i-1,tmp.matrix)}
+ bluB.count=Math.max(0,n-1);bluB.instanceMatrix.needsUpdate=true;
  // the count over the squad
  if(countS.shown!==p.n){countS.shown=p.n;countDraw(p.n)}countS.s.position.set(p.x,1.8+Math.min(1.4,g.r*.5),-.4);countS.s.visible=p.n>0;
  let rn=0;
@@ -342,23 +377,22 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(gateV){if(gateV.shown!==Math.ceil(g.gate.hp)){gateV.shown=Math.ceil(g.gate.hp);gateDraw(g.gate.hp)}gateV.shake=Math.max(0,gateV.shake-dt);gateV.g.position.x=gateV.shake>0?rnd(-.04,.04):0;
    if(gateV.drop){gateV.drop+=dt;gateV.g.rotation.x=-Math.min(1.5,gateV.drop*3);gateV.g.position.y=-Math.max(0,gateV.drop-.4)*2;if(gateV.drop>1.2)gateV.g.visible=false}}
   // red army
-  for(const e of g.reds){if(rn>=RED_N)break;const bob=Math.abs(Math.sin(clock*10+e.id))*.05;tmp.position.set(e.x,.2+bob,e.z);tmp.rotation.set(0,0,Math.sin(clock*10+e.id)*.06);tmp.scale.setScalar(1);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);
-   tmp.position.y=.47+bob;tmp.updateMatrix();redH.setMatrixAt(rn,tmp.matrix);rn++}
+  for(const e of g.reds){if(rn>=RED_N)break;const bob=Math.abs(Math.sin(clock*10+e.id))*.05;tmp.position.set(e.x,bob,e.z);tmp.rotation.set(0,0,Math.sin(clock*10+e.id)*.06);tmp.scale.setScalar(.95);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++}
   if(ampV)for(const m of ampV.children)if(m.userData.v){m.userData.flash=Math.max(0,m.userData.flash-dt);m.scale.y=1.25*(1+m.userData.flash*.8)}
   // boss
   const B=g.boss;if(B){boss.position.set(B.x,0,B.z);const b=boss.userData.b;b.rotation.z=Math.sin(clock*3.5)*.06;b.position.y=Math.abs(Math.sin(clock*3.5))*.08;
    mats.bossR.emissive.setHex(B.hit>0?0x662222:0);
    if(B.hp<=0){boss.scale.setScalar(Math.max(.01,boss.scale.x-dt*2));bossBar.s.visible=false}else boss.scale.setScalar(1.35);
-   const hp=Math.ceil(B.hp);if(bossBar.shown!==hp){bossBar.shown=hp;bossDraw(B.hp,B.max)}bossBar.s.position.set(B.x,4.2,B.z)}
+   const hp=Math.ceil(B.hp);if(bossBar.shown!==hp){bossBar.shown=hp;bossDraw(B.hp,B.max)}bossBar.s.position.set(B.x,5,B.z)}
  }else{
   for(const q of g.pairs){const v=pairV.get(q.id);if(v){v.position.z=q.z;v.visible=q.z<8}}
   // the red crowd waiting at the end of the bridge
   const left=g.fight>0?g.crowd:g.L.crowd;for(let i=0;i<Math.min(left,RED_N);i++){const[fx,fz]=formation(left,i),bob=Math.abs(Math.sin(clock*9+i))*.04;
-   tmp.position.set(fx*1.2,.2+bob,g.crowdZ-.9+fz*1.2-(i?0:0));tmp.rotation.set(0,0,0);tmp.scale.setScalar(1);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);tmp.position.y=.47+bob;tmp.updateMatrix();redH.setMatrixAt(rn,tmp.matrix);rn++}
+   tmp.position.set(fx*1.2,bob,g.crowdZ-.9+fz*1.2);tmp.rotation.set(0,0,0);tmp.scale.setScalar(1.15);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++}
   if(world.children[0])world.children[0].material.map.offset.y=-(g.dist/2.4)%1}
- redB.count=redH.count=rn;redB.instanceMatrix.needsUpdate=redH.instanceMatrix.needsUpdate=true;
+ redB.count=rn;redB.instanceMatrix.needsUpdate=true;
  // arrows: glowing yellow streaks
- let an=0;for(const s of g.shots){if(an>=140)break;tmp.position.set(s.x,.7,s.z);tmp.rotation.set(0,0,0);tmp.scale.setScalar(s.amp>1?1+Math.min(2,Math.log10(s.amp)*1.1):1);tmp.updateMatrix();arrI.setMatrixAt(an,tmp.matrix);glwI.setMatrixAt(an,tmp.matrix);an++}
+ let an=0;for(const s of g.shots){if(an>=140)break;tmp.position.set(s.x,.75,s.z);tmp.rotation.set(.35,(an%2?.05:-.05),0);tmp.scale.setScalar(s.amp>1?1+Math.min(2,Math.log10(s.amp)*1.1):1);tmp.updateMatrix();arrI.setMatrixAt(an,tmp.matrix);glwI.setMatrixAt(an,tmp.matrix);an++}
  arrI.count=glwI.count=an;arrI.instanceMatrix.needsUpdate=glwI.instanceMatrix.needsUpdate=true;
  stepPts(dt);stepPops(dt);
  // camera: behind and above the squad looking up the bridge, following a little to the side
@@ -369,7 +403,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 // #demo plays by itself (for previews); #2 or #demo3 opens that level
-const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[],DEMO=!!H[1];if(DEMO)$('tip').style.display='none';
+const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[],DEMO=!!H[1];if(DEMO){$('tip').style.display='none';$('start').style.display='none'}
 function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
 function demo(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
  // grab +1s, hold the army back behind the biggest damage gate when it gets close, break the gate, take the +99s
