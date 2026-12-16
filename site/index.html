@@ -7,7 +7,7 @@
 <meta name="description" content="SNS 광고에서 본 그 게임, 설치도 광고도 없이 바로 플레이">
 <meta property="og:title" content="광고에서 본 그 게임, 진짜로 됩니다">
 <meta property="og:description" content="설치도 광고도 없이 바로 플레이">
-<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of three ad cards (pull the pin, multiply-gate crowd runner, number tower) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
+<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of four ad cards (frozen-lake fishing village in 3D, pull the pin, multiply-gate crowd runner, number tower) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
@@ -98,7 +98,7 @@ h2{font:400 25px/1.2 var(--display);margin:0}
       <input type="file" id="file" accept="image/*,video/*" multiple hidden>
       <p id="status" role="status" hidden></p>
     </form>
-    <div class="tries" id="tries"><button type="button">핀 뽑았더니 용암이 쏟아지는 광고</button><button type="button">숫자 문을 지나면 사람이 늘어나는 광고</button></div>
+    <div class="tries" id="tries"><button type="button">핀 뽑았더니 용암이 쏟아지는 광고</button><button type="button">숫자 문을 지나면 사람이 늘어나는 광고</button><button type="button">얼음 깨서 생선으로 마을 사람들 먹이는 광고</button></div>
   </section>
   <section id="found" hidden aria-live="polite">
     <h2 id="foundTitle" tabindex="-1">이 게임 맞죠?</h2>
@@ -270,6 +270,23 @@ class Tower{
   puffs(this.fx,c,dt)}
 }
 
+/* ---------- 4. Ice village (3D, runs in its own frame at /p/ice). This only draws its card. ---------- */
+function icePic(c){
+ c.fillStyle='#eef5fa';c.fillRect(0,0,W,H);
+ c.fillStyle='#c98a6a';c.beginPath();c.moveTo(18,190);c.lineTo(342,190);c.lineTo(352,380);c.lineTo(8,380);c.fill();
+ c.fillStyle='#d9a184';for(const[x,y]of[[50,300],[210,320],[150,230]])c.fillRect(x,y,80,44);
+ for(let y=40;y<180;y+=17)for(let x=14+(y%34?9:0);x<346;x+=19)person(c,x+rnd(-2,2),y,.62,'#d9a420',{skin:'#f2c9a0',hat:'#f7f7f4'});
+ for(let x=16;x<350;x+=14){box(c,x,172,12,30,5,'#c8743e');c.fillStyle='#e6b07a';c.beginPath();c.ellipse(x+6,173,6,3,0,0,7);c.fill()}
+ for(const[x,y]of[[60,70],[200,52],[300,96],[130,120]]){c.fillStyle='#fff';c.beginPath();c.arc(x,y,17,0,7);c.fill();c.fillStyle='#ff7a5c';c.beginPath();c.ellipse(x-2,y,10,6,0,0,7);c.fill();c.beginPath();c.moveTo(x+7,y);c.lineTo(x+14,y-6);c.lineTo(x+14,y+6);c.fill()}
+ box(c,58,214,84,30,4,'#a0582c');for(let i=0;i<3;i++){c.fillStyle='#c0703a';c.beginPath();c.ellipse(78+i*20,218,10,5,0,0,7);c.fill()}
+ box(c,200,250,64,40,4,'#3d4651');box(c,204,246,56,10,3,'#ff6a2a');
+ c.fillStyle='#2f8de0';c.fillRect(0,385,W,H);c.fillStyle='#fff';c.fillRect(0,380,W,7);c.fillStyle='#5fb0f0';c.fillRect(40,450,120,3);c.fillRect(210,520,110,3);
+ for(const[x,y]of[[40,410],[250,420],[60,500],[270,500]]){c.fillStyle='rgba(205,238,255,.75)';c.fillRect(x,y,58,52);c.strokeStyle='#fff';c.lineWidth=2.5;c.strokeRect(x,y,58,52);c.fillStyle='#ff8f7a';c.beginPath();c.ellipse(x+28,y+28,16,7,.3,0,7);c.fill()}
+ c.save();c.translate(180,470);c.strokeStyle='#7a4a26';c.lineWidth=5;c.beginPath();c.moveTo(-56,-24);c.lineTo(56,-24);c.stroke();box(c,-72,-34,22,20,4,'#9aa6b2');box(c,50,-34,22,20,4,'#9aa6b2');c.restore();
+ for(let i=0;i<5;i++){c.fillStyle='#ff8f7a';c.beginPath();c.ellipse(168,420-i*9,16,5,0,0,7);c.fill()}
+ person(c,180,475,1.35,'#1f9e8f',{hat:'#ffd24a'});
+ label(c,'마을 기운',180,22,18)}
+
 /* ---------- Shell ---------- */
 // Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
 const q=new URLSearchParams(location.search),store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -281,6 +298,7 @@ function track(n,d={}){if(counting)fetch('/e',{method:'POST',body:JSON.stringify
 let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL(document.referrer).hostname;if(h!==location.hostname)from=h}catch{}
 track('visit',from?{r:from}:{});
 const GAMES={
+ ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“마을 사람들이 굶고 있어요”',hint:'끌어서 이동. 얼음 깨서 구워 나눠주기',pic:icePic,crop:200,tall:110},
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
  tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120}};
@@ -291,10 +309,10 @@ for(const[k,g]of Object.entries(GAMES)){
  b.innerHTML=`<canvas width="720" height="840" aria-hidden="true"></canvas><span><b>${g.ad}<br>${g.name}</b><i>바로 하기</i></span>`;
  b.onclick=()=>start(k);$('cards').append(b)}
 function previews(){for(const k in GAMES)preview(k,$('card-'+k).querySelector('canvas'))}
-function preview(k,el){const g=GAMES[k],c=el.getContext('2d'),d=new g.C(k==='run'?0:1);if(k==='run'){d.pos=430;d.n=24}
- c.setTransform(2,0,0,2,0,-(el.height>700?g.tall:g.crop)*2);d.draw(c,0)}
+function preview(k,el){const g=GAMES[k],c=el.getContext('2d');c.setTransform(2,0,0,2,0,-(el.height>700?g.tall:g.crop)*2);
+ if(g.pic)return g.pic(c);const d=new g.C(k==='run'?0:1);if(k==='run'){d.pos=430;d.n=24}d.draw(c,0)}
 previews();document.fonts?.load('20px "Black Han Sans"','0123×÷금화탑').then(previews).catch(()=>{});
-function start(k,l=0){kind=k;level=l;cur=new GAMES[k].C(l);shown=false;play(false);$('hint').textContent=cur.hint();fit();last=performance.now();track('start',{k,l})}
+function start(k,l=0){if(GAMES[k].url){kind=k;level=l;return playMade(GAMES[k].url,GAMES[k].hint,{k,l})}kind=k;level=l;cur=new GAMES[k].C(l);shown=false;play(false);$('hint').textContent=cur.hint();fit();last=performance.now();track('start',{k,l})}
 // Views: home (ad rail) -> find (attach) -> play. The browser's back button moves between them.
 let view='home',madeUrl=null;
 function paint(v){view=v;for(const x of['home','find','play'])$(x).hidden=x!==v;if(v!=='play'){cur=null;madeUrl=null;$('frame').removeAttribute('src')}if(v==='home')arrows()}
@@ -303,7 +321,7 @@ history.replaceState({v:'home'},'');
 addEventListener('popstate',e=>{const v=e.state?.v;paint(v==='find'?'find':'home')});
 const leave=()=>history.back();
 function play(made){go('play');$('result').hidden=true;$('game').hidden=made;$('frame').hidden=!made}
-function playMade(url,note){cur=null;madeUrl=url;play(true);$('hint').textContent=note||'새로 만든 게임';$('frame').src=url;$('frame').focus();track('start')}
+function playMade(url,note,data={}){cur=null;madeUrl=url;play(true);$('hint').textContent=note||'새로 만든 게임';$('frame').src=url;$('frame').focus();track('start',data)}
 const rail=$('cards'),step=d=>rail.scrollBy({left:d*rail.firstElementChild.offsetWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 function arrows(){$('prev').classList.toggle('on',rail.scrollLeft>8);$('nextad').classList.toggle('on',rail.scrollLeft+rail.clientWidth<rail.scrollWidth-8)}
 rail.addEventListener('scroll',arrows,{passive:true});addEventListener('resize',arrows);$('prev').onclick=()=>step(-1);$('nextad').onclick=()=>step(1);
@@ -364,7 +382,7 @@ async function make(){
   track('made');offer('다 만들었어요',m.summary,null);$('yes').hidden=false;$('yes').onclick=()=>playMade('/g/'+id,m.summary)
  }catch(e){track('makefail');offer(e.message==='busy'?'지금은 만들 수 있는 양이 꽉 찼어요':'게임을 완성하지 못했어요','광고 요청은 기록해뒀습니다. 잠시 뒤에 다시 시도해주세요.',null)}
  finally{clearInterval(clock);making=null;$('making').hidden=true;$('go').disabled=false}}
-addEventListener('message',e=>{if(e.source!==$('frame').contentWindow||!madeUrl)return;if(e.data?.adslop==='error')$('hint').textContent='게임에 오류가 났어요. 다시를 눌러보세요.'});
+addEventListener('message',e=>{if(e.source!==$('frame').contentWindow||!madeUrl)return;if(e.data?.adslop==='error')$('hint').textContent='게임에 오류가 났어요. 다시를 눌러보세요.';if((e.data?.adslop==='win'||e.data?.adslop==='lose')&&GAMES[kind]?.url)track(e.data.adslop,{k:kind,l:Number.isInteger(e.data.l)?e.data.l:0})});
 $('askform').onsubmit=async e=>{e.preventDefault();const text=$('words').value.trim();
  if(!text&&!files.length){say('링크나 사진, 영상, 설명 중 하나를 넣어주세요.');$('words').focus();return}
  if($('go').disabled)return;$('go').disabled=true;$('found').hidden=true;say('광고를 확인하고 게임을 찾는 중입니다.');track('submit');let build=false;
