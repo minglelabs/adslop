@@ -38,10 +38,10 @@ canvas{display:block}
 const PATH=[[-13,.2],[-8,2.4],[-4,3.9],[-1.2,3.2],[0,.6],[0,-3],[0,-6.4]];
 const WALL=[[-12.5,-3.2],[-2.2,1.7]];
 const PADS=[{id:'t5',cost:5,x:-2.7,z:-.4},{id:'t15',cost:15,x:3,z:-1.2},{id:'t20',cost:20,x:-6.2,z:-2.4},{id:'t25',cost:25,x:-9.3,z:-4.3}];
-const KIND={s:{hp:2,sp:1.55,coins:4,dmg:1,r:.4},o:{hp:26,sp:.85,coins:22,dmg:4,r:.9}};
-const SPEED=5.6,RANGE=5.6,FIRE=.36,T_RANGE=8,T_FIRE=1,T_DMG=3,CASTLE=20;
+const KIND={s:{hp:3,sp:1.75,coins:4,dmg:1,r:.4},o:{hp:44,sp:.9,coins:22,dmg:4,r:.9}};
+const SPEED=5.6,RANGE=5.6,FIRE=.36,T_RANGE=8,T_FIRE=1,T_DMG=3,CASTLE=12;
 // what comes down the path after each tower: seconds between soldiers, seconds between ogres
-const STAGE=[{s:1.5,o:0},{s:1,o:0},{s:.8,o:13},{s:.7,o:10}];
+const STAGE=[{s:1.2,o:0},{s:.85,o:14},{s:.7,o:9},{s:.55,o:7}];
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
 function pathAt(d){for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L||i===PATH.length-1){const k=Math.max(0,Math.min(1,d/L));return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],b[1]-a[1])]}d-=L}}
@@ -79,9 +79,9 @@ class Castle{
    f.d+=KIND[f.k].sp*dt*(f.hit>0?.35:1);const[x,z,a]=pathAt(f.d),lane=f.lane*Math.min(1,(PLEN-f.d)/2.5);f.x=x+Math.cos(a)*lane;f.z=z-Math.sin(a)*lane;f.f=a;
    if(f.d>=PLEN){this.foes.splice(i,1);this.hp-=KIND[f.k].dmg;ev.push({k:'harm',f});if(this.hp<=0){this.hp=0;this.state='lose';ev.push({k:'lose'});return}}}
   // waves: steady soldiers, ogres after the second tower, one last big wave after the fourth
-  if(this.stage<4){const S=STAGE[this.stage];this.sCd-=dt;if(this.sCd<=0){this.sCd=S.s;this.spawn('s')}
-   if(S.o){this.oCd-=dt;if(this.oCd<=0){this.oCd=S.o;this.spawn('o')}}}
-  else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%6?.35:1.4}
+  if(this.stage<4){const S=STAGE[this.stage];this.sCd-=dt;const ramp=Math.max(.4,1-this.t/110);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
+   if(S.o){this.oCd-=dt;if(this.oCd<=0){this.oCd=S.o*ramp;this.spawn('o')}}}
+  else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%6?.42:1.5}
    if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=4.5;ev.push({k:'town'})}}
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}
   // coins: close ones fly to the archer
@@ -91,7 +91,7 @@ class Castle{
   {this.payCd=(this.payCd||0)-dt;for(const q of this.pads){if(q.done||this.coins<=0||Math.hypot(p.x-q.x,p.z-q.z)>1.15)continue;
    if(this.payCd>0)break;this.payCd=Math.max(.025,.5/q.cost);this.coins--;q.paid++;ev.push({k:'pay',q});
    if(q.paid>=q.cost){q.done=true;this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q});
-    if(this.towers.length===4)this.final={t:2,list:['o','s','s','s','s','s','s','o','s','s','s','s','s','o','s','s','s','s','s','s','o','s','s','s']}}break}}}
+    if(this.towers.length===4)this.final={t:2,list:'osssssossssosssssosssssoss'.split('')}}break}}}
 }
 if(typeof module!=='undefined')module.exports={Castle};
 </script>
@@ -234,15 +234,19 @@ const boltGeo=new THREE.BoxGeometry(.06,.06,.7),boltV=[];
 const arrowG=new THREE.Group();scene.add(arrowG);{const c=mesh(G.cone,mats.arrow,.32,.55,.32,0,0,0,arrowG);c.rotation.x=Math.PI;mesh(G.cyl,mats.arrow,.12,.45,.12,0,.45,0,arrowG)}
 
 /* Sound after the first touch */
-let ac=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
 function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
- const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
 let coinSnd=0;
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer */
 let game,touch=null,started=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx;game.jz=dy}
-function begin(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{}if(!started){started=true;$('tip').style.opacity=0}}
+// sound has to be unlocked by a touch; on iPhones the playback session also makes it play with the silent switch on
+function begin(){if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;const k=ac.createDynamicsCompressor();out.connect(k).connect(ac.destination);
+  const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}catch{}
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{});if(!started){started=true;$('tip').style.opacity=0}}
+addEventListener('touchend',()=>begin(),{passive:true});
 addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;begin();touch={id:e.pointerId,x:e.clientX,y:e.clientY};const s=$('stick');s.style.display='block';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstElementChild.style.transform=''});
 addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;let dx=e.clientX-touch.x,dy=e.clientY-touch.y;const d=Math.hypot(dx,dy),r=45;if(d>r){dx*=r/d;dy*=r/d}$('stick').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;aim(dx/r,dy/r)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(touch&&e.pointerId===touch.id){touch=null;aim(0,0);$('stick').style.display='none'}});
@@ -270,7 +274,7 @@ let last=performance.now(),clock=0,readySent=false,townT=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;g.update(dt);
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
-   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.06,'triangle',.035,.6)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
+   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
   if(e.k==='hit'){const v=foeV.get(e.f.id);if(v)v.flash=.09;burst(e.f.x,.8,e.f.z,3,mats.spark,2.5,.1,.3,2);noise(.05,.04,2500)}
   if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);noise(e.f.k==='o'?.2:.09,.12,500);if(e.f.k==='o'){shake=.25;sfx(120,.25,'sine',.1,.5)}}
   if(e.k==='drop')coinFx.set(e.d.id,{fx:e.fx,fz:e.fz,t:0});

@@ -39,7 +39,7 @@ new Function(s+`
 for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,cd=1;while(g.state==='play'&&t<120){if(bot&&(cd-=1/60)<=0){cd=.6;g.tap(g.next())}g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('king',l,bot?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','taps',g.taps);if(g.state!==(bot?'win':'lose'))throw new Error('king level '+l+' broken')}
 `)()}
-// castle runs in its own page: a bot picks up coins and buys the towers in order until the town grows
+// castle runs in its own page: a bot picks up coins and buys the towers in order until the town grows; standing still without towers must lose
 {const s=require('fs').readFileSync('site/castle.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
 function bot(g){const p=g.p,q=g.pads.find(q=>!q.done);let T=null;
@@ -50,6 +50,6 @@ function bot(g){const p=g.p,q=g.pads.find(q=>!q.done);let T=null;
  if(side(p)!==side(T)&&(p.x<-1.4||T.x<-1.4)&&Math.hypot(p.x+1.2,p.z-1.9)>.4)T={x:-1.2,z:1.9};
  const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d;g.jz=dz/d}else g.jx=g.jz=0}
 for(let k=0;k<3;k++){const g=new Castle();let t=0;while(g.state==='play'&&t<400){bot(g);g.update(1/60);t+=1/60}
- console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills)}
-{const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp)}
+ console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);if(g.state!=='win')throw new Error('castle bot did not win')}
+{const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp);if(g.state!=='lose')throw new Error('castle must be lost without towers')}
 `)()}
