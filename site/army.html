@@ -28,7 +28,7 @@ canvas{display:block}
 <body>
 <div id="lv">1판</div>
 <div id="start"><span>탭해서 시작</span></div>
-<div id="tip"><span><b id="hand">👆</b> 끌어서 좌우로 움직이면 알아서 쏴요</span></div>
+<div id="tip" style="display:none"><span><b id="hand">👆</b> 끌어서 좌우로 움직이면 알아서 쏴요</span></div>
 <div id="end"><h2 id="endH">승리</h2><p id="endP"></p><button id="endB">다음 판</button><button id="endR" class="sub">다시 하기</button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
@@ -297,7 +297,7 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
  try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
 function begin(){unlock();if(!started){started=true;$('tip').style.opacity=0}}
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
-$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';$('tip').style.display='';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;begin();drag={id:e.pointerId,x:e.clientX,tx:game.tx}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;game.tx=drag.tx+(e.clientX-drag.x)/innerWidth*11});
