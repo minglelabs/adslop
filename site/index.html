@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AdSlop</title>
+<meta name="description" content="SNS 광고에서 본 그 게임, 설치도 광고도 없이 바로 플레이">
+<meta property="og:title" content="광고에서 본 그 게임, 진짜로 됩니다">
+<meta property="og:description" content="설치도 광고도 없이 바로 플레이">
 <meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of three ad cards (pull the pin, multiply-gate crowd runner, number tower) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +56,7 @@ h2{font:400 25px/1.2 var(--display);margin:0}
   <header><div class="brand">AdSlop</div><claude-share></claude-share></header>
   <div>
     <h1>광고에서 본 <mark>그 게임</mark>, 진짜로 됩니다</h1>
-    <p class="lead">설치도 광고도 없습니다. 광고 화면을 올리거나 아래에서 고르면 바로 시작합니다.</p>
+    <p class="lead">설치도 광고도 없습니다. 광고에서 본 것과 비슷한 게임을 고르면 바로 시작합니다.</p>
   </div>
   <section class="attach" aria-label="광고 첨부">
     <button class="btn" id="pick">광고 스크린샷 올리기</button>
@@ -66,6 +69,7 @@ h2{font:400 25px/1.2 var(--display);margin:0}
   </section>
   <h2 id="cardsTitle">이 광고, 본 적 있죠?</h2>
   <section class="cards" id="cards"></section>
+  <p class="lead" id="privacy" hidden>방문, 게임 시작과 결과, 첨부 버튼 사용, 유입 경로만 익명으로 집계합니다. 올린 스크린샷과 링크는 서버로 보내지 않습니다.</p>
 </main>
 <div id="play" hidden>
   <div class="bar"><button id="back">나가기</button><div id="hint"></div><button id="again">다시</button></div>
@@ -75,8 +79,6 @@ h2{font:400 25px/1.2 var(--display);margin:0}
 <script>
 const W=360,H=560,$=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const F=s=>`${s}px "Black Han Sans","Apple SD Gothic Neo",sans-serif`;
-// Hook for analytics once this is hosted publicly. Does nothing by default.
-const track=(name,data)=>window.adslopTrack?.(name,data);
 
 function label(c,t,x,y,size,fill='#fff',line='#13232f'){c.font=F(size);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=size/4.5;c.strokeStyle=line;c.strokeText(t,x,y);c.fillStyle=fill;c.fillText(t,x,y)}
 function box(c,x,y,w,h,r,fill){c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
@@ -231,6 +233,15 @@ class Tower{
 }
 
 /* ---------- Shell ---------- */
+// Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
+const q=new URLSearchParams(location.search),store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+if(q.get('me')==='1')store.set('adslop-me','1');
+const counting=!window.claude&&location.protocol.startsWith('http')&&store.get('adslop-me')!=='1';
+const vid=store.get('adslop-v')||Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+if(counting)store.set('adslop-v',vid);
+function track(n,d={}){if(counting)fetch('/e',{method:'POST',body:JSON.stringify({n,v:vid,...d}),keepalive:true}).catch(()=>{})}
+let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL(document.referrer).hostname;if(h!==location.hostname)from=h}catch{}
+track('visit',from?{r:from}:{});
 const GAMES={
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190},
@@ -260,6 +271,7 @@ for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,()=>cur?.u
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)home();else cur?.key?.(e.key)});
 
 /* Ad matching */
+$('privacy').hidden=!counting;
 let sample=null;window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
 function say(t,pick){$('status').hidden=false;$('status').textContent=t;if(pick){$('cardsTitle').textContent='어떤 게임이었나요?';$('cardsTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
 async function shrink(file){const im=await createImageBitmap(file),s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('encode')),'image/jpeg',.85))}

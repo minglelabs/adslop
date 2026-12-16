@@ -8,7 +8,7 @@ SNS 게임 광고에서 본 "그 게임"을 설치·광고 없이 모바일 웹�
 ## 실행
 
 ```bash
-python3 -m http.server 4173 --directory site
+STATS_KEY=test node server.js
 ```
 
 ```bash
@@ -19,7 +19,15 @@ node scripts/sim.js
 
 - 스크린샷 자동 인식은 Claude 아티팩트 안에서만 동작합니다. 그 밖에서는 사용자가 게임을 직접 고릅니다.
 - 광고 링크의 내용은 읽지 못합니다.
-- 사용 통계를 아직 수집하지 않습니다. `window.adslopTrack`에 연결하면 됩니다.
+
+## 배포와 통계
+
+Railway 서비스 하나가 화면(`/`), 이벤트 수집(`/e`), 통계 화면(`/stats`)을 맡습니다.
+
+- `DATA_DIR`: 이벤트 파일을 저장할 볼륨 경로
+- `STATS_KEY`: `/stats` 비밀번호 (사용자 이름은 아무 값). 없으면 통계 화면이 열리지 않습니다.
+- `?utm_source=threads`처럼 붙여 공유하면 유입 경로가 나뉩니다.
+- 본인 기기는 `?me=1`로 한 번 열면 집계에서 빠집니다.
 
 ## 원칙
 
