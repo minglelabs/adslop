@@ -287,6 +287,23 @@ function icePic(c){
  person(c,180,475,1.35,'#1f9e8f',{hat:'#ffd24a'});
  label(c,'마을 기운',180,22,18)}
 
+/* ---------- 5. Save the king (runs in its own frame at /p/king). This only draws its card. ---------- */
+function kingPic(c){
+ c.fillStyle='#e49a42';c.fillRect(0,0,W,H);c.fillStyle='#a8621f';for(let y=0;y<H;y+=16){c.fillRect(0,y,W,2);for(let x=(y%32?0:16);x<W;x+=32)c.fillRect(x,y,2,16)}
+ c.lineCap='round';c.lineJoin='round';const pebble=w=>{c.beginPath();c.moveTo(120,90);c.quadraticCurveTo(300,80,290,170);c.quadraticCurveTo(280,220,90,230);c.lineTo(80,380);c.lineWidth=w;c.stroke()};
+ c.strokeStyle='#e8b441';pebble(78);c.strokeStyle='#8f9499';pebble(70);c.lineCap='butt';
+ c.fillStyle='#bcc0c4';for(let i=0;i<150;i++){const t=Math.random();c.beginPath();c.arc(50+Math.random()*60,240+t*140,4,0,7);c.fill()}
+ c.fillStyle='#4fae3e';c.beginPath();c.arc(110,82,34,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(104,74,7,0,7);c.arc(120,74,7,0,7);c.fill();c.fillStyle='#111';c.beginPath();c.arc(106,75,3,0,7);c.arc(122,75,3,0,7);c.fill();
+ c.fillStyle='#3a2a2e';c.fillRect(120,260,200,110);c.fillStyle='#eef1f4';c.fillRect(120,252,210,10);
+ c.fillStyle='#8a929a';for(let i=0;i<6;i++){c.beginPath();c.moveTo(322,266+i*17);c.lineTo(290,274+i*17);c.lineTo(322,282+i*17);c.fill()}
+ c.fillStyle='#8a5326';c.fillRect(150,262,10,108);
+ c.fillStyle='#e0262c';c.beginPath();c.moveTo(178,322);c.lineTo(202,322);c.lineTo(212,370);c.lineTo(168,370);c.fill();c.fillStyle='#fff';c.fillRect(166,362,48,8);
+ c.fillStyle='#f3c39b';c.beginPath();c.arc(190,308,13,0,7);c.fill();c.fillStyle='#7a4420';c.beginPath();c.arc(190,316,10,0,Math.PI);c.fill();
+ c.fillStyle='#ffcf2e';c.beginPath();c.moveTo(178,298);c.lineTo(176,284);c.lineTo(184,291);c.lineTo(190,280);c.lineTo(196,291);c.lineTo(204,284);c.lineTo(202,298);c.fill();
+ c.fillStyle='#7a2a1c';c.fillRect(110,370,240,10);
+ const col=['#ff5a5f','#5fd44a','#ffd34d'];for(let r=0;r<5;r++)for(let k=0;k<9;k++){const x=30+k*34,y=384+r*34;c.fillStyle='#dfe3e8';c.fillRect(x+1,y+1,32,32);if(r===0&&k<2)continue;c.fillStyle=col[(r*5+k*7+r*k)%3];c.beginPath();c.arc(x+17,y+17,11,0,7);c.fill()}
+ label(c,'임금님을 구하세요',180,22,18)}
+
 /* ---------- Shell ---------- */
 // Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
 const q=new URLSearchParams(location.search),store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -301,7 +318,8 @@ const GAMES={
  ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“폭포로 떨어지는 참치를 구하세요”',hint:'끌어서 이동. 얼음 깨서 참치 썰어 나눠주기',pic:icePic,crop:200,tall:110},
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
- tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120}};
+ tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120},
+ king:{url:'/p/king',name:'임금님 구하기',ad:'“풀 수 있겠어요? 😏”',hint:'같은 그림 묶음을 눌러 자갈을 빼내기',pic:kingPic,crop:200,tall:150}};
 const canvas=$('game'),ctx=canvas.getContext('2d');
 let cur=null,kind=null,level=0,last=0,shown=false,scale=1;
 for(const[k,g]of Object.entries(GAMES)){
