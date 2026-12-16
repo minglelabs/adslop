@@ -182,7 +182,7 @@ function bridge(day){while(world.children.length)world.remove(world.children[0])
   // the +1 column sits on a raised strip along the left wall all the way down
  }else{
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mats.sea);sea.rotation.x=-Math.PI/2;sea.position.y=-2.2;world.add(sea);
-  for(const s of[-1,1])for(let z=6;z>-LEN+8;z-=4)mesh(G.box,mats.wallD,.8,1.3,.8,s*5.05,.7,z,world)}
+  for(const s of[-1,1])for(let z=6;z>-LEN+8;z-=5){mesh(G.box,mats.wallD,.72,1.05,.72,s*5.05,.55,z,world);mesh(G.box,mats.wallD2,.84,.16,.84,s*5.05,1.12,z,world)}}
  floor.receiveShadow=true}
 
 /* Number boxes: blue +1 and yellow +99 boards, thick, in a wooden frame, standing up and leaning back a little */
