@@ -16,7 +16,7 @@ Requirements:
 - Use 3D with three.js r128 when the ad looks 3D: <script src="${THREE}"></script> (global THREE, core only, no add-ons). Build all models from geometry in code, with lights and shadows. Use canvas 2D when the ad is flat.
 - No other network requests, images, fonts, storage or external files; they are blocked. Make sound effects with WebAudio after the first touch. No music.
 - Strong feedback on every action: motion easing, particles, a small screen shake, numbers that pop.
-- At least 3 levels that get harder, each one possible to win. Show win and lose states with a one-tap retry. Korean interface text, very short.
+- At least 3 levels that get harder, each one possible to win. Show win and lose states with a one-tap retry. Interface text in the language of the ad summary, very short.
 - Use generic characters. No logos, brand names, game titles or recognisable characters from known franchises. No ads, links, purchases or requests for personal information.
 - Keep 60 fps on a mid-range phone: cap devicePixelRatio at 2 and reuse objects.
 - After the first frame is drawn, call parent.postMessage({adslop:"ready"},"*") once.
