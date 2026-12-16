@@ -2,9 +2,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
-const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower']),NAME={ice:'얼음 마을 살리기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기'};
+const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king']),NAME={ice:'얼음 마을 살리기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
-const page=fs.readFileSync(path.join(__dirname,'site/index.html')),ice=fs.readFileSync(path.join(__dirname,'site/ice.html'));
+const page=fs.readFileSync(path.join(__dirname,'site/index.html')),ice=fs.readFileSync(path.join(__dirname,'site/ice.html')),king=fs.readFileSync(path.join(__dirname,'site/king.html'));
 // What a visitor sent stays in memory for 15 minutes so a game can be built from it.
 const recent=new Map();setInterval(()=>{for(const[k,c]of recent)if(Date.now()-c.t>9e5)recent.delete(k)},60000).unref();
 let hits=new Map(),asks=new Map();setInterval(()=>hits=new Map(),60000).unref();setInterval(()=>asks=new Map(),600000).unref();
@@ -19,7 +19,7 @@ function parse(body){
   return r}
 
 function summarize(lines){
-  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0}};
+  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0},king:{start:0,win:0,lose:0}};
   for(const s of lines){let e;try{e=JSON.parse(s)}catch{continue}
     const v=V.get(e.v)||{starts:0,attach:false,ref:'direct',t:e.t};V.set(e.v,v);
     if(e.n==='visit'&&e.r&&v.ref==='direct')v.ref=e.r;
@@ -91,6 +91,7 @@ const server=http.createServer((req,res)=>{
   if(g&&g[1]==='make')return send(200,JSON.stringify({state:maker.status(g[2])}),{'Content-Type':'application/json','Cache-Control':'no-store'});
   if(g)return fs.readFile(maker.file(g[2]),(e,d)=>e?send(404):send(200,d,maker.HEADERS));
   if(url==='/p/ice')return send(200,ice,maker.HEADERS);
+  if(url==='/p/king')return send(200,king,maker.HEADERS);
   if(url==='/health')return send(200,'ok');
   if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
   if(url==='/stats'){
