@@ -35,7 +35,7 @@ function parseAsk(body){
   if(!a||typeof a.text!=='string'||!Array.isArray(a.images)||a.images.length>8)return null;
   const images=[];for(const d of a.images){if(typeof d!=='string'||d.length<100||!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d))return null;images.push({type:'image/jpeg',data:d})}
   const text=a.text.trim().slice(0,1000);
-  return text||images.length?{text,images,kind:a.kind==='video'?'영상':images.length?'사진':'',save:a.count===true}:null}
+  return text||images.length?{text,images,kind:a.kind==='video'?'영상':images.length?'사진':'',lang:typeof a.lang==='string'?a.lang:'',save:a.count===true}:null}
 
 function statsPage(s,wanted){
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-',esc=x=>String(x).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
