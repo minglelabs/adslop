@@ -59,15 +59,16 @@ new Function(s+`
 for(let l=0;l<4;l++){const g=new Lot(l);let t=0,cd=0;while(g.state==='play'&&t<400){if((cd-=1/60)<=0){cd=.5;const id=g.next();if(id>=0)g.tap(id)}g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('carjam',l,g.state,'t='+t.toFixed(0)+'s','cars',g.cars.length,'people',g.queue.length);if(g.state!=='win')throw new Error('carjam level '+l+' broken')}
 `)()}
-// archer squad runs in its own page: a bot grows the squad on +1 boxes, breaks the gate for +99 and beats the army; doing nothing must lose
+// archer squad runs in its own page: a bot grabs flowing +1 boxes, fights behind the damage gates, breaks the gate for +99 and beats the army; doing nothing must lose
 {const s=require('fs').readFileSync('site/army.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
+function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
 function bot(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
- const close=g.reds.filter(e=>e.z>-4);
+ // grab +1s, hold the army back behind the biggest damage gate when it gets close, break the gate, take the +99s
+ const f=g.reds.length?g.reds[0].z:-99;
  if(!g.gate.up&&g.right.length)g.tx=RIGHT;
- else if(close.length)g.tx=close.reduce((a,e)=>a+e.x,0)/close.length;
- else if(p.n<45)g.tx=LEFT;
- else if(g.gate.up)g.tx=3.5;else g.tx=g.boss?g.boss.x:0}
+ else if(f>-4.5||g.hold&&f>-7.2||(g.boss.hp>0&&g.boss.z>-12&&!g.gate.up)){g.hold=true;g.tx=bestAmp(g.L)}
+ else{g.hold=false;g.tx=p.n<40?LEFT:g.gate.up?3.5:bestAmp(g.L)}}
 for(let l=0;l<LEVELS.length;l++)for(const play of[true,false]){const g=new Army(l);let t=0;while(g.state==='play'&&t<240){if(play)bot(g);g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('army',l,play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','n',g.p.n,'kills',g.kills);if(g.state!==(play?'win':'lose'))throw new Error('army level '+l+' broken')}
 `)()}
