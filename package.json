@@ -1,0 +1,1 @@
+{"name":"adslop","private":true,"type":"commonjs","scripts":{"start":"node server.js","test":"node scripts/sim.js && node --test scripts/*.test.js"},"engines":{"node":">=22"},"dependencies":{"@anthropic-ai/sdk":"^1.21.0"}}

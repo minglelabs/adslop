@@ -1,5 +1,7 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY server.js ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY server.js match.js make.js ./
 COPY site ./site
 CMD ["node","server.js"]
