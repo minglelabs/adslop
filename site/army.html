@@ -156,7 +156,7 @@ const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#c2c0c8','#8f8d9a'
  wallN:M(0xffffff,{map:wallTex}),wallC:M(0xffffff,{map:capTex}),wallN2:M(0x54516a),plank:M(0xffffff,{map:woodTex,roughness:.8}),iron:M(0x5d626c,{metalness:.6,roughness:.4}),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
  blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
- red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf4f1ee,{roughness:1}),plate:M(0xf1eef0,{metalness:.35,roughness:.35}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
+ red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf4f1ee,{roughness:1}),plate:M(0xf6f5f8,{metalness:.05,roughness:.5}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
  arrow:new THREE.MeshBasicMaterial({color:0xffe14a}),glow:new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),
  spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),eye:new THREE.MeshBasicMaterial({color:0xffd02a}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
 
@@ -243,9 +243,9 @@ const RED_N=1600,BLUE_N=300;
 const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
 // arrows are thin glowing streaks like the ad: a white-hot head, a yellow body and a fading orange tail
 const boltTex=ctex(32,256,(c,w,h)=>{for(let y=0;y<h;y++){const t=y/h,a=t<.06?t/.06:Math.pow(1-(t-.06)/.94,1.2);
-  for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5)/(w/2),core=Math.exp(-d*d*30),body=Math.exp(-d*d*7);
+  for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5)/(w/2),core=Math.exp(-d*d*30),body=Math.exp(-d*d*4);
    const g=Math.round(200+55*core-40*t),b=Math.round(255*core*Math.max(0,1-t*1.6));c.fillStyle=`rgba(255,${g},${b},${Math.min(1,(core+body*.7)*a)})`;c.fillRect(x,y,1,1)}}});
-const boltGeo=new THREE.PlaneGeometry(.16,1.7);boltGeo.translate(0,-.4,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.38,.38);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.42);
+const boltGeo=new THREE.PlaneGeometry(.26,1.9);boltGeo.translate(0,-.4,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.38,.38);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.42);
 const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.35,'rgba(255,210,40,.55)');g.addColorStop(1,'rgba(255,170,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
 const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}),160),
  glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),160);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
