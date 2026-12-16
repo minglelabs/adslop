@@ -41,9 +41,9 @@ canvas{display:block}
 const X0=-4.4,X1=4.4,LEFT=-3.55,RIGHT=3.4,GATE_Z=-9,GATE_X=[2.45,4.6],MID=[-2.6,2.3],SLOT=1.05;
 const ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-60;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:2,boss:11000,bossSp:1.2,big:6,flow:3.4,amps:[3,10]},
+ {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:20000,bossSp:2.4,big:6,flow:3.4,amps:[3,10]},
  {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
- {kind:'night',gate:420,army:1540,march:.45,hp:10,boss:80000,bossSp:1.3,big:7,flow:3.6,amps:[5,100,3]}];
+ {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:150000,bossSp:2.6,big:7,flow:3.6,amps:[5,100,3]}];
 const RATE=.75,SHOT_SP=24,RANGE=17;
 const squadR=n=>.3+.16*Math.sqrt(Math.min(n,300));
 function apply(op,v,n){return Math.max(0,Math.floor(op==='+'?n+v:op==='-'?n-v:op==='x'?n*v:n/v))}
@@ -60,8 +60,8 @@ class Army{
    // the whole red army is one packed carpet from the gate line back to the horizon, front rows first
    this.reds=[];const w=MID[1]-MID[0]-.3;for(let i=0;i<L.army;i++){const r=Math.floor(i/COLS),c=i%COLS;
     this.reds.push({id:this.id++,x:MID[0]+.15+w*(c+.5)/COLS+(Math.random()-.5)*.1,z:GATE_Z-1-r*ROW+(Math.random()-.5)*.06})}
-   // the boss walks inside the army, a little way from its back
-   const tail=GATE_Z-1-(L.army/COLS)*ROW;this.boss={x:-.15,z:tail*.72,hp:L.boss,max:L.boss,hit:0,cd:0};this.winT=0}
+   // the boss walks at the back of the army, like the ad
+   const tail=GATE_Z-1-(L.army/COLS)*ROW;this.boss={x:-.15,z:tail-1.5,hp:L.boss,max:L.boss,hit:0,cd:0};this.winT=0}
   else{this.dist=0;this.speed=6;this.pairs=L.pairs.map((p,i)=>({id:this.id++,z:-14-i*15,l:p[0],r:p[1],done:false}));
    this.crowdZ=-14-L.pairs.length*15-4;this.crowd=L.crowd;this.fight=0}}
  get r(){return squadR(this.p.n)}
@@ -142,7 +142,7 @@ const stone=(base,line)=>ctex(256,256,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,
  for(let i=0;i<900;i++){c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.025)`;c.fillRect(rnd(0,w),rnd(0,h),rnd(2,10),rnd(2,10))}
  c.strokeStyle=line;c.lineWidth=1.5;c.globalAlpha=.35;for(let y=0;y<=2;y++){c.beginPath();c.moveTo(0,y*128);c.lineTo(w,y*128);c.stroke()}c.globalAlpha=1},[2,18]);
 const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#b3b3bb','#8f8f99'),roughness:.95}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
- wallN:M(0x9b98a6),wallN2:M(0x5d5a6c),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
+ wallN:M(0x7a778c),wallN2:M(0x4b4860),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
  blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
  red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf3ece6),plate:M(0xf1eef0,{metalness:.35,roughness:.35}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
@@ -310,12 +310,12 @@ const boxV=new Map(),pairV=new Map();let ended=false,shake=0,ampSnd=0,shotSnd=0,
 function build(l){level=l;for(const v of boxV.values())world.remove(v);boxV.clear();for(const v of pairV.values())world.remove(v);pairV.clear();
  for(const p of pops)scene.remove(p.s);pops.length=0;game=new Army(l);const day=game.L.kind==='day';
  if(dayTheme!==day){dayTheme=day;bridge(day);gateV=null}
- scene.background=day?daySky:nightSky;scene.fog=day?new THREE.Fog(0xcfeeff,30,90):new THREE.Fog(0x111c3a,26,70);
+ scene.background=day?daySky:nightSky;scene.fog=day?new THREE.Fog(0xcfeeff,30,90):new THREE.Fog(0x0b1326,36,66);
  hemi.intensity=day?.62:.62;sun.intensity=day?.8:.7;
  if(!day){if(!gateV)gateMesh();gateV.g.visible=true;gateV.g.position.y=0;gateV.g.rotation.x=0;gateV.shown=-1;gateV.drop=0}
  else for(const p of game.pairs){const g=pairMesh(p);pairV.set(p.id,g)}
  ampMesh(game.L);
- boss.visible=!day;bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
+ boss.visible=!day;camera.fov=day?50:46;camera.updateProjectionMatrix();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
  $('lv').textContent=(l+1)+'판';$('end').style.display='none';ended=false;countS.shown=-1}
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
@@ -326,7 +326,7 @@ function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.tog
  if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
 
 /* Main loop */
-const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[14,12.5,-15];let camX=0,crowdN=0;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[15,12.5,-10];let camX=0,crowdN=0;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?52:38;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
