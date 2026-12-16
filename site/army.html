@@ -134,7 +134,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,.1,160);
-const hemi=new THREE.HemisphereLight(0xf2f5ff,0x50586e,.85);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(0xf2f5ff,0x50586e,.72);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:30,bottom:-10,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
@@ -146,7 +146,7 @@ function mesh(geo,mat,sx=1,sy=1,sz=1,x=0,y=0,z=0,parent=scene,shadow=true){const
 const stone=(base,line)=>ctex(256,256,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);
  for(let i=0;i<900;i++){c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.025)`;c.fillRect(rnd(0,w),rnd(0,h),rnd(2,10),rnd(2,10))}
  c.strokeStyle=line;c.lineWidth=1.5;c.globalAlpha=.35;for(let y=0;y<=2;y++){c.beginPath();c.moveTo(0,y*128);c.lineTo(w,y*128);c.stroke()}c.globalAlpha=1},[2,18]);
-const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#cfcfd4','#a9a9b2'),roughness:.95}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
+const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#b3b3bb','#8f8f99'),roughness:.95}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
  wallN:M(0x9b98a6),wallN2:M(0x5d5a6c),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
  blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
@@ -226,7 +226,7 @@ function knight(a,b,c,skin,crest,weapon){return merge([
  [sp,skin,[.085,.085,.085],[0,.47,.01]],[hs,c,[.095,.1,.095],[0,.48,0]],[cy,c,[.1,.025,.1],[0,.47,0]],
  [bx,crest,[.025,.08,.12],[0,.58,-.02]],...weapon])}
 const blueGeo=knight(0x2f74ea,0x1b3f9a,0xb9cbe6,0xf2c9a0,0xffd23a,[[bx,0xd9a21e,[.025,.34,.025],[.17,.32,.06],[-.25,0,0]],[bx,0x8a5a2a,[.2,.025,.025],[.17,.38,.1]]]),
- redGeo=knight(0xff2418,0xb3120c,0xe33a2e,0xf2c9a0,0xffffff,[[cy,0x7a4a24,[.015,.6,.015],[.16,.38,.02]],[cn,0xd8dde3,[.035,.1,.035],[.16,.72,.02]]]);
+ redGeo=knight(0xff2418,0xc8140c,0xf03020,0xf2c9a0,0xff2418,[[cy,0x9a1a10,[.015,.5,.015],[.16,.34,.02]],[cn,0xff4a3a,[.03,.08,.03],[.16,.62,.02]]]);
 const kMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
 const RED_N=1600,BLUE_N=300;
 const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
@@ -234,10 +234,10 @@ const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
 const boltTex=ctex(64,256,(c,w,h)=>{const pts=[[32,4]];for(let y=24;y<h-8;y+=22)pts.push([32+(pts.length%2?1:-1)*rnd(8,16),y]);pts.push([32,h-4]);
  const line=(wd,col,blur)=>{c.shadowColor='#ffd400';c.shadowBlur=blur;c.lineWidth=wd;c.strokeStyle=col;c.lineJoin='round';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
  line(14,'rgba(255,200,0,.55)',18);line(7,'#ffe23a',10);line(3,'#fffbe0',4)});
-const boltGeo=new THREE.PlaneGeometry(.55,1.9);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(1.1,2.4);haloGeo.rotateX(-Math.PI/2);
+const boltGeo=new THREE.PlaneGeometry(.55,1.9);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.8,2.2);haloGeo.rotateX(-Math.PI/2);
 const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,230,80,.9)');g.addColorStop(1,'rgba(255,200,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
 const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),140),
- glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),140);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
+ glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),140);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
 const tmp=new THREE.Object3D();
 
 /* Hero at the front of the squad: a slightly bigger archer with a cape */
