@@ -3,6 +3,7 @@ const Anthropic=require('@anthropic-ai/sdk').default??require('@anthropic-ai/sdk
 const MODEL=process.env.MATCH_MODEL||'claude-opus-5-5',DAILY=Number(process.env.AI_DAILY_LIMIT||300);
 const GAMES={
   ice:{what:'a fur-coated worker spins hammers to smash ice blocks of tuna drifting down a river toward a waterfall, carries the fish to a camp butcher who cuts steaks, and serves a hungry crowd behind a fence, spending cash on upgrades',re:/얼음|생선|물고기|참치|폭포|썰|\btuna\b|\bwaterfall\b|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
+  castle:{what:'a crossbow hero walks a dirt path below a castle, auto-shoots red-hooded soldiers and giant ogres, picks up the coins they drop and spends them on dashed pads to build crossbow towers until the town grows',re:/석궁|크로스보우|성을? 지키|(성|城).{0,8}(방어|수비)|도깨비|오우거|거인.{0,8}(칼|식칼)|동전.{0,12}(줍|주워|모아)|\bcastle\b|\bcrossbow\b|\bogres?\b|kingshot/i},
   pin:{what:'pull pins in the right order so treasure falls and lava or water is kept away from a character',re:/(?<![가-힣])핀|용암|\bpins?\b|\blava\b/i},
   run:{what:'a crowd or army runs down a lane through number gates (x2, +10) and grows, then meets an enemy crowd or boss',re:/(숫자|곱하기|더하기).{0,8}문|게이트|군중|군대|(사람|인원|병사).{0,12}(늘|불어|많아)|\bgates?\b|\bcrowd\b|\barmy\b|[x×]\s?\d/i},
   king:{what:'tap groups of same-coloured tiles (gems, clovers, helmets) so pebbles a serpent pushes down a channel drain away before a wall shoves the king onto spikes',re:/임금|왕(?!복)|자갈|가시|\bking\b|\bpebbles?\b|\bspikes?\b/i},

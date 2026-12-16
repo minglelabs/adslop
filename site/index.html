@@ -7,7 +7,7 @@
 <meta name="description" content="SNS 광고에서 본 그 게임, 설치도 광고도 없이 바로 플레이">
 <meta property="og:title" content="광고에서 본 그 게임, 진짜로 됩니다">
 <meta property="og:description" content="설치도 광고도 없이 바로 플레이">
-<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of four ad cards (frozen-lake fishing village in 3D, pull the pin, multiply-gate crowd runner, number tower) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
+<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (frozen-lake fishing village in 3D, cherry-blossom castle defense with crossbow towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
@@ -304,6 +304,22 @@ function kingPic(c){
  const col=['#ff5a5f','#5fd44a','#ffd34d'];for(let r=0;r<5;r++)for(let k=0;k<9;k++){const x=30+k*34,y=384+r*34;c.fillStyle='#dfe3e8';c.fillRect(x+1,y+1,32,32);if(r===0&&k<2)continue;c.fillStyle=col[(r*5+k*7+r*k)%3];c.beginPath();c.arc(x+17,y+17,11,0,7);c.fill()}
  label(c,'임금님을 구하세요',180,22,18)}
 
+/* ---------- 6. Cherry castle (3D, runs in its own frame at /p/castle). This only draws its card. ---------- */
+function castlePic(c){
+ c.fillStyle='#7cbf4a';c.fillRect(0,0,W,H);
+ c.fillStyle='#c79a5e';c.beginPath();c.moveTo(0,420);c.quadraticCurveTo(120,470,190,380);c.lineTo(200,150);c.lineTo(160,150);c.lineTo(150,370);c.quadraticCurveTo(110,420,0,380);c.fill();
+ c.fillStyle='#9aa2a8';c.fillRect(0,330,150,22);c.fillStyle='#b9c0c4';for(let x=0;x<150;x+=18)c.fillRect(x+1,326,15,8);
+ for(const[x,y]of[[40,120],[310,80],[320,260],[30,240],[300,420]]){c.fillStyle='#f6a9c4';c.beginPath();c.arc(x,y,28,0,7);c.fill();c.fillStyle='#fcd0de';c.beginPath();c.arc(x-8,y-8,14,0,7);c.fill()}
+ box(c,135,96,90,54,6,'#efe7d8');box(c,125,86,110,16,5,'#3e5568');box(c,148,52,64,40,6,'#efe7d8');box(c,140,44,80,14,5,'#3e5568');box(c,160,22,40,24,5,'#efe7d8');box(c,154,16,52,10,4,'#3e5568');
+ for(const x of[130,226]){c.fillStyle='#d23a2a';c.fillRect(x,40,4,60);c.fillRect(x+4,42,14,22)}
+ for(const[x,y,n]of[[210,250,5],[240,330,15]]){c.setLineDash([7,5]);c.strokeStyle='#fff';c.lineWidth=3;c.strokeRect(x,y,56,46);c.setLineDash([]);label(c,String(n),x+28,y+23,20,'#ffd34a')}
+ box(c,70,270,34,40,4,'#f4f1ea');c.fillStyle='#c0392b';c.fillRect(66,300,6,24);c.fillRect(102,300,6,24);c.fillStyle='#3d78c8';c.beginPath();c.moveTo(62,272);c.lineTo(87,248);c.lineTo(112,272);c.fill();
+ c.fillStyle='#d98a3a';for(let i=0;i<46;i++){c.beginPath();c.ellipse(rnd(60,240),rnd(360,470),5,3,0,0,7);c.fill()}
+ for(const[x,y]of[[40,440],[80,470],[20,500],[110,505]])person(c,x,y,.75,'#c0392b',{hat:'#9c2a1f'});
+ c.save();c.translate(60,540);c.scale(1.7,1.7);person(c,0,0,1,'#d24a3a',{skin:'#e06a52',hat:'#7a1f18'});c.restore();
+ person(c,175,420,1.35,'#2f6fd0',{hat:'#f0c23a'});c.strokeStyle='#6b3d1f';c.lineWidth=4;c.beginPath();c.moveTo(160,385);c.lineTo(190,385);c.stroke();
+ box(c,262,12,86,30,15,'rgba(20,24,30,.7)');c.fillStyle='#f0c23a';c.beginPath();c.arc(282,27,9,0,7);c.fill();label(c,'138',318,27,16)}
+
 /* ---------- Shell ---------- */
 // Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
 const q=new URLSearchParams(location.search),store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -316,6 +332,7 @@ let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL
 track('visit',from?{r:from}:{});
 const GAMES={
  ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“폭포로 떨어지는 참치를 구하세요”',hint:'끌어서 이동. 얼음 깨서 참치 썰어 나눠주기',pic:icePic,crop:200,tall:110},
+ castle:{url:'/p/castle',name:'벚꽃 성 지키기',ad:'“동전 모아 탑 세우면 성이 커져요”',hint:'끌어서 이동. 적이 떨군 동전 주워 탑 세우기',pic:castlePic,crop:150,tall:60},
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
  tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120},
