@@ -38,12 +38,12 @@ canvas{display:block}
    one unbroken red army fills the middle lane all the way to the horizon with a boss in it,
    and damage gates (x3, x10...) stand in front of the army: arrows that fly through them hit that many times harder.
    Day level: the squad runs through pairs of number gates. */
-const X0=-4.4,X1=4.4,LEFT=-3.55,RIGHT=3.4,GATE_Z=-9,GATE_X=[2.45,4.6],MID=[-2.6,2.3],SLOT=1.05;
+const X0=-4.4,X1=4.4,LEFT=-3.6,RIGHT=3.15,GATE_Z=-9,GATE_X=[1.75,4.6],MID=[-2.6,1.6],SLOT=1.05;
 const ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-60;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:20000,bossSp:2.4,big:6,flow:3.4,amps:[3,10]},
+ {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:26000,bossSp:2.4,big:6,flow:3.4,amps:[3,10]},
  {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
- {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:150000,bossSp:2.6,big:7,flow:3.6,amps:[5,100,3]}];
+ {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:190000,bossSp:2.6,big:7,flow:3.6,amps:[5,100,3]}];
 const RATE=.75,SHOT_SP=24,RANGE=17;
 const squadR=n=>.3+.16*Math.sqrt(Math.min(n,300));
 function apply(op,v,n){return Math.max(0,Math.floor(op==='+'?n+v:op==='-'?n-v:op==='x'?n*v:n/v))}
@@ -193,7 +193,7 @@ function signTex(text,top,bot,rim,ink){return ctex(320,200,(c,w,h)=>{const g=c.c
  c.fillStyle=ink;c.fillText(text,w/2+4,h/2+12);c.lineWidth=16;c.strokeStyle=ink;c.strokeText(text,w/2,h/2+6);c.fillStyle='#fff';c.fillText(text,w/2,h/2+6)})}
 const boxMat={1:[M(0xffffff,{map:signTex('+1','#4d9bff','#2463d6','#9fcaff','#123d8f'),roughness:.55}),M(0x1f4fb0)],
  99:[M(0xffffff,{map:signTex('+99','#ffe24a','#f5b80c','#fff3a8','#9a6200'),roughness:.55}),M(0xc99208)]};
-function boxMesh(v){const[face,side]=boxMat[v],g=new THREE.Group(),W=v===99?1.3:1.2,H=.82;
+function boxMesh(v){const[face,side]=boxMat[v],g=new THREE.Group(),W=v===99?1.8:1.5,H=v===99?1.0:.9;
  const b=new THREE.Mesh(G.box,[side,side,side,side,face,side]);b.scale.set(W,H,.2);b.position.set(0,.5,0);b.rotation.x=-.18;b.castShadow=b.receiveShadow=true;g.add(b);
  // wooden frame: two side posts and a foot plank
  for(const x of[-1,1])mesh(G.box,mats.plank,.1,.95,.26,x*(W/2+.03),.47,-.02,g).rotation.x=-.18;
