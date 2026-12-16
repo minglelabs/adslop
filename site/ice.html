@@ -37,15 +37,15 @@ canvas{display:block}
 const RIVER={x0:-9,x1:-3,end:4.7,spawnZ:-22};
 const SPOT={drop:{x:-1.7,z:1.5},table:{x:1.6,z:-.5},steak:{x:-.1,z:-1.3},mat:{x:-1.5,z:-5.2},bench:{x:-2.3,z:-6.05},cash:{x:-2.0,z:-3.7}};
 const BELT_A=[[-1,1.5],[.4,1.65],[1.35,.8],[1.5,0]],BELT_B=[[1.75,-1.1],[1.6,-3.9],[-.4,-5.5],[-1.9,-6]];
-const PRICE=5,SPEED=5.4,HELP_SPEED=3.4;
-const PADS=[{id:'cap',cost:100,x:2.8,z:2.9,label:'더 많이 들기'},{id:'hire',cost:200,x:-2.2,z:-1.3,label:'일꾼 고용'},
+const PRICE=5,SPEED=4.6,HELP_SPEED=3.4;
+const PADS=[{id:'fence',cost:100,x:-1.3,z:3.5,label:'폭포 울타리'},{id:'hire',cost:200,x:-2.2,z:-1.3,label:'일꾼 고용'},
  {id:'belt',cost:200,x:.5,z:3.1,label:'컨베이어',after:'hire'},{id:'gate',cost:600,x:3.9,z:-3.6,label:'문 열기'}];
 const SIZES=[{s:1.4,fish:1},{s:1.9,fish:2},{s:2.5,fish:3}];
 function beltLen(P){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L}
 function beltAt(P,t){let L=beltLen(P)*Math.max(0,Math.min(1,t));for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(L<=d||i===P.length-1){const k=d?Math.min(1,L/d):0;return[P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k]}L-=d}}
 class River{
  constructor(){this.ev=[];this.state='play';this.cash=0;this.jx=this.jz=0;this.t=0;this.id=1;
-  this.p={x:1.0,z:.5,face:Math.PI,move:false,spin:false,fish:0,steak:0,cap:4,scap:12,hit:0,cd:0};
+  this.p={x:1.0,z:.5,face:Math.PI,move:false,spin:false,fish:0,steak:0,cap:14,scap:40,hit:0,cd:0,vx:0,vz:0};this.fence=false;
   this.blocks=[];this.loose=[];this.helpers=[];this.drop=0;this.tableQ=0;this.steaks=0;this.pile=0;this.belt=false;
   this.chop=0;this.beltF=[];this.beltS=[];this.feed=0;this.pads=PADS.map(p=>({...p,paid:0,done:false}));
   this.spawnCd=0;this.fed=0;this.hunger=0;this.winT=0;
@@ -57,7 +57,8 @@ class River{
  moveBlocks(dt,quiet){const bs=this.blocks.slice().sort((a,b)=>b.z-a.z);
   for(const a of bs){let z=a.z+dt*.85,lim=RIVER.end-a.h;
    for(const b of bs){if(b===a||b.z<=a.z)continue;if(Math.abs(a.x-b.x)<(a.h+b.h)*.92)lim=Math.min(lim,b.z-a.h-b.h)}
-   a.stop=z>=lim;a.z=Math.max(a.z,Math.min(z,lim))}}
+   if(!this.fence&&lim===RIVER.end-a.h)lim=1e9;a.stop=z>=lim;a.z=Math.max(a.z,Math.min(z,lim))}
+  if(!this.fence)for(let i=this.blocks.length;i--;){const b=this.blocks[i];if(b.z-b.h>RIVER.end+.2){this.blocks.splice(i,1);if(!quiet)this.ev.push({k:'bfall',b})}}}
  near(o,s,r){return Math.hypot(o.x-s.x,o.z-s.z)<r}
  walk(o,dx,dz,sp,dt){const ox=o.x,oz=o.z;let x=o.x+dx*sp*dt,z=o.z+dz*sp*dt;x=Math.max(-8.6,Math.min(4.5,x));
   if(x>-3)z=Math.max(-6.15,Math.min(4.2,z));else z=Math.max(-14,Math.min(4.3,z));
@@ -80,7 +81,8 @@ class River{
    if(p.steak===0&&p.fish<p.cap&&Math.hypot(p.x-f.x,p.z-f.z)<.9){this.loose.splice(i,1);p.fish++;ev.push({k:'catch',x:f.x,z:f.z,who:p})}}
   // worker
   const m=Math.hypot(this.jx,this.jz),jx=m>1?this.jx/m:this.jx,jz=m>1?this.jz/m:this.jz;
-  if(m>.08)this.walk(p,jx,jz,SPEED,dt);else p.move=false;
+  const ease=Math.min(1,dt*10);p.vx+=(jx-p.vx)*ease;p.vz+=(jz-p.vz)*ease;
+  if(Math.hypot(p.vx,p.vz)>.08)this.walk(p,p.vx,p.vz,SPEED,dt);else p.move=false;
   this.smash(p,p,dt);p.cd-=dt;
   if(p.cd<=0){
    if(p.fish>0&&this.near(p,SPOT.drop,1.3)){p.fish--;this.drop++;p.cd=.07;ev.push({k:'give',to:SPOT.drop})}
@@ -105,7 +107,7 @@ class River{
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}}
  serve(from){this.fed++;this.pile+=PRICE;this.hunger=0;this.ev.push({k:'serve',from})}
  unlock(q){const p=this.p;this.ev.push({k:'unlock',id:q.id,x:q.x,z:q.z});
-  if(q.id==='cap'){p.cap=8;p.scap=24}
+  if(q.id==='fence')this.fence=true;
   if(q.id==='hire')for(const z of[-2.4,.2])this.helpers.push({x:-3.6,z,face:-Math.PI/2,move:false,spin:false,hit:0,t:null});
   if(q.id==='belt')this.belt=true;
   if(q.id==='gate')this.winT=2.6}
@@ -165,7 +167,7 @@ for(const[x,z,w,d]of[[SPOT.drop.x,SPOT.drop.z,2.3,1.7],[SPOT.steak.x,SPOT.steak.
 mesh(G.box,mats.matEdge,1.5,.03,1.05,SPOT.mat.x,.14,SPOT.mat.z,scene,false);const matTop=mesh(G.box,mats.mat,1.35,.04,.9,SPOT.mat.x,.15,SPOT.mat.z,scene,false);
 const matGlow=mesh(G.box,mats.green.clone(),1.62,.02,1.16,SPOT.mat.x,.13,SPOT.mat.z,scene,false);matGlow.material.transparent=true;
 function fenceLine(x0,z0,x1,z1,step=.5,mat=mats.log,end=mats.logEnd,r=1){const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/step));for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,h=rnd(1,1.25);mesh(G.log,mat,r,h,r,x,h/2,z);mesh(G.cyl,end,.21*r,.02,.21*r,x,h+.01,z)}}
-fenceLine(-3,-6.6,5,-6.6);fenceLine(5,-6.6,5,-4.7);fenceLine(5,-2.5,5,4.6);fenceLine(-3,4.6,5,4.6);fenceLine(-9.1,4.75,-3,4.75,.48);fenceLine(-3,-6.6,-3,-17);
+fenceLine(-3,-6.6,5,-6.6);fenceLine(5,-6.6,5,-4.7);fenceLine(5,-2.5,5,4.6);fenceLine(-3,4.6,5,4.6);const fallFence=new THREE.Group();{const n0=scene.children.length;fenceLine(-9.1,4.75,-3,4.75,.48);for(const o of scene.children.splice(n0))fallFence.add(o)}fallFence.visible=false;scene.add(fallFence);fenceLine(-3,-6.6,-3,-17);
 fenceLine(5.6,-16,5.6,-6.6,.62,mats.stone,mats.stone2,1.1);fenceLine(5.6,-6.6,12,-6.6,.62,mats.stone,mats.stone2,1.1);
 // the locked gate in the right fence
 const gate=new THREE.Group();gate.position.set(5,0,-3.6);scene.add(gate);
@@ -220,7 +222,7 @@ const helperV=[];
 
 /* Back stack: whatever the worker carries */
 function syncPack(kind,n){if(heroV.kind!==kind){while(heroV.shown.length)put(heroV.shown.pop(),heroV.kind);heroV.kind=kind}
- const show=kind==='bill'?Math.min(30,Math.ceil(n/10)):n;
+ const show=kind==='bill'?Math.min(60,Math.ceil(n/5)):n;
  while(heroV.shown.length>show)put(heroV.shown.pop(),kind);
  while(heroV.shown.length<show){const i=heroV.shown.length,o=get(kind);
   if(kind==='fish'){o.rotation.y=rnd(-.1,.1);o.position.set(0,i*.26,0);o.scale.setScalar(1.05);heroV.pack.add(o)}
@@ -287,7 +289,7 @@ function padTexDraw(c,x,p,afford){const w=c.width,h=c.height;x.clearRect(0,0,w,h
  x.strokeStyle='#f4f4f4';x.lineWidth=9;x.lineCap='round';const k=36,m=8;for(const[a,b,sx,sy]of[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){x.beginPath();x.moveTo(a,b+sy*k);x.lineTo(a,b);x.lineTo(a+sx*k,b);x.stroke()}
  x.fillStyle='#f4f4f4';x.strokeStyle='#f4f4f4';const cx=w/2,cy=h*.4;
  if(p.id==='hire'){x.beginPath();x.arc(cx-8,cy-18,17,0,TAU);x.fill();x.beginPath();x.ellipse(cx-8,cy+18,30,20,0,Math.PI,TAU);x.fill();x.lineWidth=9;x.beginPath();x.moveTo(cx+30,cy-8);x.lineTo(cx+30,cy+20);x.moveTo(cx+16,cy+6);x.lineTo(cx+44,cy+6);x.stroke()}
- else if(p.id==='cap'){for(let i=0;i<3;i++){x.beginPath();x.roundRect(cx-34+i*24,cy-30,18,58,7);x.fill()}}
+ else if(p.id==='fence'){for(let i=0;i<3;i++){x.beginPath();x.roundRect(cx-34+i*24,cy-30,18,58,7);x.fill()}}
  else if(p.id==='belt'){x.lineWidth=12;x.beginPath();x.arc(cx,cy,26,.4,Math.PI*1.6);x.stroke();x.beginPath();x.moveTo(cx+30,cy-30);x.lineTo(cx+12,cy-30);x.lineTo(cx+22,cy-12);x.fill()}
  else{x.beginPath();x.roundRect(cx-28,cy-6,56,42,8);x.fill();x.lineWidth=10;x.beginPath();x.arc(cx,cy-8,18,Math.PI,0);x.stroke();x.fillStyle='rgba(52,48,46,1)';x.beginPath();x.arc(cx,cy+14,7,0,TAU);x.fill()}
  const left=p.cost-p.paid;x.fillStyle=afford?'#3fd25c':'#2fa548';x.beginPath();x.roundRect(cx-70,h*.66,140,48,12);x.fill();x.fillStyle='#fff';x.font='900 36px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('$'+left,cx,h*.66+26)}
@@ -311,17 +313,32 @@ const fallers=[];function overFall(kind,x){const o=kind==='fish'?get('fish'):new
 const arrow=new THREE.Group();scene.add(arrow);{const c=mesh(G.cone,mats.arrow,.32,.55,.32,0,0,0,arrow);c.rotation.x=Math.PI;mesh(G.cyl,mats.arrow,.12,.45,.12,0,.45,0,arrow)}
 
 /* Sound after the first touch */
-let ac=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
-function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
- const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}
+let ac=null,out=null,amb=null;
+/* Sound: one master bus with a limiter. On phones the first touch also plays a silent clip, so iPhones in silent mode still play game sounds. */
+function audioOn(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;out=ac.createGain();out.gain.value=1;out.connect(c).connect(ac.destination);
+  const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.97+(Math.random()*2-1)*.03;d[i]=l*6}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=700;g.gain.value=.22;s.connect(f).connect(g).connect(out);s.start();amb=g;
+  const w=new Uint8Array(44+800),v=new DataView(w.buffer),str=(o,t)=>{for(let i=0;i<t.length;i++)w[o+i]=t.charCodeAt(i)};str(0,'RIFF');v.setUint32(4,36+800,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);str(36,'data');v.setUint32(40,800,true);w.fill(128,44);
+  const el=new Audio(URL.createObjectURL(new Blob([w],{type:'audio/wav'})));el.setAttribute('playsinline','');el.play().catch(()=>{})}
+ if(ac.state==='suspended')ac.resume()}catch{}}
+function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(Math.min(.9,v*4),t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+function noise(v=.12,d=.08,hp=800,lp=0){if(!ac)return;const b=ac.createBuffer(1,Math.max(1,ac.sampleRate*d|0),ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type=lp?'lowpass':'highpass';f.frequency.value=lp||hp;g.gain.value=Math.min(.9,v*4);s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+/* Named sounds for the game's moments */
+const SND={hit(){noise(.07,.05,2500);sfx(rnd(1800,2400),.03,'triangle',.02)},
+ crack(){noise(.16,.25,0,1800);noise(.1,.12,3000);sfx(90,.18,'sine',.12,.5);for(let i=0;i<4;i++)setTimeout(()=>sfx(rnd(2200,3400),.05,'triangle',.025),40+i*45)},
+ catch(){sfx(rnd(420,520),.07,'sine',.05,1.8)},drop(){sfx(rnd(260,320),.06,'triangle',.05,.7)},
+ chop(){noise(.14,.07,0,600);sfx(120,.09,'square',.04,.5)},pick(){sfx(rnd(650,760),.04,'triangle',.035,1.3)},
+ serve(){sfx(rnd(880,990),.06,'sine',.035,1.4)},coin(){sfx(rnd(1500,1650),.05,'square',.012);setTimeout(()=>sfx(rnd(2000,2200),.08,'sine',.02),45)},
+ pay(){sfx(rnd(1100,1300),.035,'sine',.02)},splash(){noise(.12,.35,0,900)},whoosh(){noise(.035,.14,700)}};
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer. Screen directions are turned to match the tilted camera. */
 const YAW=-.62,cy=Math.cos(YAW),sy=Math.sin(YAW);
 let game,touch=null,started=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx*cy+dy*sy;game.jz=-dx*sy+dy*cy}
-function begin(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{}if(!started){started=true;$('tip').style.opacity=0}}
+function begin(){audioOn();if(!started){started=true;$('tip').style.opacity=0}}
 addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;begin();touch={id:e.pointerId,x:e.clientX,y:e.clientY};const s=$('stick');s.style.display='block';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstElementChild.style.transform=''});
-addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;let dx=e.clientX-touch.x,dy=e.clientY-touch.y;const d=Math.hypot(dx,dy),r=45;if(d>r){dx*=r/d;dy*=r/d}$('stick').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;aim(dx/r,dy/r)});
+addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;let dx=e.clientX-touch.x,dy=e.clientY-touch.y;const d=Math.hypot(dx,dy),r=70;if(d>r){dx*=r/d;dy*=r/d}$('stick').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;aim(dx/r,dy/r)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(touch&&e.pointerId===touch.id){touch=null;aim(0,0);$('stick').style.display='none'}});
 const KM={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
 function keyAim(){let x=0,z=0;for(const k of keys){x+=KM[k][0];z+=KM[k][1]}aim(x,z)}
@@ -330,7 +347,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* Start or restart */
 let shake=0,eat=0,chopT=0,shownCash=0,whiteT=0;
-function build(){for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
+function build(){fallFence.visible=false;for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
  for(const v of padV.values())scene.remove(v.g);padV.clear();game=new River();for(const b of game.blocks){const v=blockMesh(b);v.g.scale.setScalar(1)}
  for(const p of game.pads)padMesh(p);beltVA.visible=beltVB.visible=false;pot.visible=false;potLight.intensity=0;gateL.rotation.y=gateR.rotation.y=0;lock.visible=true;
  $('end').style.display='none';$('white').style.opacity=0;whiteT=0;syncPack('',0)}
@@ -352,18 +369,19 @@ function animPerson(v,a,dt,t){v.g.position.set(a.x,0,a.z);const turn=((a.face-v.
  const on=a.spin?1:.01;v.spin.scale.setScalar(v.spin.scale.x+(on-v.spin.scale.x)*Math.min(1,dt*12));if(a.spin){v.spin.rotation.y-=dt*17;v.sw.material.opacity=.45+Math.sin(t*30)*.1}
  v.arms[0].rotation.z=a.spin?-1.45:-.2+sw*.1;v.arms[1].rotation.z=a.spin?1.45:.2-sw*.1;v.arms[0].rotation.x=v.arms[1].rotation.x=a.spin?0:-sw*.5}
 let last=performance.now(),clock=0,readySent=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;g.update(dt);
+let whT=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;g.update(dt);if(p.spin&&g.state==='play'){whT-=dt;if(whT<=0){whT=.26;SND.whoosh()}}if(fallFence.scale.y<1)fallFence.scale.y=Math.min(1,fallFence.scale.y+dt*3);
  const heroPos=()=>V(p.x,1.6+heroV.shown.length*(heroV.kind==='fish'?.26:.1),p.z);
  for(const e of g.ev){
   if(e.k==='spawn'){const b=g.blocks[g.blocks.length-1];if(b&&!blockV.has(b.id))blockMesh(b)}
   if(e.k==='chip'){const v=blockV.get(e.b.id);if(v){v.hit=.12;v.cr.geometry.setDrawRange(0,Math.round(v.n*(1-e.b.hp/e.b.max))&~1)}
    if(e.who===p||Math.random()<.4){noise(.07,.05,2200);sfx(rnd(900,1200),.03,'square',.015)}burst(e.b.x+rnd(-.5,.5),e.b.s*.6,e.b.z+rnd(-.5,.5),2,mats.shard,2.5,.14,.45,3)}
-  if(e.k==='break'){const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}burst(e.b.x,e.b.s*.5,e.b.z,14+e.b.fish*6,mats.shard,4.5,.3,.9,5);
+  if(e.k==='bfall'){SND.splash();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}for(let i=0;i<6;i++)overFall('ice',e.b.x+rnd(-e.b.h,e.b.h));for(let i=0;i<e.b.fish;i++)overFall('fish',e.b.x+rnd(-.4,.4));sfx(160,.25,'sine',.06,.5)}
+  if(e.k==='break'){SND.crack();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}burst(e.b.x,e.b.s*.5,e.b.z,14+e.b.fish*6,mats.shard,4.5,.3,.9,5);
    if(e.who===p){shake=Math.max(shake,.14);noise(.22,.14,500);sfx(180,.12,'sine',.08,.5)}else noise(.08,.1,600)}
   if(e.k==='catch'){fly('fish',V(e.x,.8,e.z),null,.32,1.6).target=true;sfx(rnd(620,720),.05,'triangle',.04)}
   if(e.k==='loose'){const f=fly('fish',V(e.x,.8,e.z),V(e.f.x,.15,e.f.z),.35,1.2);f.after=()=>{const o=get('fish');o.rotation.y=rnd(0,TAU);o.position.set(e.f.x,.15,e.f.z);scene.add(o);looseV.set(e.f.id,o)}}
   if(e.k==='toss'){fly('fish',V(e.x,.8,e.z),V(SPOT.drop.x+rnd(-.6,.6),.4,SPOT.drop.z+rnd(-.4,.4)),.7,3)}
-  if(e.k==='fall'){for(const[id,o]of looseV)if(!g.loose.some(f=>f.id===id)){looseV.delete(id);put(o,'fish');overFall('fish',e.x)}}
+  if(e.k==='fall'){SND.splash();for(const[id,o]of looseV)if(!g.loose.some(f=>f.id===id)){looseV.delete(id);put(o,'fish');overFall('fish',e.x)}}
   if(e.k==='give'){fly('fish',heroPos(),V(SPOT.drop.x+rnd(-.5,.5),.4,SPOT.drop.z+rnd(-.3,.3)),.22,1);sfx(rnd(500,600),.04,'triangle',.03)}
   if(e.k==='take'){fly('fish',V(SPOT.drop.x,.4,SPOT.drop.z),V(SPOT.table.x,.95,SPOT.table.z),.3,1.2)}
   if(e.k==='chop'){chopT=.6;onTable.visible=true}
@@ -374,7 +392,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
    fly('steak',from,V(c.x,1.9,c.z),.45,2.2);setTimeout(()=>{fly('bill',V(c.x,1.9,c.z),V(SPOT.cash.x+rnd(-.5,.5),.3,SPOT.cash.z+rnd(-.3,.3)),.5,2);sfx(rnd(1200,1400),.05,'sine',.03,1.2)},300);sfx(rnd(800,900),.05,'sine',.035)}
   if(e.k==='grab'){fly('bill',V(SPOT.cash.x,.4,SPOT.cash.z),null,.22,.8).target=true;sfx(rnd(1300,1500),.03,'sine',.025)}
   if(e.k==='pay'){fly('bill',heroPos(),V(e.q.x,.2,e.q.z),.2,.8);if(Math.random()<.5)sfx(rnd(1500,1700),.025,'sine',.02);padV.get(e.q.id).pulse=1}
-  if(e.k==='unlock'){onUnlock(e);const v=padV.get(e.id);if(v)v.g.visible=false}
+  if(e.k==='unlock'){onUnlock(e);if(e.id==='fence'){fallFence.visible=true;fallFence.scale.y=.01}const v=padV.get(e.id);if(v)v.g.visible=false}
   if(e.k==='win')setTimeout(finish,600)}
  g.ev.length=0;
  // blocks drift and wobble when hit
@@ -416,7 +434,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  if(p.fish>=p.cap)A=SPOT.drop;else if(p.steak>0)A=SPOT.mat;else if(g.pile>=20)A=SPOT.cash;else if(pad)A=pad;else if(g.steaks>=(g.fed?6:1)&&!p.fish)A=SPOT.steak;
  arrow.visible=!!A&&g.state==='play';if(A)arrow.position.set(A.x,2.2+Math.abs(Math.sin(clock*4))*.4,A.z);
  // camera follows the worker from a tilted angle like a phone ad
- camAt.x+=(-1.5+(Math.max(-6,Math.min(3,p.x))+1.5)*.3-camAt.x)*Math.min(1,dt*4);camAt.z+=(-1.3+(Math.max(-7,Math.min(3,p.z))+1.3)*.3-camAt.z)*Math.min(1,dt*4);
+ camAt.x+=(-1.5+(Math.max(-6,Math.min(3,p.x))+1.5)*.6-camAt.x)*Math.min(1,dt*4);camAt.z+=(-1.3+(Math.max(-7,Math.min(3,p.z))+1.3)*.6-camAt.z)*Math.min(1,dt*4);
  shake=Math.max(0,shake-dt);const sh=shake*.5,D=12.5;camera.position.set(camAt.x+Math.sin(YAW)*D+rnd(-sh,sh),17.5,camAt.z+Math.cos(YAW)*D+rnd(-sh,sh));camera.lookAt(camAt.x,0,camAt.z-.4);
  sun.position.set(camAt.x-5,15,camAt.z+5);sun.target.position.set(camAt.x,0,camAt.z);
  // cash counter
