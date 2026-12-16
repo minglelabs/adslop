@@ -2,7 +2,7 @@
 const Anthropic=require('@anthropic-ai/sdk').default??require('@anthropic-ai/sdk');
 const MODEL=process.env.MATCH_MODEL||'claude-opus-5-5',DAILY=Number(process.env.AI_DAILY_LIMIT||300);
 const GAMES={
-  ice:{what:'a worker breaks ice blocks on a frozen lake to get fish, carries a stack of fish to a camp grill, and feeds a hungry crowd waiting behind a fence, spending coins to unlock upgrades',re:/얼음|생선|물고기|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
+  ice:{what:'a fur-coated worker spins hammers to smash ice blocks of tuna drifting down a river toward a waterfall, carries the fish to a camp butcher who cuts steaks, and serves a hungry crowd behind a fence, spending cash on upgrades',re:/얼음|생선|물고기|참치|폭포|썰|\btuna\b|\bwaterfall\b|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
   pin:{what:'pull pins in the right order so treasure falls and lava or water is kept away from a character',re:/(?<![가-힣])핀|용암|\bpins?\b|\blava\b/i},
   run:{what:'a crowd or army runs down a lane through number gates (x2, +10) and grows, then meets an enemy crowd or boss',re:/(숫자|곱하기|더하기).{0,8}문|게이트|군중|군대|(사람|인원|병사).{0,12}(늘|불어|많아)|\bgates?\b|\bcrowd\b|\barmy\b|[x×]\s?\d/i},
   tower:{what:'a hero with a power number attacks numbered enemies on the floors of a tower, weaker ones first',re:/탑|타워|\btower\b|(숫자|전투력).{0,12}(낮|높|싸)/i}};
