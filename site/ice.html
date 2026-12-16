@@ -25,7 +25,7 @@ canvas{display:block}
 </head>
 <body>
 <div id="cash"><i>$</i><span id="cashN">0</span></div>
-<div id="tip"><span>끌어서 움직여 얼음을 깨세요</span></div>
+<div id="tip"><span>끌어서 움직여 고기를 나눠주세요</span></div>
 <div id="stick"><b></b></div>
 <div id="white"></div>
 <div id="end"><h2>마을이 살아났어요</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
@@ -40,18 +40,18 @@ const BELT_A=[[-1,1.5],[.4,1.65],[1.35,.8],[1.5,0]],BELT_B=[[1.75,-1.1],[1.6,-3.
 const PRICE=5,SPEED=5.4,HELP_SPEED=3.4;
 const PADS=[{id:'cap',cost:100,x:2.8,z:2.9,label:'더 많이 들기'},{id:'hire',cost:200,x:-2.2,z:-1.3,label:'일꾼 고용'},
  {id:'belt',cost:200,x:.5,z:3.1,label:'컨베이어',after:'hire'},{id:'gate',cost:600,x:3.9,z:-3.6,label:'문 열기'}];
-const SIZES=[{s:1.15,fish:1},{s:1.5,fish:2},{s:2,fish:3}];
+const SIZES=[{s:1.4,fish:1},{s:1.9,fish:2},{s:2.5,fish:3}];
 function beltLen(P){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L}
 function beltAt(P,t){let L=beltLen(P)*Math.max(0,Math.min(1,t));for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(L<=d||i===P.length-1){const k=d?Math.min(1,L/d):0;return[P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k]}L-=d}}
 class River{
  constructor(){this.ev=[];this.state='play';this.cash=0;this.jx=this.jz=0;this.t=0;this.id=1;
-  this.p={x:.2,z:.6,face:Math.PI,move:false,spin:false,fish:0,steak:0,cap:4,scap:12,hit:0,cd:0};
+  this.p={x:1.0,z:.5,face:Math.PI,move:false,spin:false,fish:0,steak:0,cap:4,scap:12,hit:0,cd:0};
   this.blocks=[];this.loose=[];this.helpers=[];this.drop=0;this.tableQ=0;this.steaks=0;this.pile=0;this.belt=false;
   this.chop=0;this.beltF=[];this.beltS=[];this.feed=0;this.pads=PADS.map(p=>({...p,paid:0,done:false}));
   this.spawnCd=0;this.fed=0;this.hunger=0;this.winT=0;
-  for(let i=0;i<70;i++){this.spawn(-16+Math.random()*18);this.moveBlocks(.5,true)}this.ev.length=0}
+  this.steaks=4;this.spawnK=[2,1,2];for(const z of[2.2,-1.2,-5.5])this.spawn(z);this.spawnK=null;this.ev.length=0}
  open(p){return!p.done&&(!p.after||this.pads.find(q=>q.id===p.after).done)}
- spawn(z=RIVER.spawnZ){const k=Math.random()<.45?0:Math.random()<.7?1:2,S=SIZES[k],h=S.s/2,x=RIVER.x0+h+.2+Math.random()*(RIVER.x1-RIVER.x0-S.s-.4);
+ spawn(z=RIVER.spawnZ){const k=this.spawnK?this.spawnK.shift():Math.random()<.35?0:Math.random()<.6?1:2,S=SIZES[k],h=S.s/2,x=RIVER.x0+h+.2+Math.random()*(RIVER.x1-RIVER.x0-S.s-.4);
   if(this.blocks.some(b=>Math.abs(b.x-x)<b.h+h&&Math.abs(b.z-z)<b.h+h))return;
   const hp=4+S.fish*4;this.blocks.push({id:this.id++,x,z,h,s:S.s,k,fish:S.fish,hp,max:hp,stop:false});this.ev.push({k:'spawn'})}
  moveBlocks(dt,quiet){const bs=this.blocks.slice().sort((a,b)=>b.z-a.z);
@@ -74,7 +74,7 @@ class River{
    else{this.drop++;this.ev.push({k:'toss',x:b.x,z:b.z})}}}
  update(dt){if(this.state!=='play')return;this.t+=dt;const p=this.p,ev=this.ev;
   // river
-  this.spawnCd-=dt;if(this.spawnCd<=0&&this.blocks.length<22){this.spawnCd=1.3;this.spawn()}
+  this.spawnCd-=dt;if(this.spawnCd<=0&&this.blocks.length<Math.min(18,4+this.t*.25)){this.spawnCd=this.t<30?2.4:1.4;this.spawn()}
   this.moveBlocks(dt);
   for(let i=this.loose.length;i--;){const f=this.loose[i];if(f.x<-3){f.z+=dt*.7;if(f.z>RIVER.end){this.loose.splice(i,1);ev.push({k:'fall',x:f.x,z:f.z});continue}}
    if(p.steak===0&&p.fish<p.cap&&Math.hypot(p.x-f.x,p.z-f.z)<.9){this.loose.splice(i,1);p.fish++;ev.push({k:'catch',x:f.x,z:f.z,who:p})}}
@@ -413,7 +413,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  matGlow.visible=p.steak>0;matGlow.material.opacity=.22+Math.sin(clock*8)*.12;
  // guide arrow to the next useful spot
  const pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid);let A=null;
- if(p.fish>=p.cap)A=SPOT.drop;else if(p.steak>0)A=SPOT.mat;else if(g.pile>=20)A=SPOT.cash;else if(pad)A=pad;else if(g.steaks>=6&&!p.fish)A=SPOT.steak;
+ if(p.fish>=p.cap)A=SPOT.drop;else if(p.steak>0)A=SPOT.mat;else if(g.pile>=20)A=SPOT.cash;else if(pad)A=pad;else if(g.steaks>=(g.fed?6:1)&&!p.fish)A=SPOT.steak;
  arrow.visible=!!A&&g.state==='play';if(A)arrow.position.set(A.x,2.2+Math.abs(Math.sin(clock*4))*.4,A.z);
  // camera follows the worker from a tilted angle like a phone ad
  camAt.x+=(-1.5+(Math.max(-6,Math.min(3,p.x))+1.5)*.3-camAt.x)*Math.min(1,dt*4);camAt.z+=(-1.3+(Math.max(-7,Math.min(3,p.z))+1.3)*.3-camAt.z)*Math.min(1,dt*4);
