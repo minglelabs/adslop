@@ -7,7 +7,7 @@
 <meta name="description" content="SNS 광고에서 본 그 게임, 설치도 광고도 없이 바로 플레이">
 <meta property="og:title" content="광고에서 본 그 게임, 진짜로 됩니다">
 <meta property="og:description" content="설치도 광고도 없이 바로 플레이">
-<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (frozen-lake fishing village in 3D, cherry-blossom castle defense with crossbow towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
+<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (frozen-lake fishing village in 3D, cherry-blossom castle defense with crossbow towers in 3D, archer squad breaking a +99 gate on a night bridge in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
@@ -333,6 +333,21 @@ function carjamPic(c){
   c.fillStyle='#fff';c.beginPath();c.moveTo(0,-14);c.lineTo(-8,-3);c.lineTo(-3,-3);c.lineTo(-3,10);c.lineTo(3,10);c.lineTo(3,-3);c.lineTo(8,-3);c.fill();c.restore()}
  c.restore();
  c.fillStyle='#fff';c.strokeStyle='#13232f';c.lineWidth=3;c.beginPath();c.roundRect(170,136,150,44,22);c.fill();c.stroke();label(c,'HEY! MOVE!',245,158,20,'#13232f','#fff')}
+/* ---------- 8. Archer squad (3D, runs in its own frame at /p/army). This only draws its card. ---------- */
+function armyPic(c){
+ c.fillStyle='#0e1830';c.fillRect(0,0,W,H);
+ const lane=(t)=>[180-(70+110*t),180+(70+110*t)],row=(y,f)=>{const t=y/H,[a,b]=lane(t);f(a,b,t)};
+ c.fillStyle='#77737c';c.beginPath();c.moveTo(105,0);c.lineTo(255,0);c.lineTo(370,H);c.lineTo(-10,H);c.fill();
+ c.fillStyle='#c9c6c3';c.beginPath();c.moveTo(112,0);c.lineTo(248,0);c.lineTo(355,H);c.lineTo(5,H);c.fill();
+ for(let y=10;y<H;y+=18)row(y,(a,b,t)=>{c.fillStyle='rgba(0,0,0,.07)';c.fillRect(a,y,b-a,2)});
+ for(let y=20;y<H-30;y+=14+y*.05)row(y,(a,b,t)=>{const w=16+t*40;box(c,a+4,y,w,8+t*16,2,'#3d86ee');if(t>.25)label(c,'+1',a+4+w/2,y+4+t*8,7+t*12)});
+ row(300,(a,b,t)=>{c.fillStyle='#8a5a36';c.fillRect(a+60,300,b-a-60,12)});
+ c.fillStyle='#d8261f';for(let i=0;i<420;i++){const y=rnd(40,300),t=y/H,[a,b]=lane(t),m=(a+b)/2;c.beginPath();c.arc(rnd(m-28-t*40,m+18+t*25),y,1.6+t*3,0,7);c.fill()}
+ for(let i=0;i<6;i++){const y=190+i*18,t=y/H,[a,b]=lane(t);box(c,b-26-t*40,y,22+t*30,10+t*6,2,'#f6c21c');label(c,'+99',b-15-t*25,y+6,8+t*5)}
+ row(300,(a,b,t)=>{box(c,b-58,286,48,22,5,'#4a4f58');label(c,'300',b-34,297,15)});
+ for(let i=0;i<14;i++){const a=i*2.4,r=4*Math.sqrt(i);person(c,200+Math.cos(a)*r*2.2,478+Math.sin(a)*r,.55,'#2f6fe0',{hat:'#d2dbe4'})}
+ label(c,'14',200,438,30);
+ c.strokeStyle='#ffe14a';c.lineWidth=3;for(let i=0;i<6;i++){const x=rnd(185,215),y=rnd(340,420);c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(-4,4),y-26);c.stroke()}}
 
 /* ---------- Shell ---------- */
 // Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
@@ -346,6 +361,7 @@ let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL
 track('visit',from?{r:from}:{});
 const GAMES={
  ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“폭포로 떨어지는 참치를 구하세요”',hint:'끌어서 이동. 얼음 깨서 참치 썰어 나눠주기',pic:icePic,crop:200,tall:110},
+ army:{url:'/p/army',name:'궁수 부대 돌파',ad:'“×2 먹고 따블로 가!”',hint:'끌어서 좌우로. +1 먹고 문 부숴서 +99',pic:armyPic,crop:150,tall:60},
  castle:{url:'/p/castle',name:'벚꽃 성 지키기',ad:'“동전 모아 탑 세우면 성이 커져요”',hint:'끌어서 이동. 적이 떨군 동전 주워 탑 세우기',pic:castlePic,crop:150,tall:60},
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
