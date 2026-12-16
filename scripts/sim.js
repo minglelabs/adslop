@@ -12,14 +12,14 @@ for(const mode of['best','random','worst'])for(const l of[0,3]){let w=0;for(let 
 {const s=require('fs').readFileSync('site/ice.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
 function bot(g){const p=g.p,b=g.bot||(g.bot={ph:'ice'});
- const pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid&&(q.id!=='gate'||g.pads.filter(x=>x.id!=='gate').every(x=>x.done)));
+ const pad=g.pads.find(q=>g.open(q)&&g.cash>=Math.min(q.cost-q.paid,CASH_CAP)&&(q.id!=='gate'||g.pads.filter(x=>x.id!=='gate').every(x=>x.done)));
  if(b.ph==='ice'&&p.steak>0)b.ph='serve';
  if(b.ph==='ice'&&p.fish>=p.cap)b.ph='drop';
  if(b.ph==='drop'&&p.fish===0)b.ph=g.steaks>0||g.drop>0||g.tableQ>0?'steak':'ice';
  if(b.ph==='steak'&&(p.steak>=p.scap||(g.steaks===0&&g.drop===0&&g.tableQ===0&&g.chop<=0)))b.ph=p.steak?'serve':'ice';
  if(b.ph==='serve'&&p.steak===0)b.ph='cash';
- if(b.ph==='cash'&&g.pile===0)b.ph=pad?'pad':'ice';
- if(b.ph==='ice'&&g.pile>40)b.ph='cash';
+ if(b.ph==='cash'&&(g.pile===0||g.cash>=CASH_CAP))b.ph=pad?'pad':'ice';
+ if(b.ph==='ice'&&g.pile>40&&g.cash<CASH_CAP)b.ph='cash';
  if(b.ph==='ice'&&pad)b.ph='pad';
  if(b.ph==='pad'&&!pad)b.ph='ice';
  let T,stop=.4;
