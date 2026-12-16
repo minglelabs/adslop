@@ -33,10 +33,10 @@ function bot(g){const p=g.p,b=g.bot||(g.bot={ph:'ice'});
 for(let k=0;k<3;k++){const g=new River();let t=0;while(g.state==='play'&&t<600){bot(g);g.update(1/60);t+=1/60}
  console.log('ice run',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'bought',g.pads.filter(q=>q.done).map(q=>q.id).join(','))}
 `)()}
-// save the king: a bot pops the cheapest tile route to the bottom; doing nothing must lose
+// save the king: a bot swaps the tiles that open the cheapest way down; doing nothing must lose
 {const s=require('fs').readFileSync('site/king.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
-for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,cd=1;while(g.state==='play'&&t<120){if(bot&&(cd-=1/60)<=0){cd=.6;g.tap(g.next())}g.update(1/60);g.ev.length=0;t+=1/60}
+for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,cd=1;while(g.state==='play'&&t<120){if(bot&&(cd-=1/60)<=0){cd=.8;const m=g.best();if(m)g.swap(m.a,m.b)}g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('king',l,bot?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','taps',g.taps);if(g.state!==(bot?'win':'lose'))throw new Error('king level '+l+' broken')}
 `)()}
 // castle runs in its own page: a bot picks up coins and buys the towers in order until the town grows; standing still without towers must lose

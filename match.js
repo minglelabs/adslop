@@ -8,7 +8,7 @@ const GAMES={
   pin:{what:'pull pins in the right order so treasure falls and lava or water is kept away from a character',re:/(?<![가-힣])핀|용암|\bpins?\b|\blava\b/i},
   army:{what:'a small blue archer squad at the bottom of a stone bridge at night auto-shoots arrows, grows by walking into a column of blue +1 boxes, shoots down a gate with a counter (300) to free yellow +99 boxes, and holds off a huge red army and an armored boss; then picks x7 or -5 gates on a bright bridge',re:/\+\s?99|궁수|화살|탑\s?로드|top\s?lords?|(문|성문).{0,8}(부수|부숴|깨)|\barchers?\b|\barrows?\b/i},
   run:{what:'a crowd or army runs down a lane through number gates (x2, +10) and grows, then meets an enemy crowd or boss',re:/(숫자|곱하기|더하기).{0,8}문|게이트|군중|군대|(사람|인원|병사).{0,12}(늘|불어|많아)|\bgates?\b|\bcrowd\b|\barmy\b|[x×]\s?\d/i},
-  king:{what:'tap groups of same-coloured tiles (gems, clovers, helmets) so pebbles a serpent pushes down a channel drain away before a wall shoves the king onto spikes',re:/임금|왕(?!복)|자갈|가시|\bking\b|\bpebbles?\b|\bspikes?\b/i},
+  king:{what:'swap neighbouring tiles (gems, clovers, helmets) to match three in a row so pebbles a serpent pushes down a channel drain away before a wall shoves the king onto spikes',re:/임금|왕(?!복)|자갈|가시|\bking\b|\bpebbles?\b|\bspikes?\b/i},
   tower:{what:'a hero with a power number attacks numbered enemies on the floors of a tower, weaker ones first',re:/탑|타워|\btower\b|(숫자|전투력).{0,12}(낮|높|싸)/i}};
 const byKeyword=t=>Object.keys(GAMES).find(k=>GAMES[k].re.test(t))||null;
 
