@@ -24,6 +24,7 @@ canvas{display:block}
 </style>
 </head>
 <body>
+<div id="hungry" style="display:none;position:fixed;top:58px;left:12px;width:190px;background:rgba(19,35,47,.78);border-radius:12px;padding:6px 8px;color:#fff;font-size:13px;pointer-events:none"><div id="hungryT">배고픈 사람들</div><div style="height:9px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:4px;overflow:hidden"><div id="hungryF" style="height:100%;width:100%;background:#3fd25c;transition:width .2s"></div></div></div>
 <div id="cash"><i>$</i><span id="cashN">0</span></div>
 <div id="tip"><span>끌어서 움직여 얼음 속 참치를 잡으세요</span></div>
 <div id="stick"><b></b></div>
@@ -37,7 +38,7 @@ canvas{display:block}
 const RIVER={x0:-9,x1:-3,end:4.7,spawnZ:-22};
 const SPOT={drop:{x:-1.7,z:1.5},table:{x:1.6,z:-.5},steak:{x:-.1,z:-1.3},mat:{x:-1.5,z:-5.2},bench:{x:-2.3,z:-6.05},cash:{x:-2.0,z:-3.7}};
 const BELT_A=[[-1,1.5],[.4,1.65],[1.35,.8],[1.5,0]],BELT_B=[[1.75,-1.1],[1.6,-3.9],[-.4,-5.5],[-1.9,-6]];
-const PRICE=4,SPEED=4.6,HELP_SPEED=3.4;
+const HUNGRY=6,PRICE=4,SPEED=4.6,HELP_SPEED=3.4;
 const PADS=[{id:'fence',cost:100,x:-1.3,z:3.5,label:'폭포 울타리'},{id:'hire',cost:200,x:-2.2,z:-1.3,label:'일꾼 고용'},
  {id:'belt',cost:200,x:.5,z:3.1,label:'컨베이어',after:'hire'},{id:'gate',cost:600,x:3.9,z:-3.6,label:'문 열기'}];
 const SIZES=[{s:1.4,fish:2},{s:1.9,fish:3},{s:2.5,fish:5}];
@@ -53,9 +54,9 @@ class River{
  open(p){return!p.done&&(!p.after||this.pads.find(q=>q.id===p.after).done)}
  spawn(z=RIVER.spawnZ){const k=this.spawnK?this.spawnK.shift():Math.random()<.35?0:Math.random()<.6?1:2,S=SIZES[k],h=S.s/2,x=RIVER.x0+h+.2+Math.random()*(RIVER.x1-RIVER.x0-S.s-.4);
   if(this.blocks.some(b=>Math.abs(b.x-x)<b.h+h&&Math.abs(b.z-z)<b.h+h))return;
-  const hp=4+S.fish*3;this.blocks.push({id:this.id++,x,z,h,s:S.s,k,fish:S.fish,hp,max:hp,stop:false});this.ev.push({k:'spawn'})}
+  const hard=this.hard&&Math.random()<.5,hp=Math.round((4+S.fish*3)*(hard?2.4:1));this.blocks.push({id:this.id++,x,z,h,s:S.s,k,fish:S.fish,hp,max:hp,stop:false,hard});this.ev.push({k:'spawn'})}
  moveBlocks(dt,quiet){const bs=this.blocks.slice().sort((a,b)=>b.z-a.z);
-  for(const a of bs){let z=a.z+dt*.85,lim=RIVER.end-a.h;
+  for(const a of bs){let z=a.z+dt*(this.hard?1.2:.85),lim=RIVER.end-a.h;
    for(const b of bs){if(b===a||b.z<=a.z)continue;if(Math.abs(a.x-b.x)<(a.h+b.h)*.92)lim=Math.min(lim,b.z-a.h-b.h)}
    if(!this.fence&&lim===RIVER.end-a.h)lim=1e9;a.stop=z>=lim;a.z=Math.max(a.z,Math.min(z,lim))}
   if(!this.fence)for(let i=this.blocks.length;i--;){const b=this.blocks[i];if(b.z-b.h>RIVER.end+.2){this.blocks.splice(i,1);if(!quiet)this.ev.push({k:'bfall',b})}}}
@@ -105,9 +106,10 @@ class River{
   if(this.belt&&this.steaks>0){this.feed2=(this.feed2||0)-dt;if(this.feed2<=0){this.steaks--;this.feed2=.2;this.beltS.push({t:0})}}
   this.hunger+=dt;
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}}
- serve(from){this.fed++;this.pile+=PRICE;this.hunger=0;this.ev.push({k:'serve',from})}
+ serve(from){this.fed++;this.pile+=this.hard&&this.hunger>HUNGRY?1:PRICE;this.hunger=0;this.ev.push({k:'serve',from})}
  unlock(q){const p=this.p;this.ev.push({k:'unlock',id:q.id,x:q.x,z:q.z});
   if(q.id==='fence')this.fence=true;
+  if(q.id==='hire'){this.hard=true;this.ev.push({k:'hard'})}
   if(q.id==='hire')for(const z of[-2.4,.2])this.helpers.push({x:-3.6,z,face:-Math.PI/2,move:false,spin:false,hit:0,t:null});
   if(q.id==='belt')this.belt=true;
   if(q.id==='gate')this.winT=2.6}
@@ -145,6 +147,7 @@ const mats={snow:M(0xf4f8fb),snow2:M(0xe6eef5),cliff:M(0xcfdbe6),river:M(0xfffff
  tuna:M(0xe4566c,{roughness:.45}),tunaB:M(0xf6f1f2,{roughness:.4}),tunaF:M(0x3a3e4a),fin:M(0xf2c24a),
  steakSide:M(0xfff3e6),steakTop:new THREE.MeshStandardMaterial({map:steakTex,roughness:.6}),bill:new THREE.MeshStandardMaterial({map:billTex,roughness:.7}),billSide:M(0x2a9e45),
  ice:new THREE.MeshStandardMaterial({color:0xd8f1ff,transparent:true,opacity:.42,roughness:.05,metalness:.15,depthWrite:false}),
+ iceHard:new THREE.MeshStandardMaterial({color:0x4f8fe0,transparent:true,opacity:.62,roughness:.05,metalness:.25,depthWrite:false}),
  shard:new THREE.MeshStandardMaterial({color:0xe6f6ff,transparent:true,opacity:.75,roughness:.05}),
  tree:M(0xe9f1f7),tree2:M(0xcadceb),trunk:M(0x8a5a3c),pot:M(0x5b6670,{metalness:.5,roughness:.4}),soup:M(0xd9cfa4),fireL:new THREE.MeshBasicMaterial({color:0xffa53a}),
  swoosh:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}),
@@ -221,6 +224,10 @@ const cleaver=new THREE.Group();cleaver.position.set(0,-.58,.1);butcher.arms[1].
 const helperV=[];
 
 /* Back stack: whatever the worker carries */
+heroV.cashG=new THREE.Group();heroV.g.add(heroV.cashG);heroV.cash=[];
+function syncCash(n,behind){heroV.cashG.position.set(0,.8,behind?-.95:-.38);const show=Math.min(60,Math.ceil(n/5));
+ while(heroV.cash.length>show)put(heroV.cash.pop(),'bill');
+ while(heroV.cash.length<show){const o=get('bill');o.rotation.set(0,Math.PI/2,0);o.position.set(0,heroV.cash.length*.08,0);o.scale.setScalar(1);heroV.cashG.add(o);heroV.cash.push(o)}}
 function syncPack(kind,n){if(heroV.kind!==kind){while(heroV.shown.length)put(heroV.shown.pop(),heroV.kind);heroV.kind=kind}
  const show=kind==='bill'?Math.min(60,Math.ceil(n/5)):n;
  while(heroV.shown.length>show)put(heroV.shown.pop(),kind);
@@ -239,9 +246,9 @@ function crackGeo(){const pts=[];for(let f=0;f<5;f++){const ax=f%3,sg=f<3?1:-1;f
 const crackGeos=[0,1,2,3].map(crackGeo),boxEdges=new THREE.EdgesGeometry(G.box);
 const blockV=new Map();
 function blockMesh(b){const g=new THREE.Group();scene.add(g);const cube=new THREE.Group();cube.scale.set(b.s,b.s*.9,b.s);cube.position.y=b.s*.45;g.add(cube);
- const c=new THREE.Mesh(G.box,mats.ice);c.renderOrder=2;c.castShadow=true;cube.add(c);cube.add(new THREE.LineSegments(boxEdges,edgeMat));
+ const c=new THREE.Mesh(G.box,b.hard?mats.iceHard:mats.ice);c.renderOrder=2;c.castShadow=true;cube.add(c);cube.add(new THREE.LineSegments(boxEdges,edgeMat));
  const cr=new THREE.LineSegments(crackGeos[b.id%4],crackMat);cr.geometry.setDrawRange(0,0);cube.add(cr);
- const fs=[];for(let i=0;i<b.fish;i++){const f=tuna(b.s*.62);f.position.set(rnd(-.12,.12)*b.s,b.s*(.3+i*.2),(i-(b.fish-1)/2)*b.s*.28);f.rotation.set(rnd(-.4,.4),rnd(0,TAU),rnd(-.5,.5));g.add(f);fs.push(f)}
+ const fs=[];for(let i=0;i<b.fish;i++){const f=tuna(b.s*.62);f.position.set(rnd(-.15,.15)*b.s,b.s*(.22+(b.fish>1?i/(b.fish-1):.5)*.5),(i-(b.fish-1)/2)*b.s*.8/Math.max(2,b.fish));f.rotation.set(rnd(-.4,.4),rnd(0,TAU),rnd(-.5,.5));g.add(f);fs.push(f)}
  const v={g,cube,cr,fs,hit:0,n:crackGeos[b.id%4].attributes.position.count};g.position.set(b.x,0,b.z);g.scale.setScalar(.01);blockV.set(b.id,v);return v}
 
 /* The hungry crowd behind the fence, instanced */
@@ -347,7 +354,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* Start or restart */
 let shake=0,eat=0,chopT=0,shownCash=0,whiteT=0;
-function build(){fallFence.visible=false;for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
+function build(){fallFence.visible=false;syncCash(0);for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
  for(const v of padV.values())scene.remove(v.g);padV.clear();game=new River();for(const b of game.blocks){const v=blockMesh(b);v.g.scale.setScalar(1)}
  for(const p of game.pads)padMesh(p);beltVA.visible=beltVB.visible=false;pot.visible=false;potLight.intensity=0;gateL.rotation.y=gateR.rotation.y=0;lock.visible=true;
  $('end').style.display='none';$('white').style.opacity=0;whiteT=0;syncPack('',0)}
@@ -376,6 +383,7 @@ let whT=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cl
   if(e.k==='chip'){const v=blockV.get(e.b.id);if(v){v.hit=.12;v.cr.geometry.setDrawRange(0,Math.round(v.n*(1-e.b.hp/e.b.max))&~1)}
    if(e.who===p||Math.random()<.4){noise(.07,.05,2200);sfx(rnd(900,1200),.03,'square',.015)}burst(e.b.x+rnd(-.5,.5),e.b.s*.6,e.b.z+rnd(-.5,.5),2,mats.shard,2.5,.14,.45,3)}
   if(e.k==='bfall'){SND.splash();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}for(let i=0;i<6;i++)overFall('ice',e.b.x+rnd(-e.b.h,e.b.h));for(let i=0;i<e.b.fish;i++)overFall('fish',e.b.x+rnd(-.4,.4));sfx(160,.25,'sine',.06,.5)}
+  if(e.k==='hard'){const t=$('tip');t.firstElementChild.textContent='단단한 얼음이 더 빨리 내려와요! 사람들을 굶기지 마세요';t.style.opacity=1;setTimeout(()=>t.style.opacity=0,3200)}
   if(e.k==='break'){SND.crack();const v=blockV.get(e.b.id);if(v){scene.remove(v.g);blockV.delete(e.b.id)}burst(e.b.x,e.b.s*.5,e.b.z,14+e.b.fish*6,mats.shard,4.5,.3,.9,5);
    if(e.who===p){shake=Math.max(shake,.14);noise(.22,.14,500);sfx(180,.12,'sine',.08,.5)}else noise(.08,.1,600)}
   if(e.k==='catch'){fly('fish',V(e.x,.8,e.z),null,.32,1.6).target=true;sfx(rnd(620,720),.05,'triangle',.04)}
@@ -401,7 +409,7 @@ let whT=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cl
  for(const f of g.loose){const o=looseV.get(f.id);if(o){o.position.x=f.x;o.position.z=f.z;o.rotation.y+=dt*.6}}
  // people
  animPerson(heroV,p,dt,clock);g.helpers.forEach((h,i)=>helperV[i]&&animPerson(helperV[i],h,dt,clock));
- syncPack(p.fish?'fish':p.steak?'steak':g.cash?'bill':'',p.fish||p.steak||g.cash);wobble(clock,p.move);
+ syncPack(p.fish?'fish':p.steak?'steak':'',p.fish||p.steak);syncCash(g.cash,p.fish>0);wobble(clock,p.move);
  heroV.hold.visible=heroV.kind==='steak';
  if(heroV.kind==='steak'){heroV.arms[0].rotation.x=heroV.arms[1].rotation.x=-1.3}
  chopT=Math.max(0,chopT-dt);butcher.arms[1].rotation.x=chopT>0?-1.4+Math.abs(Math.sin(chopT*16))*1.6:-.2;butcher.arms[1].rotation.z=.1;
@@ -425,7 +433,7 @@ let whT=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cl
   if(t>=1){put(f.o,f.kind);fliers.splice(i,1);f.after&&f.after()}}
  for(let i=fallers.length;i--;){const f=fallers[i];f.v.y-=12*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.x+=dt*f.r;if(f.o.position.y<-5){burst(f.o.position.x,-4.9,f.o.position.z,4,mats.foam,1.5,.18,.5,3);if(f.kind==='fish')put(f.o,'fish');else scene.remove(f.o);fallers.splice(i,1)}}
  if(Math.random()<dt*2.5)overFall('ice',rnd(-8.6,-3.4));
- stepPts(dt);eat=Math.max(0,eat-dt*3);const angry=g.hunger>6;drawCrowd(clock,angry,eat);
+ stepPts(dt);eat=Math.max(0,eat-dt*3);const angry=g.hard?g.hunger>HUNGRY:g.hunger>6;$('hungry').style.display=g.hard&&g.state==='play'?'block':'none';if(g.hard){const f=Math.max(0,1-g.hunger/HUNGRY);$('hungryF').style.width=(f*100)+'%';$('hungryF').style.background=f>.4?'#3fd25c':f>0?'#ffb020':'#f0402a';$('hungryT').textContent=f>0?'배고픈 사람들':'화났어요! 돈을 조금만 내요'}drawCrowd(clock,angry,eat);
  for(const b of bubbles){const c=CROWD[b.i];b.s.position.set(c.x,2.55+Math.sin(clock*3+b.ph)*.1,c.z);b.s.material.map=bubT[(angry||b.angry&&g.hunger>2.5)?1:0];b.s.visible=g.state==='play'}
  fall.material.map.offset.y+=dt*1.6;riverTex.offset.y-=dt*.08;
  matGlow.visible=p.steak>0;dropGlow.visible=p.fish>0;dropGlow.material.opacity=.4+Math.sin(clock*8)*.2;matGlow.material.opacity=.22+Math.sin(clock*8)*.12;
