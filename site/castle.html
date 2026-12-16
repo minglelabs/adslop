@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>벚꽃 성 지키기</title>
-<meta name="claude:search" content="Portrait 3D idle defense game seen from above. Drag to move a blue-clad archer in a gold helmet who shoots a crossbow by himself at red-hooded swordsmen marching up a dirt path toward a Japanese castle. Fallen enemies burst into copper coins; walk over coins to collect them, stand on dashed pads (5, 15, 20, 25, then 30 and 40) to spend them and raise crossbow towers, then a 60-coin town pad grows the town around the castle. Giant red ogres with cleavers come later. Green grass, stone walls, cherry blossoms. Korean.">
+<meta name="claude:search" content="Portrait 3D idle defense game seen from above. Drag to move a blue-clad archer in a gold helmet who shoots a crossbow by himself at red-hooded swordsmen marching up a dirt path toward a Japanese castle. Fallen enemies burst into copper coins; walk over coins to collect them, walk near dashed pads (5, 15, 20, 25, then 30, 40, 50, 60) to pour coins in and raise crossbow towers; a 60-coin pad grows the town and a 300-coin pad powers up every tower before the last wave. Every tower makes the waves harder. Giant red ogres with cleavers come later. Green grass, stone walls, cherry blossoms. Korean.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#5f8a3c;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -16,9 +16,12 @@ canvas{display:block}
 #hp{position:fixed;top:18px;left:12px;width:120px;height:14px;border-radius:8px;background:rgba(40,44,50,.7);border:2px solid #fff;overflow:hidden;display:none;pointer-events:none}
 #hp b{display:block;height:100%;width:100%;background:#ff5a4a;transition:width .2s}
 #tip{position:fixed;left:0;right:0;bottom:14%;text-align:center;pointer-events:none;transition:opacity .5s}
+#tip.wait{opacity:0}
 #tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(19,35,47,.14);pointer-events:none;display:none}
 #stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.92)}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(255,248,240,.82)}
 #end h2{margin:0;font-size:34px;color:#7a1d1d}#end p{margin:0;color:#4b4040;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:14px;min-height:56px;min-width:210px;font:inherit;font-size:20px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#13232f}
@@ -27,8 +30,9 @@ canvas{display:block}
 <body>
 <div id="coins"><span id="coinN">0</span><i>◆</i></div>
 <div id="hp"><b></b></div>
-<div id="tip"><span>끌어서 움직이면 알아서 쏴요</span></div>
+<div id="tip" class="wait"><span>끌어서 움직이면 알아서 쏴요</span></div>
 <div id="stick"><b></b></div>
+<div id="start"><span>탭해서 시작</span></div>
 <div id="end"><h2 id="endH">성을 지켰어요</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
@@ -39,11 +43,16 @@ const PATH=[[-13,.2],[-8,2.4],[-4,3.9],[-1.2,3.2],[0,.6],[0,-3],[0,-6.4]];
 const WALL=[[-12.5,-3.2],[-2.2,1.7]];
 const PADS=[{id:'t5',cost:5,x:-2.7,z:-.4},{id:'t15',cost:15,x:3,z:-1.2},{id:'t20',cost:20,x:-6.2,z:-2.4},{id:'t25',cost:25,x:-9.3,z:-4.3},
  // after the fourth tower there is right away more to spend on: two more towers, then the town
- {id:'t30',cost:30,x:2.6,z:4.6,after:4},{id:'t40',cost:40,x:-10.6,z:3.6,after:4},{id:'town',cost:60,x:3.6,z:-4.4,after:6,town:true}];
+ {id:'t30',cost:30,x:2.6,z:4.6,after:4},{id:'t40',cost:40,x:-10.6,z:3.6,after:4},
+ // after six: two more towers and the town; after eight and the town: one big pad that powers up every tower
+ {id:'t50',cost:50,x:-6.4,z:5.7,after:6},{id:'t60',cost:60,x:3.7,z:1.7,after:6},{id:'town',cost:60,x:3.6,z:-4.4,after:6,town:true},
+ {id:'up',cost:300,x:-1.6,z:5.6,after:8,town2:true,up:true}];
 const KIND={s:{hp:3,sp:1.75,coins:4,dmg:1,r:.4},o:{hp:44,sp:.9,coins:22,dmg:4,r:.9}};
 const SPEED=5,RANGE=5.6,FIRE=.36,T_RANGE=8,T_FIRE=1,T_DMG=3,CASTLE=12;
 // what comes down the path after each tower: seconds between soldiers, seconds between ogres
-const STAGE=[{s:1.2,o:0},{s:.85,o:14},{s:.7,o:9},{s:.55,o:7},{s:.5,o:6},{s:.45,o:5}];
+// every tower makes the next wave harder, so it stays close; HP grows with the tower count too
+const STAGE=[{s:1.2,o:0},{s:.85,o:14},{s:.7,o:9},{s:.6,o:7.5},{s:.55,o:6.5},{s:.52,o:6.2},{s:.5,o:5.9},{s:.49,o:5.6},{s:.48,o:5.4}];
+const HP_UP=.05,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
 function pathAt(d){for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L||i===PATH.length-1){const k=Math.max(0,Math.min(1,d/L));return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],b[1]-a[1])]}d-=L}}
@@ -56,7 +65,7 @@ class Castle{
   for(const d of[9,7.4,6,4.6])this.spawn('s',d);this.ev.length=0}
  get stage(){return this.towers.length}
  open(q){return!q.done}
- spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d);this.foes.push({id:this.id++,k,d,x,z,f,hp:K.hp,max:K.hp,lane:(Math.random()-.5)*(k==='o'?.4:1.3),hit:0});this.ev.push({k:'spawn'})}
+ spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*(1+HP_UP*this.stage);this.foes.push({id:this.id++,k,d,x,z,f,hp,max:hp,lane:(Math.random()-.5)*(k==='o'?.4:1.3),hit:0});this.ev.push({k:'spawn'})}
  walk(o,dx,dz,dt){let x=o.x+dx*SPEED*dt,z=o.z+dz*SPEED*dt;x=Math.max(-11.5,Math.min(5.2,x));z=Math.max(-6,Math.min(6.4,z));
   // the castle and the stone wall block the way
   if(Math.abs(x)<2.3&&z<-5.9)z=-5.9;
@@ -73,7 +82,7 @@ class Castle{
   const m=Math.hypot(this.jx,this.jz),jx=m>1?this.jx/m:this.jx,jz=m>1?this.jz/m:this.jz;
   if(m>.08)this.walk(p,jx,jz,dt);else p.move=false;
   p.cd-=dt;const tg=this.target(p.x,p.z,RANGE);p.aim=tg;if(tg&&p.cd<=0){p.cd=FIRE;this.shoot(p,tg,1,'hero')}
-  for(const w of this.towers){w.cd-=dt;const t2=this.target(w.x,w.z,T_RANGE);w.aim=t2;if(t2&&w.cd<=0){w.cd=T_FIRE;this.shoot(w,t2,T_DMG,'tower')}}
+  for(const w of this.towers){w.cd-=dt;const t2=this.target(w.x,w.z,T_RANGE);w.aim=t2;if(t2&&w.cd<=0){w.cd=T_FIRE*(this.up?UP_FIRE:1);this.shoot(w,t2,T_DMG*(this.up?UP_DMG:1),'tower')}}
   for(let i=this.shots.length;i--;){const s=this.shots[i],f=s.f,dx=f.x-s.x,dz=f.z-s.z,d=Math.hypot(dx,dz),st=s.sp*dt;
    if(d<=st+.2||f.hp<=0){this.shots.splice(i,1);if(f.hp>0)this.hurt(f,s.dmg);continue}s.x+=dx/d*st;s.z+=dz/d*st}
   // enemies march; the ones that reach the gate hurt the castle
@@ -81,20 +90,25 @@ class Castle{
    f.d+=KIND[f.k].sp*dt*(f.hit>0?.35:1);const[x,z,a]=pathAt(f.d),lane=f.lane*Math.min(1,(PLEN-f.d)/2.5);f.x=x+Math.cos(a)*lane;f.z=z-Math.sin(a)*lane;f.f=a;
    if(f.d>=PLEN){this.foes.splice(i,1);this.hp-=KIND[f.k].dmg;ev.push({k:'harm',f});if(this.hp<=0){this.hp=0;this.state='lose';ev.push({k:'lose'});return}}}
   // waves: steady soldiers, ogres after the second tower, one last big wave after the fourth
-  if(this.stage<6){const S=STAGE[this.stage];this.sCd-=dt;const ramp=Math.max(.4,1-this.t/110);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
+  if(!this.final){const S=STAGE[Math.min(8,this.stage)];this.sCd-=dt;const ramp=Math.max(.8,1-this.t/250);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
    if(S.o){this.oCd-=dt;if(this.oCd<=0){this.oCd=S.o*ramp;this.spawn('o')}}}
   else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%6?.42:1.5}
-   if(!F.list.length&&!this.foes.length&&this.townDone&&!this.winT){this.winT=4.5;ev.push({k:'end'})}}
+   if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=4.5;ev.push({k:'end'})}}
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}
   // coins: close ones fly to the archer
   for(let i=this.drops.length;i--;){const c=this.drops[i];c.t+=dt;if(c.t<.45)continue;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);
    if(!c.fly&&d<3.2)c.fly=true;if(!c.fly)continue;const st=Math.max(9,14-d)*dt;if(d<=st+.15){this.drops.splice(i,1);this.coins++;this.got++;ev.push({k:'coin'});continue}c.x+=dx/d*st;c.z+=dz/d*st}
   // pads: standing on one spends coins into it
-  {this.payCd=(this.payCd||0)-dt;for(const q of this.pads){if(q.done||!q.vis||this.coins<=0||Math.hypot(p.x-q.x,p.z-q.z)>1.15)continue;
-   if(this.payCd>0)break;this.payCd=Math.max(.025,.5/q.cost);this.coins--;q.paid++;ev.push({k:'pay',q});
-   if(q.paid>=q.cost){q.done=true;if(q.town){this.townDone=true;ev.push({k:'town',q})}else{this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q})}
-    for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after){r.vis=true;ev.push({k:'pad',q:r})}
-    if(this.towers.length===6&&!this.final)this.final={t:2,list:'osssssossssosssssosssssoss'.split('')}}break}}}
+  // pads: walking near one pours coins into it, big pads fill faster
+  {let near=null;for(const q of this.pads)if(!q.done&&q.vis&&Math.hypot(p.x-q.x,p.z-q.z)<PAY_R){near=q;break}
+   if(!near||this.coins<=0)this.payAcc=0;
+   else{const q=near;this.payAcc=(this.payAcc||0)+dt*q.cost/Math.min(3.2,.5+q.cost/70);let n=Math.min(Math.floor(this.payAcc),this.coins,q.cost-q.paid);
+    if(n>0){this.payAcc-=n;this.coins-=n;q.paid+=n;ev.push({k:'pay',q,n})}
+    if(q.paid>=q.cost){q.done=true;this.payAcc=0;
+     if(q.town){this.townDone=true;ev.push({k:'town',q})}
+     else if(q.up){this.up=true;ev.push({k:'up',q});this.final={t:2.5,list:'ossssoossssoossssooossssoosssssoooss'.split('')}}
+     else{this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q})}
+     for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after&&(!r.town2||this.townDone)){r.vis=true;ev.push({k:'pad',q:r})}}}}}
 }
 if(typeof module!=='undefined')module.exports={Castle};
 </script>
@@ -174,12 +188,12 @@ mesh(G.box,mats.toriiD,2.9,.2,.3,0,2.9,0,torii);mesh(G.box,mats.torii,2.5,.16,.2
 /* Pads: a dark square with a dashed white border, the price and a coin */
 function padDraw(c,q){const x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='rgba(44,56,40,.88)';x.fillRect(18,18,w-36,h-36);
  const f=q.paid/q.cost;if(f>0){x.fillStyle='rgba(120,200,90,.55)';x.fillRect(18,18+(h-36)*(1-f),w-36,(h-36)*f)}
- x.strokeStyle='#f4f4f0';x.lineWidth=10;x.setLineDash([34,22]);x.strokeRect(14,14,w-28,h-28);x.setLineDash([]);
- x.fillStyle='#f4f4f0';x.font='900 92px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(q.cost-q.paid),w/2,h*.42);if(q.town){x.font='900 34px system-ui';x.fillText('마을',w/2,h*.17)}
+ x.strokeStyle=q.up?'#ffd23a':'#f4f4f0';x.lineWidth=10;x.setLineDash([34,22]);x.strokeRect(14,14,w-28,h-28);x.setLineDash([]);
+ x.fillStyle='#f4f4f0';x.font='900 92px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(q.cost-q.paid),w/2,h*.42);if(q.town||q.up){x.font='900 34px system-ui';x.fillText(q.up?'전체 강화':'마을',w/2,h*.17)}
  const g=x.createRadialGradient(w/2-6,h*.75-6,4,w/2,h*.75,24);g.addColorStop(0,'#ffe27a');g.addColorStop(1,'#d89a0c');x.fillStyle=g;x.beginPath();x.arc(w/2,h*.75,22,0,TAU);x.fill();x.strokeStyle='#b07400';x.lineWidth=4;x.stroke()}
 const padV=new Map();
 function padMesh(q){const c=document.createElement('canvas');c.width=c.height=256;const tex=new THREE.CanvasTexture(c);padDraw(c,q);tex.needsUpdate=true;
- const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=.12;m.scale.set(2.5,2.5,1);m.position.set(q.x,.04,q.z);m.renderOrder=2;scene.add(m);
+ const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=.12;m.scale.set(q.up?3.2:2.5,q.up?3.2:2.5,1);m.position.set(q.x,.04,q.z);m.renderOrder=2;scene.add(m);
  const v={m,c,tex,key:'',pulse:0};padV.set(q.id,v);return v}
 
 /* Crossbow towers: red posts, a white body, a blue roof and a big orange crossbow that turns to aim */
@@ -190,8 +204,8 @@ const towerV=new Map();
 function towerMesh(w){const g=new THREE.Group();g.position.set(w.x,0,w.z);scene.add(g);
  mesh(G.box,mats.rock2,1.6,.35,1.6,0,.17,0,g);for(const[x,z]of[[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55]])mesh(G.box,mats.redD,.22,2.1,.22,x,1.3,z,g);
  mesh(G.box,mats.wood,1.12,.9,1.12,0,1.75,0,g);mesh(G.box,mats.woodL,1.2,.1,1.2,0,1.3,0,g);mesh(G.box,mats.woodD,1.24,.12,1.24,0,2.22,0,g);mesh(G.cyl,mats.gold,.2,.04,.2,0,1.8,.57,g).rotation.x=Math.PI/2;
- const r=mesh(G.roof,mats.roofD,1.35,.6,1.35,0,2.6,0,g);r.rotation.y=Math.PI/4;mesh(G.box,mats.roof,1.75,.1,1.75,0,2.32,0,g);
- const head=new THREE.Group();head.position.y=3.05;g.add(head);crossbow(1.1,head);g.scale.setScalar(.01);const v={g,head,kick:0};towerV.set(w.id,v);return v}
+ const r=mesh(G.roof,mats.roofD,1.35,.6,1.35,0,2.6,0,g);r.rotation.y=Math.PI/4;const r2=mesh(G.box,mats.roof,1.75,.1,1.75,0,2.32,0,g);
+ const head=new THREE.Group();head.position.y=3.05;g.add(head);crossbow(1.1,head);g.scale.setScalar(.01);const v={g,head,kick:0,roofs:[r,r2]};towerV.set(w.id,v);return v}
 
 /* People: the archer, red-hooded soldiers, big red ogres */
 function hero(){const g=new THREE.Group();scene.add(g);const legs=[-1,1].map(s=>mesh(G.cyl,mats.black,.11,.45,.12,s*.13,.23,0,g));
@@ -243,9 +257,10 @@ function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sa
 let coinSnd=0;
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer */
-let game,touch=null,started=false;const keys=new Set();
+let game,touch=null,started=false,playing=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx;game.jz=dy}
-// sound has to be unlocked inside a real tap (touchend or click, not pointerdown, counts on iPhones).
+// sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
+// so the game waits behind a "tap to start" button and every touch tries again.
 // A silent <audio> element switches iOS to playback, so the silent switch doesn't mute the game.
 const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let tag=null;
 function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -253,9 +268,10 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
   if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
  try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
 function begin(){if(!started){started=true;$('tip').style.opacity=0}}
-for(const n of['touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;$('tip').classList.remove('wait');sfx(660,.08,'triangle',.06,1.5)});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
-addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;begin();touch={id:e.pointerId,x:e.clientX,y:e.clientY};const s=$('stick');s.style.display='block';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstElementChild.style.transform=''});
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;begin();touch={id:e.pointerId,x:e.clientX,y:e.clientY};const s=$('stick');s.style.display='block';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstElementChild.style.transform=''});
 addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;let dx=e.clientX-touch.x,dy=e.clientY-touch.y;const d=Math.hypot(dx,dy),r=80;if(d>r){dx*=r/d;dy*=r/d}$('stick').firstElementChild.style.transform=`translate(${dx*.55}px,${dy*.55}px)`;const m=Math.min(1,d/r),k=d>0?m**1.6/m/r:0;aim(dx*k,dy*k)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(touch&&e.pointerId===touch.id){touch=null;aim(0,0);$('stick').style.display='none'}});
 const KM={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
@@ -279,7 +295,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
 addEventListener('resize',resize);resize();
 const turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
 let last=performance.now(),clock=0,readySent=false,townT=0,pullT=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;g.update(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing)g.update(dt);
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
    if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
@@ -287,13 +303,15 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);noise(e.f.k==='o'?.2:.09,.12,500);if(e.f.k==='o'){shake=.25;sfx(120,.25,'sine',.1,.5)}}
   if(e.k==='drop')coinFx.set(e.d.id,{fx:e.fx,fz:e.fz,t:0});
   if(e.k==='coin'){if(coinSnd<=0){sfx(rnd(1300,1500),.05,'sine',.03,1.2);coinSnd=.03}}
-  if(e.k==='pay'){const v=padV.get(e.q.id);v.pulse=1;flying.push({from:V(p.x,1.4,p.z),to:V(e.q.x,.1,e.q.z),t:0});if(Math.random()<.6)sfx(rnd(900,1100),.03,'square',.015)}
+  if(e.k==='pay'){const v=padV.get(e.q.id);v.pulse=1;for(let i=0;i<Math.min(3,e.n);i++)flying.push({from:V(p.x+rnd(-.3,.3),1.4,p.z+rnd(-.3,.3)),to:V(e.q.x,.1,e.q.z),t:-i*.04});if(coinSnd<=0){sfx(rnd(900,1100),.03,'square',.015);coinSnd=.04}}
   if(e.k==='pad'){const v=padMesh(e.q);v.pulse=3;burst(e.q.x,.3,e.q.z,16,mats.spark,3,.16,.6,3);sfx(780,.12,'triangle',.07,1.4)}
-  if(e.k==='build'||e.k==='town'){const v=padV.get(e.q.id);scene.remove(v.m);padV.delete(e.q.id)}
+  if(e.k==='build'||e.k==='town'||e.k==='up'){const v=padV.get(e.q.id);scene.remove(v.m);padV.delete(e.q.id)}
   if(e.k==='build'){towerMesh(g.towers[g.towers.length-1]);burst(e.q.x,.3,e.q.z,26,mats.dust,3.5,.25,.8,4);shake=.3;
    noise(.25,.2,200);sfx(150,.3,'sine',.12,.5);setTimeout(()=>sfx(660,.12,'triangle',.07,1.5),120)}
   if(e.k==='harm'){shake=.2;$('hp').style.display='block';$('hp').firstElementChild.style.width=g.hp/CASTLE*100+'%';noise(.15,.15,300);burst(0,1,-6.6,8,mats.rock,2,.2,.6,3)}
   if(e.k==='town'){townT=.01;shake=.3;noise(.25,.2,200);sfx(520,.2,'triangle',.08,1.5)}
+  if(e.k==='up'){shake=.5;noise(.3,.3,150);sfx(330,.5,'sawtooth',.06,2);setTimeout(()=>sfx(990,.35,'triangle',.08,1.3),200);
+   for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;for(const r of v.roofs)r.material=mats.gold;v.g.scale.setScalar(.9);burst(w.x,3,w.z,14,mats.spark,4,.18,.7,3)}}
   if(e.k==='end')pullT=.01;
   if(e.k==='win')finish(true);if(e.k==='lose')finish(false)}
  g.ev.length=0;coinSnd-=dt;
@@ -310,15 +328,15 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  const sw=p.move?Math.sin(clock*14)*.7:0;heroV.legs[0].rotation.x=sw;heroV.legs[1].rotation.x=-sw;heroV.body.position.y=p.move?Math.abs(Math.sin(clock*14))*.06:0;
  heroV.kick=Math.max(0,heroV.kick-dt*7);heroV.bowG.position.z=.55-heroV.kick*.12;
  // towers
- for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;const s=v.g.scale.x;if(s<1)v.g.scale.setScalar(Math.min(1,s+dt*2.6)+(s>.8?Math.sin(s*20)*.02:0));
+ for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;const s=v.g.scale.x,T=g.up?1.2:1;if(s<T)v.g.scale.setScalar(Math.min(T,s+dt*2.6)+(s>.8?Math.sin(s*20)*.02:0));
   if(w.aim)v.head.rotation.y=turn(v.head.rotation.y,Math.atan2(w.aim.x-w.x,w.aim.z-w.z),Math.min(1,dt*10));v.kick=Math.max(0,v.kick-dt*5);v.head.position.y=2.5-v.kick*.08}
  // pads
- for(const q of g.pads){const v=padV.get(q.id);if(!v)continue;const key=q.paid+'';if(v.key!==key){v.key=key;padDraw(v.c,q);v.tex.needsUpdate=true}v.pulse=Math.max(0,v.pulse-dt*5);const s=2.5*(1+v.pulse*.05);v.m.scale.set(s,s,1)}
+ for(const q of g.pads){const v=padV.get(q.id);if(!v)continue;const key=q.paid+'';if(v.key!==key){v.key=key;padDraw(v.c,q);v.tex.needsUpdate=true}v.pulse=Math.max(0,v.pulse-dt*5);const s=(q.up?3.2:2.5)*(1+v.pulse*.05);v.m.scale.set(s,s,1)}
  // coins: pop out of the enemy, rest on the ground, fly to the archer
  let n=0;for(const c of g.drops){if(n>=MAXC)break;const fx=coinFx.get(c.id);let y=.03,x=c.x,z=c.z;
   if(fx&&fx.t<.45){fx.t+=dt;const k=Math.min(1,fx.t/.45);x=fx.fx+(c.x-fx.fx)*k;z=fx.fz+(c.z-fx.fz)*k;y=.03+Math.sin(k*Math.PI)*1.1}else if(c.fly)y=.5;
   tmp.position.set(x,y,z);tmp.rotation.set(c.fly?clock*9:(c.id%7)*.25,0,(c.id%5)*.18);tmp.scale.setScalar(1);tmp.updateMatrix();coinIM.setMatrixAt(n++,tmp.matrix)}
- for(let i=flying.length;i--;){const f=flying[i];f.t+=dt/.22;if(f.t>=1){flying.splice(i,1);continue}if(n>=MAXC)continue;tmp.position.lerpVectors(f.from,f.to,f.t);tmp.position.y+=Math.sin(f.t*Math.PI)*.8;tmp.rotation.set(clock*10,0,0);tmp.updateMatrix();coinIM.setMatrixAt(n++,tmp.matrix)}
+ for(let i=flying.length;i--;){const f=flying[i];f.t+=dt/.22;if(f.t>=1){flying.splice(i,1);continue}if(n>=MAXC)continue;const ft=Math.max(0,f.t);tmp.position.lerpVectors(f.from,f.to,ft);tmp.position.y+=Math.sin(ft*Math.PI)*.8;tmp.rotation.set(clock*10,0,0);tmp.updateMatrix();coinIM.setMatrixAt(n++,tmp.matrix)}
  coinIM.count=n;coinIM.instanceMatrix.needsUpdate=true;if(g.drops.length>MAXC*.9)g.drops.splice(0,40);
  for(const id of coinFx.keys())if(!g.drops.some(c=>c.id===id))coinFx.delete(id);
  // the town grows around the castle once the last wave is beaten
