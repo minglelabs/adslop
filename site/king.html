@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>임금님 구하기</title>
+<title>Save the King</title>
 <meta name="claude:search" content="Portrait 2D match-3 swap puzzle in an orange brick castle. A king in a red robe and crown is trapped in a small room between a wooden plank and a wall of spikes. A green serpent pushes a long S-shaped gold-rimmed channel full of gray pebbles; the pebbles press the plank toward the king. Below is a 12x8 board of red gem, green clover and gold helmet tiles. Dragging a tile onto its neighbour lines up three or more of a kind; the matched tiles break and leave holes (nothing falls), pebbles pour through the holes and drop into a pit. Drain the channel before the king is pushed onto the spikes. Starts with one continuous opening: the king slides down a tube into a dark chamber, lands on a silver plunger, holds it up as a shield while the serpent pours down the tube, then runs left and knee-slides under a spike ceiling with the serpent's head chasing him, and the puzzle fades in.">
 <style>
 *{box-sizing:border-box}
@@ -17,14 +17,37 @@ canvas{display:block}
 #end .ok{background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;font-size:70px}
 #end h2{margin:8px 0 0;font-size:40px;color:#fff;text-shadow:0 3px 0 #5a2a0a}#end p{margin:0;color:#ffe9c8;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#2a1608;margin-top:6px}
+html:lang(th),html:lang(th) body{line-height:1.45}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="start"><span>탭해서 시작</span></div>
-<div id="end"><div class="x" id="endX">✕</div><h2 id="endH">실패</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end"><div class="x" id="endX">✕</div><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Save the King",dare:"Can you solve it? 😏",win:"You saved the king!",lose:"Failed",winP:"Level {n} cleared · {taps} matches",loseP:"Clear the pebbles before he reaches the spikes",start:"Tap to start",next:"Next level",retry:"Try again"},
+ko:{title:"임금님 구하기",dare:"풀 수 있겠어요? 😏",win:"임금님을 구했어요!",lose:"실패",winP:"레벨 {n} 성공 · {taps}번 맞췄어요",loseP:"가시에 닿기 전에 자갈을 빼내세요",start:"탭해서 시작",next:"다음 판",retry:"다시 하기"},
+ja:{title:"王様を救え",dare:"解けるかな？😏",win:"王様を救った！",lose:"失敗",winP:"レベル {n} クリア · {taps}回そろえた",loseP:"トゲに届く前に小石を取り除こう",start:"タップでスタート",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"拯救国王",dare:"你能解开吗？😏",win:"国王得救了！",lose:"失败",winP:"第 {n} 关通过 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"点击开始",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"拯救國王",dare:"你能解開嗎？😏",win:"國王得救了！",lose:"失敗",winP:"第 {n} 關通過 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"點擊開始",next:"下一關",retry:"再來一次"},
+vi:{title:"Giải cứu nhà vua",dare:"Bạn giải được không? 😏",win:"Bạn đã cứu nhà vua!",lose:"Thất bại",winP:"Qua màn {n} · {taps} lần ghép",loseP:"Hãy gỡ sỏi trước khi chạm vào gai",start:"Chạm để bắt đầu",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"ช่วยพระราชา",dare:"คุณแก้ได้ไหม? 😏",win:"ช่วยพระราชาได้แล้ว!",lose:"ล้มเหลว",winP:"ผ่านด่าน {n} · จับคู่ {taps} ครั้ง",loseP:"เอาก้อนกรวดออกก่อนจะถึงหนาม",start:"แตะเพื่อเริ่ม",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Selamatkan Raja",dare:"Bisa selesaikan? 😏",win:"Raja selamat!",lose:"Gagal",winP:"Level {n} selesai · {taps} kali cocok",loseP:"Singkirkan kerikil sebelum menyentuh duri",start:"Ketuk untuk mulai",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Iligtas ang Hari",dare:"Kaya mo bang lutasin? 😏",win:"Nailigtas mo ang hari!",lose:"Bigo",winP:"Tapos ang level {n} · {taps} na tugma",loseP:"Alisin ang mga bato bago umabot sa mga tinik",start:"I-tap para magsimula",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"أنقذ الملك",dare:"هل تستطيع حلّها؟ 😏",win:"أنقذت الملك!",lose:"لم تنجح",winP:"اكتمل المستوى {n} · مرات التطابق: {taps}",loseP:"أزل الحصى قبل الوصول إلى الأشواك",start:"اضغط للبدء",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"أنقذ الملك",dare:"تعرف تحلّها؟ 😏",win:"أنقذت الملك!",lose:"خسرت",winP:"خلّصت المستوى {n} · مرات التطابق: {taps}",loseP:"شيل الزلط قبل ما يوصل للشوك",start:"دوس عشان تبدأ",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
 <script id="logic">
 /* Game rules, no drawing. A serpent pushes a channel full of pebbles into the king's room.
    Swap two neighbouring tiles to line up 3 or more of a kind; matched tiles break and leave holes.
@@ -422,7 +445,7 @@ function drawParts(dt){for(const p of parts){p.t+=dt;if(p.ring){cx.strokeStyle=`
   else if(p.icon){p.r+=p.vr*dt;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.beginPath();cx.rect(p.half?0:-17,-17,17,34);cx.clip();cx.drawImage(ICON[p.icon],-17,-17,34,34);cx.restore()}
   else{p.r+=p.vr*dt;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.beginPath();cx.moveTo(-p.s,-p.s*.4);cx.lineTo(p.s,-p.s*.2);cx.lineTo(0,p.s*.8);cx.closePath();cx.fill();cx.restore()}}
  cx.globalAlpha=1;parts=parts.filter(p=>p.t<p.life&&p.y<H+300)}
-function caption(text,y=58){cx.font='900 30px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';const w=cx.measureText(text).width+44;cx.fillStyle='rgba(255,255,255,.95)';rr(W/2-w/2,y-28,w,54,27);cx.fill();cx.fillStyle='#2a1608';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,W/2,y+1)}
+function caption(text,y=58){cx.font='900 30px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';const w=cx.measureText(text).width+44,kf=Math.min(1,(W-20)/w);cx.save();cx.translate(W/2,y);cx.scale(kf,kf);cx.translate(-W/2,-y);cx.fillStyle='rgba(255,255,255,.95)';rr(W/2-w/2,y-28,w,54,27);cx.fill();cx.fillStyle='#2a1608';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,W/2,y+1);cx.restore()}
 // the white glove drags one tile onto its neighbour
 function swipeHint(a,b,t){const[ax,ay]=cellXY(a),[bx,by]=cellXY(b),k=(t%1.3)/1.3,m=ease(clamp((k-.2)/.5,0,1)),x=lerp(ax,bx,m),y=lerp(ay,by,m);
  cx.globalAlpha=clamp(Math.min(k*6,(1-k)*6),0,1);cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=3;rr(ax-B.t/2+2,ay-B.t/2+2,B.t-4,B.t-4,6);cx.stroke();
@@ -534,14 +557,14 @@ function frame(ms){const dt=Math.min(.05,(ms-last)/1000||0);last=ms;T+=dt;
   if(intro>=IB){const a=1-(intro-IB)/(INTRO-IB);faded(a,()=>drawIntro(intro,vx0,vy0,vx1,vy1))}
   else{
   if(game.state==='play'&&!anim&&(firstHint||idle>3.5)){if(firstHint)hint={a:2,b:3};else if(!hint)hint=game.best();if(hint)swipeHint(hint.a,hint.b,T)}
-  if(game.taps===0&&game.t<6)caption('풀 수 있겠어요? 😏',capY());
+  if(game.taps===0&&game.t<6)caption(tr('dare'),capY());
   if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?.9:1.1))showEnd()}}
  if(flash>0){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=game.state==='lose'?`rgba(224,38,44,${flash*.45})`:`rgba(255,255,255,${flash})`;cx.fillRect(0,0,innerWidth,innerHeight);flash=Math.max(0,flash-dt*1.6)}
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 function showEnd(){endShown=true;const win=game.state==='win';parent.postMessage({adslop:win?'win':'lose',l:level},'*');
- $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=win?'임금님을 구했어요!':'실패';
- $('endP').textContent=win?`레벨 ${level+1} 성공 · ${game.taps}번 맞췄어요`:'가시에 닿기 전에 자갈을 빼내세요';$('endB').textContent=win?'다음 판':'다시 하기';$('end').style.display='flex'}
+ $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');$('end').style.display='flex'}
 if(introOn)intro=0;
 requestAnimationFrame(frame);
 </script>
