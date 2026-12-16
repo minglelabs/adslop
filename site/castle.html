@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>벚꽃 성 지키기</title>
+<title>Cherry Blossom Castle Defense</title>
 <meta name="claude:search" content="Portrait 3D idle defense game seen from above. Drag to move a blue-clad archer in a gold helmet who shoots a crossbow by himself at red-hooded swordsmen marching up a dirt path toward a Japanese castle. Fallen enemies burst into copper coins; walk over coins to collect them, walk near dashed pads (5, 15, 20, 25, then 30, 40, 50, 60) to pour coins in and raise crossbow towers; a 60-coin pad grows the town and a 300-coin pad powers up every tower before the last wave. Every tower makes the waves harder. Giant red ogres with cleavers come later. Green grass, stone walls, cherry blossoms. Korean.">
 <style>
 *{box-sizing:border-box}
@@ -33,19 +33,43 @@ canvas{display:block}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(255,248,240,.82)}
 #end h2{margin:0;font-size:34px;color:#7a1d1d}#end p{margin:0;color:#4b4040;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:14px;min-height:56px;min-width:210px;font:inherit;font-size:20px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#13232f}
+html:lang(th),html:lang(th) body{line-height:1.45}
+html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #win{font-size:44px}
 </style>
 </head>
 <body>
 <div id="coins"><span id="coinN">0</span><i>◆</i></div>
-<div id="hp"><em>성</em><div class="bar"><b></b></div><span id="hpN">12</span></div>
+<div id="hp"><em data-tr="castle"></em><div class="bar"><b></b></div><span id="hpN">12</span></div>
 <div id="flash"></div>
-<div id="win">승리!</div>
-<div id="tip" class="wait"><span>끌어서 움직이면 알아서 쏴요</span></div>
+<div id="win" data-tr="victory"></div>
+<div id="tip" class="wait"><span data-tr="tip"></span></div>
 <div id="stick"><b></b></div>
-<div id="start"><span>탭해서 시작</span></div>
-<div id="end"><h2 id="endH">성을 지켰어요</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB" data-tr="again"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Cherry Blossom Castle Defense",tip:"Drag to move, shooting is automatic",castle:"Castle",victory:"Victory!",start:"Tap to start",win:"You defended the castle",lose:"The castle has fallen",winP:"You stopped {kills} enemies and collected {coins} coins.",loseP:"You stopped {kills} enemies with {towers} towers.",upAll:"Upgrade all",town:"Town",again:"Play again"},
+ko:{title:"벚꽃 성 지키기",tip:"끌어서 움직이면 알아서 쏴요",castle:"성",victory:"승리!",start:"탭해서 시작",win:"성을 지켰어요",lose:"성이 무너졌어요",winP:"적 {kills}명을 막고 동전 {coins}개를 모았어요.",loseP:"탑 {towers}개로 적 {kills}명을 막았어요.",upAll:"전체 강화",town:"마을",again:"다시 하기"},
+ja:{title:"桜の城を守れ",tip:"ドラッグで移動、攻撃は自動",castle:"城",victory:"勝利！",start:"タップでスタート",win:"城を守り抜いた",lose:"城が落ちた",winP:"敵{kills}体を倒し、コイン{coins}枚を集めた。",loseP:"タワー{towers}基で敵{kills}体を倒した。",upAll:"全体強化",town:"町",again:"もう一度"},
+'zh-Hans':{title:"守卫樱花城",tip:"拖动移动，自动射击",castle:"城堡",victory:"胜利！",start:"点击开始",win:"城堡守住了",lose:"城堡陷落了",winP:"挡住了 {kills} 个敌人，收集了 {coins} 枚金币。",loseP:"用 {towers} 座塔挡住了 {kills} 个敌人。",upAll:"全体强化",town:"城镇",again:"再来一次"},
+'zh-Hant':{title:"守衛櫻花城",tip:"拖曳移動，自動射擊",castle:"城堡",victory:"勝利！",start:"點擊開始",win:"城堡守住了",lose:"城堡陷落了",winP:"擋住了 {kills} 個敵人，收集了 {coins} 枚金幣。",loseP:"用 {towers} 座塔擋住了 {kills} 個敵人。",upAll:"全體強化",town:"城鎮",again:"再來一次"},
+vi:{title:"Bảo vệ thành hoa anh đào",tip:"Kéo để di chuyển, tự động bắn",castle:"Thành",victory:"Chiến thắng!",start:"Chạm để bắt đầu",win:"Bạn đã giữ được thành",lose:"Thành đã sụp đổ",winP:"Bạn đã chặn {kills} kẻ địch và thu {coins} xu.",loseP:"Bạn đã chặn {kills} kẻ địch bằng {towers} tháp.",upAll:"Nâng cấp tất cả",town:"Thị trấn",again:"Chơi lại"},
+th:{title:"ปกป้องปราสาทซากุระ",tip:"ลากเพื่อเคลื่อนที่ ยิงอัตโนมัติ",castle:"ปราสาท",victory:"ชนะแล้ว!",start:"แตะเพื่อเริ่ม",win:"ปกป้องปราสาทสำเร็จ",lose:"ปราสาทแตกแล้ว",winP:"หยุดศัตรูได้ {kills} ตัว และเก็บเหรียญได้ {coins} เหรียญ",loseP:"หยุดศัตรูได้ {kills} ตัว ด้วยหอคอย {towers} หอ",upAll:"อัปเกรดทั้งหมด",town:"เมือง",again:"เล่นอีกครั้ง"},
+id:{title:"Pertahankan Kastil Sakura",tip:"Geser untuk bergerak, menembak otomatis",castle:"Kastil",victory:"Menang!",start:"Ketuk untuk mulai",win:"Kastil berhasil dipertahankan",lose:"Kastil runtuh",winP:"Kamu menahan {kills} musuh dan mengumpulkan {coins} koin.",loseP:"Kamu menahan {kills} musuh dengan {towers} menara.",upAll:"Tingkatkan semua",town:"Kota",again:"Main lagi"},
+tl:{title:"Ipagtanggol ang Kastilyong Sakura",tip:"I-drag para gumalaw, kusang bumabaril",castle:"Kastilyo",victory:"Panalo!",start:"I-tap para magsimula",win:"Naipagtanggol mo ang kastilyo",lose:"Bumagsak ang kastilyo",winP:"Napigilan mo ang {kills} kalaban at nakaipon ng {coins} barya.",loseP:"Napigilan mo ang {kills} kalaban gamit ang {towers} tore.",upAll:"I-upgrade lahat",town:"Bayan",again:"Maglaro ulit"},
+ar:{title:"دافع عن قلعة الساكورا",tip:"اسحب للتحرك، والرمي تلقائي",castle:"القلعة",victory:"انتصار!",start:"اضغط للبدء",win:"حميت القلعة",lose:"سقطت القلعة",winP:"الأعداء الذين أوقفتهم: {kills} · العملات: {coins}",loseP:"الأعداء الذين أوقفتهم: {kills} · الأبراج: {towers}",upAll:"ترقية الكل",town:"البلدة",again:"العب مجددًا"},
+arz:{title:"دافع عن قلعة الساكورا",tip:"اسحب عشان تتحرك، والضرب لوحده",castle:"القلعة",victory:"كسبنا!",start:"دوس عشان تبدأ",win:"حميت القلعة",lose:"القلعة وقعت",winP:"الأعداء اللي وقّفتهم: {kills} · العملات: {coins}",loseP:"الأعداء اللي وقّفتهم: {kills} · الأبراج: {towers}",upAll:"ترقية الكل",town:"البلد",again:"العب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
 <script id="logic">
 /* Game rules, no drawing. Red soldiers march up the path to the castle; the archer shoots them,
    picks up the coins they drop and spends them on pads that raise crossbow towers. */
@@ -199,7 +223,7 @@ mesh(G.box,mats.toriiD,2.9,.2,.3,0,2.9,0,torii);mesh(G.box,mats.torii,2.5,.16,.2
 function padDraw(c,q){const x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='rgba(44,56,40,.88)';x.fillRect(18,18,w-36,h-36);
  const f=q.paid/q.cost;if(f>0){x.fillStyle='rgba(120,200,90,.55)';x.fillRect(18,18+(h-36)*(1-f),w-36,(h-36)*f)}
  x.strokeStyle=q.up?'#ffd23a':'#f4f4f0';x.lineWidth=10;x.setLineDash([34,22]);x.strokeRect(14,14,w-28,h-28);x.setLineDash([]);
- x.fillStyle='#f4f4f0';x.font='900 92px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(q.cost-q.paid),w/2,h*.42);if(q.town||q.up){x.font='900 34px system-ui';x.fillText(q.up?'전체 강화':'마을',w/2,h*.17)}
+ x.fillStyle='#f4f4f0';x.font='900 92px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(q.cost-q.paid),w/2,h*.42);if(q.town||q.up){x.font='900 34px system-ui';x.fillText(tr(q.up?'upAll':'town'),w/2,h*.17,w-48)}
  const g=x.createRadialGradient(w/2-6,h*.75-6,4,w/2,h*.75,24);g.addColorStop(0,'#ffe27a');g.addColorStop(1,'#d89a0c');x.fillStyle=g;x.beginPath();x.arc(w/2,h*.75,22,0,TAU);x.fill();x.strokeStyle='#b07400';x.lineWidth=4;x.stroke()}
 const padV=new Map();
 function padMesh(q){const c=document.createElement('canvas');c.width=c.height=256;const tex=new THREE.CanvasTexture(c);padDraw(c,q);tex.needsUpdate=true;
@@ -296,8 +320,8 @@ function build(){for(const v of foeV.values())foePut(v);foeV.clear();for(const v
  game=new Castle();townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';$('win').classList.remove('on');hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
 $('endB').onclick=()=>build();
 function hpShow(){const f=Math.max(0,game.hp)/CASTLE,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low';$('hpN').textContent=Math.ceil(Math.max(0,game.hp))}
-function finish(win){if(ended)return;ended=true;$('endH').textContent=win?'성을 지켰어요':'성이 무너졌어요';
- $('endP').textContent=win?`적 ${game.kills}명을 막고 동전 ${game.got}개를 모았어요.`:`탑 ${game.towers.length}개로 적 ${game.kills}명을 막았어요.`;
+function finish(win){if(ended)return;ended=true;$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?tr('winP',{kills:game.kills,coins:game.got}):tr('loseP',{kills:game.kills,towers:game.towers.length});
  setTimeout(()=>{$('end').style.display='flex'},win?700:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(win){sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}else sfx(220,.4,'sawtooth',.06,.5)}
 
 /* Main loop */
