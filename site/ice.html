@@ -165,7 +165,7 @@ mesh(G.box,mats.foam,7,.6,2,-6,-5,6.4).castShadow=false;
 const deck=mesh(G.box,mats.deck,8,.16,11.1,1,.05,-1,scene,false);deck.castShadow=false;
 for(const[x,z,w,d]of[[SPOT.drop.x,SPOT.drop.z,2.3,1.7],[SPOT.steak.x,SPOT.steak.z,1.4,1.4],[3.4,1.2,1.6,1.6],[2.9,-2.2,1.4,1.4]])mesh(G.box,mats.tile,w,.02,d,x,.14,z,scene,false);
 mesh(G.box,mats.matEdge,1.5,.03,1.05,SPOT.mat.x,.14,SPOT.mat.z,scene,false);const matTop=mesh(G.box,mats.mat,1.35,.04,.9,SPOT.mat.x,.15,SPOT.mat.z,scene,false);
-const matGlow=mesh(G.box,mats.green.clone(),1.62,.02,1.16,SPOT.mat.x,.13,SPOT.mat.z,scene,false);matGlow.material.transparent=true;
+const matGlow=mesh(G.box,mats.green.clone(),1.62,.02,1.16,SPOT.mat.x,.13,SPOT.mat.z,scene,false);matGlow.material.transparent=true;const dropGlow=mesh(G.box,matGlow.material.clone(),1.62,.02,1.16,SPOT.drop.x,.13,SPOT.drop.z,scene,false);dropGlow.visible=false;
 function fenceLine(x0,z0,x1,z1,step=.5,mat=mats.log,end=mats.logEnd,r=1){const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/step));for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,h=rnd(1,1.25);mesh(G.log,mat,r,h,r,x,h/2,z);mesh(G.cyl,end,.21*r,.02,.21*r,x,h+.01,z)}}
 fenceLine(-3,-6.6,5,-6.6);fenceLine(5,-6.6,5,-4.7);fenceLine(5,-2.5,5,4.6);fenceLine(-3,4.6,5,4.6);const fallFence=new THREE.Group();{const n0=scene.children.length;fenceLine(-9.1,4.75,-3,4.75,.48);for(const o of scene.children.splice(n0))fallFence.add(o)}fallFence.visible=false;scene.add(fallFence);fenceLine(-3,-6.6,-3,-17);
 fenceLine(5.6,-16,5.6,-6.6,.62,mats.stone,mats.stone2,1.1);fenceLine(5.6,-6.6,12,-6.6,.62,mats.stone,mats.stone2,1.1);
@@ -428,10 +428,10 @@ let whT=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cl
  stepPts(dt);eat=Math.max(0,eat-dt*3);const angry=g.hunger>6;drawCrowd(clock,angry,eat);
  for(const b of bubbles){const c=CROWD[b.i];b.s.position.set(c.x,2.55+Math.sin(clock*3+b.ph)*.1,c.z);b.s.material.map=bubT[(angry||b.angry&&g.hunger>2.5)?1:0];b.s.visible=g.state==='play'}
  fall.material.map.offset.y+=dt*1.6;riverTex.offset.y-=dt*.08;
- matGlow.visible=p.steak>0;matGlow.material.opacity=.22+Math.sin(clock*8)*.12;
+ matGlow.visible=p.steak>0;dropGlow.visible=p.fish>0;dropGlow.material.opacity=.4+Math.sin(clock*8)*.2;matGlow.material.opacity=.22+Math.sin(clock*8)*.12;
  // guide arrow to the next useful spot
  const pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid);let A=null;
- if(p.fish>=p.cap)A=SPOT.drop;else if(p.steak>0)A=SPOT.mat;else if(g.pile>=20)A=SPOT.cash;else if(pad)A=pad;else if(g.steaks>=(g.fed?6:1)&&!p.fish)A=SPOT.steak;
+ if(p.fish>0)A=SPOT.drop;else if(p.steak>0)A=SPOT.mat;else if(g.pile>=20)A=SPOT.cash;else if(pad)A=pad;else if(g.steaks>=(g.fed?6:1)&&!p.fish)A=SPOT.steak;
  arrow.visible=!!A&&g.state==='play';if(A)arrow.position.set(A.x,2.2+Math.abs(Math.sin(clock*4))*.4,A.z);
  // camera follows the worker from a tilted angle like a phone ad
  camAt.x+=(-1.5+(Math.max(-6,Math.min(3,p.x))+1.5)*.6-camAt.x)*Math.min(1,dt*4);camAt.z+=(-1.3+(Math.max(-7,Math.min(3,p.z))+1.3)*.6-camAt.z)*Math.min(1,dt*4);
