@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>주차장 탈출</title>
+<meta name="claude:search" content="Portrait 2D car-jam puzzle seen from a tilted aerial view, like a snowy parking lot. A huge crowd of orange and blue stick people waits behind a red rope; in front of them are four empty P parking slots and a road with a dashed line. Below the road is a packed lot of orange and blue cars, each with a white arrow on its roof. Tap a car whose way out is clear and it drives out along its arrow, around the lot and into a free P slot; people of the same colour walk over and board it, and a full car drives away. A car with another car in its way bumps and honks. If all four slots hold cars nobody at the front of the line can board, you lose. Opens on a close-up of the crowd shouting HEY! MOVE! before the camera pulls back to the whole lot.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#c7ccd6;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#1d2330;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(20,26,40,.55)}
+#end .x{width:120px;height:120px;border-radius:50%;background:#e0262c;box-shadow:0 0 0 7px #fff,0 8px 0 7px #8e1216;color:#fff;font-size:86px;line-height:120px;font-weight:900}
+#end .ok{background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;font-size:70px}
+#end h2{margin:8px 0 0;font-size:38px;color:#fff;text-shadow:0 3px 0 #1d2330}#end p{margin:0;color:#e8ecf4;font-weight:700;font-size:16px}
+#end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ff9a1f;box-shadow:0 5px 0 #c2650a;cursor:pointer;color:#fff;margin-top:6px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="end"><div class="x" id="endX">✕</div><h2 id="endH">실패</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
+
+<script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="logic">
+/* Game rules, no drawing. Units are parking cells. The lot is cells (0,0)-(C,R); the road runs
+   just above it, the four P slots above the road and the crowd behind a rope above those.
+   Tap a car: if nothing stands between it and the edge of the lot along its arrow, it drives
+   out and round to a free slot. The person at the front of the line boards a parked car of
+   their colour; a full car leaves and frees its slot. Four parked cars nobody at the front
+   can board is a loss. */
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],HEAD=[-Math.PI/2,0,Math.PI/2,Math.PI];
+const LEVELS=[{c:10,r:11,n:999,seed:4},{c:12,r:13,n:999,seed:12},{c:14,r:15,n:999,seed:31}];
+const NSLOT=4,SLOTY=-3.35,ROADY=-1.35,ROPEY=-4.75,SP=.4,V=13,BOARD=.3;
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+class Lot{
+ constructor(l=0){const L=LEVELS[Math.min(l,LEVELS.length-1)],R=rng(L.seed+Math.max(0,l-LEVELS.length+1)*97);
+  this.l=l;this.C=L.c;this.R=L.r;this.cars=[];this.occ=new Int16Array(L.c*L.r).fill(-1);
+  this.state='play';this.t=0;this.taps=0;this.ev=[];this.endT=0;this.cd=0;this.walk=[];this.slots=Array(NSLOT).fill(-1);
+  // Pack the lot full, then turn stuck cars around until the whole jam can be cleared.
+  for(let k=0;k<60000&&this.cars.length<L.n;k++){
+   const dir=R()<.74?(R()<.55?0:2):(R()<.5?1:3),len=R()<.8?2:3,v=dir%2===0;
+   const x=Math.floor(R()*(v?L.c:L.c-len+1)),y=Math.floor(R()*(v?L.r-len+1:L.r)),car={id:this.cars.length,x,y,dir,len};
+   if(this.cellsOf(car).some(([a,b])=>this.occ[b*L.c+a]>=0))continue;
+   for(const[a,b]of this.cellsOf(car))this.occ[b*L.c+a]=car.id;this.cars.push(car)}
+  // then fill every gap that a car still fits in
+  for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++)for(const[dir,len]of[[R()<.5?0:2,3],[R()<.5?0:2,2],[R()<.5?1:3,2]]){
+   const car={id:this.cars.length,x,y,dir,len},v=dir%2===0;if(v?y+len>L.r:x+len>L.c)continue;
+   if(this.cellsOf(car).some(([a,b])=>this.occ[b*L.c+a]>=0))continue;for(const[a,b]of this.cellsOf(car))this.occ[b*L.c+a]=car.id;this.cars.push(car);break}
+  const occ0=this.occ.slice();let out=[];
+  for(let tries=0;tries<400;tries++){this.occ.set(occ0);out=[];const left=new Set(this.cars);let moved=true;
+   while(moved){moved=false;for(const c of left)if(!this.blocker(c)){left.delete(c);out.push(c);for(const[a,b]of this.cellsOf(c))this.occ[b*L.c+a]=-1;moved=true}}
+   if(!left.size)break;const stuck=[...left],c=stuck[Math.floor(R()*stuck.length)];c.dir=c.dir%2===0?2-c.dir:4-c.dir}
+  this.occ.set(occ0);
+  // leaving order, as found above
+  this.cars.sort((a,b)=>out.indexOf(b)-out.indexOf(a));this.cars.forEach((c,i)=>c.id=i);for(const c of this.cars)for(const[a,b]of this.cellsOf(c))this.occ[b*L.c+a]=c.id;
+  // Colours run in streaks along that order, so the crowd stands in big blocks of one colour.
+  this.queue=[];let col=0,run=0;
+  for(const c of[...this.cars].reverse()){// mostly orange with blue patches, like the ad
+   if(run<=0){col=1-col;run=col?1+Math.floor(R()*2):2+Math.floor(R()*4)}run--;
+   Object.assign(c,{col,cap:c.len*4,st:'lot',seats:0,pend:0,slot:-1,v:0,wp:null,bump:0,bd:0});
+   const[px,py]=this.center(c);c.px=px;c.py=py;c.a=HEAD[c.dir];for(let i=0;i<c.cap;i++)this.queue.push(col)}
+  this.qi=0}
+ cellsOf(c){const o=[];for(let i=0;i<c.len;i++)o.push(c.dir%2===0?[c.x,c.y+i]:[c.x+i,c.y]);return o}
+ pathOf(c){const o=[];
+  if(c.dir===0)for(let y=c.y-1;y>=0;y--)o.push([c.x,y]);
+  if(c.dir===2)for(let y=c.y+c.len;y<this.R;y++)o.push([c.x,y]);
+  if(c.dir===1)for(let x=c.x+c.len;x<this.C;x++)o.push([x,c.y]);
+  if(c.dir===3)for(let x=c.x-1;x>=0;x--)o.push([x,c.y]);return o}
+ blocker(c){const p=this.pathOf(c);for(let i=0;i<p.length;i++){const id=this.occ[p[i][1]*this.C+p[i][0]];if(id>=0)return{id,d:i}}return null}
+ center(c){return c.dir%2===0?[c.x+.5,c.y+c.len/2]:[c.x+c.len/2,c.y+.5]}
+ slotX(i){return this.C/2+(i-(NSLOT-1)/2)*1.55}
+ spot(i){const n=this.queue.length,cols=Math.max(1,Math.floor((this.C+5)/SP)),rows=Math.ceil(n/cols);return[-2.5+SP/2+Math.floor(i/rows)*SP,ROPEY-.32-(i%rows)*SP]}
+ route(c,s){const[x,y]=this.center(c),sx=this.slotX(s),side=x<this.C/2?-.85:this.C+.85,o=[];
+  if(c.dir===0)o.push([x,ROADY]);
+  if(c.dir===2)o.push([x,this.R+.85],[side,this.R+.85],[side,ROADY]);
+  if(c.dir===1)o.push([this.C+.85,y],[this.C+.85,ROADY]);
+  if(c.dir===3)o.push([-.85,y],[-.85,ROADY]);
+  o.push([sx,ROADY],[sx,SLOTY]);return o}
+ carAt(x,y){let best=-1,bd=.8;for(const c of this.cars){if(c.st!=='lot')continue;const v=c.dir%2===0,w=v?1:c.len,h=v?c.len:1;
+   if(x>=c.x-.04&&x<=c.x+w+.04&&y>=c.y-.04&&y<=c.y+h+.04)return c.id;const[px,py]=this.center(c),d=Math.hypot(px-x,py-y)-(c.len-1)/2;if(d<bd){bd=d;best=c.id}}
+  return best}
+ tap(id){const c=this.cars[id];if(this.state!=='play'||!c||c.st!=='lot')return 0;
+  const b=this.blocker(c);if(b){c.bump=1;c.bd=b.d;this.ev.push({k:'block',id,by:b.id});return 0}
+  const s=this.slots.indexOf(-1);if(s<0){c.bump=1;c.bd=0;this.ev.push({k:'full',id});return 0}
+  this.slots[s]=id;c.slot=s;for(const[a,b2]of this.cellsOf(c))this.occ[b2*this.C+a]=-1;
+  c.st='drive';c.v=3;c.wp=this.route(c,s);this.taps++;this.ev.push({k:'go',id});return 1}
+ left(){return this.queue.length-this.qi}
+ update(dt){this.t+=dt;if(this.state!=='play')this.endT+=dt;
+  for(const c of this.cars){if(c.bump>0)c.bump=Math.max(0,c.bump-dt*2.6);
+   if(c.st!=='drive'&&c.st!=='leave')continue;c.v=Math.min(V,c.v+45*dt);let step=c.v*dt;
+   while(step>0&&c.wp.length){const[tx,ty]=c.wp[0],dx=tx-c.px,dy=ty-c.py,d=Math.hypot(dx,dy);
+    if(d<=step){c.px=tx;c.py=ty;step-=d;c.wp.shift()}else{c.px+=dx/d*step;c.py+=dy/d*step;step=0}}
+   if(c.wp.length){const[tx,ty]=c.wp[0];if(Math.hypot(tx-c.px,ty-c.py)>.05){let da=Math.atan2(ty-c.py,tx-c.px)-c.a;da=Math.atan2(Math.sin(da),Math.cos(da));c.a+=Math.sign(da)*Math.min(Math.abs(da),16*dt)}}
+   else if(c.st==='drive'){c.st='park';c.v=0;c.a=-Math.PI/2;this.ev.push({k:'park',id:c.id})}
+   else c.st='gone'}
+  if(this.state!=='play')return;
+  // the front of the line boards a parked car of its colour, one after another
+  this.cd-=dt;
+  while(this.cd<=0&&this.qi<this.queue.length){const col=this.queue[this.qi],car=this.cars.find(c=>c.st==='park'&&c.col===col&&c.seats+c.pend<c.cap);
+   if(!car){this.cd=0;break}car.pend++;this.walk.push({i:this.qi,col,id:car.id,t:0});this.qi++;this.cd+=.05}
+  for(let i=this.walk.length-1;i>=0;i--){const w=this.walk[i];w.t+=dt;if(w.t<BOARD)continue;this.walk.splice(i,1);
+   const c=this.cars[w.id];c.seats++;c.pend--;this.ev.push({k:'board',id:c.id});
+   if(c.seats===c.cap){c.st='leave';c.v=1;this.slots[c.slot]=-1;c.wp=[[c.px,ROADY],[this.C+9,ROADY]];this.ev.push({k:'full',id:c.id,go:1})}}
+  if(this.qi>=this.queue.length&&!this.walk.length&&this.cars.every(c=>c.st==='gone'||c.st==='leave')){this.state='win';this.ev.push({k:'win'})}
+  else if(!this.walk.length&&this.slots.every(s=>s>=0)&&this.cars.every(c=>c.st!=='drive')&&!this.cars.some(c=>c.st==='park'&&c.col===this.queue[this.qi]&&c.seats+c.pend<c.cap)){this.state='lose';this.ev.push({k:'lose'})}}
+ // The hint: the next car in the order the lot was built to clear, if it can go; else a free car of the first colour in line nobody has room for.
+ next(){if(this.slots.indexOf(-1)<0)return -1;const m=this.cars.filter(c=>c.st==='lot'&&!this.blocker(c));if(!m.length)return -1;
+  const k=this.cars.filter(c=>c.st==='lot').sort((a,b)=>b.id-a.id)[0];if(k&&!this.blocker(k))return k.id;
+  const room=[0,0];for(const c of this.cars)if(c.st==='drive'||c.st==='park')room[c.col]+=c.cap-c.seats-c.pend;
+  for(let i=this.qi;i<this.queue.length;i++){const q=this.queue[i];if(room[q]>0)room[q]--;else{const w=m.find(c=>c.col===q);if(w)return w.id;break}}
+  return m[0].id}
+}
+</script>
+<script>
+/* Drawing, sound, input and the opening shot. */
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+const TAU=Math.PI*2,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,ROT=-.42;
+const PAL=[{body:'#ff8a1a',side:'#c55a06',roof:'#ffb24d',glass:'#5b4a4a',man:'#ff9a2a',head:'#ffb34f'},{body:'#2e7fe8',side:'#1a4fa8',roof:'#64a6ff',glass:'#2a3550',man:'#2f79e0',head:'#5d9cf5'}];
+let dpr=1,W=0,H=0,S=20,FX=0,FY=0,Z=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';fit()}
+// the lot fills the width like the ad; the crowd runs off the top edge
+function fit(){if(!game)return;const c=Math.cos(ROT),s=-Math.sin(ROT),top=game.spot(game.queue.length-1)[1]-.4,h=game.R+.6-top;
+ S=Math.min(W/((game.C*c+game.R*s)*.84),H/((game.C*s+h*c)*.84));FX=game.C/2-.6;FY=(top+game.R+.6)/2+1.3}
+addEventListener('resize',resize);
+
+let game=null,level=0,intro=-1,parts=[],shake=0,idle=0,endShown=false,readySent=false,firstHint=true,grumble=0,flash=0;
+function start(l){level=l;game=new Lot(l);parts=[];idle=0;endShown=false;$('end').style.display='none';firstHint=true;fit()}
+start(0);resize();
+
+/* sound */
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+// iPhones mute web audio on the silent switch unless the page asks for playback
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlock(){if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=2.6;out.connect(c).connect(ac.destination)}catch(e){ac=null}
+ if(ac){ac.resume?.();const b=ac.createBuffer(1,1,22050),q=ac.createBufferSource();q.buffer=b;q.connect(ac.destination);q.start(0)}}
+addEventListener('touchend',unlock,{passive:true});addEventListener('keydown',unlock);
+
+/* camera: world cells -> screen, tilted like the ad's aerial shot */
+let cam={x:0,y:0,z:1};
+function apply(kx=0,ky=0){cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(W/2+kx,H*.53+ky);cx.scale(S*cam.z,S*cam.z);cx.rotate(ROT);cx.translate(-cam.x,-cam.y)}
+function toWorld(px,py){let x=(px-W/2)/(S*cam.z),y=(py-H*.53)/(S*cam.z);const c=Math.cos(-ROT),s=Math.sin(-ROT);return[x*c-y*s+cam.x,x*s+y*c+cam.y]}
+function toScreen(x,y){x-=cam.x;y-=cam.y;const c=Math.cos(ROT),s=Math.sin(ROT);return[W/2+(x*c-y*s)*S*cam.z,H*.53+(x*s+y*c)*S*cam.z]}
+
+/* input */
+addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;unlock();
+ if(intro>=0){intro=-1;return}
+ const[x,y]=toWorld(e.clientX,e.clientY),id=game.carAt(x,y);if(id<0)return;const n=game.tap(id);idle=0;
+ if(n){firstHint=false;const c=game.cars[id];sfx(80,.4,'sawtooth',.06,2.6);sfx(160,.3,'square',.025,2.2);noise(.1,.22,300);navigator.vibrate?.(12);
+  for(let i=0;i<5;i++)parts.push({k:'smoke',x:c.px-Math.cos(c.a)*c.len*.45+(R()-.5)*.4,y:c.py-Math.sin(c.a)*c.len*.45+(R()-.5)*.4,r:.2+R()*.2,t:0,life:.6+R()*.3})}});
+$('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
+
+function onEvents(){for(const e of game.ev){const c=e.id!=null?game.cars[e.id]:null;
+ if(e.k==='block'){sfx(392,.12,'square',.05);setTimeout(()=>sfx(330,.16,'square',.05),130);shake=.12;navigator.vibrate?.([20,40,20]);
+  const b=game.cars[e.by];parts.push({k:'bang',x:b.px,y:b.py,t:0,life:.5});angry(2)}
+ if(e.k==='full'&&!e.go){sfx(180,.18,'square',.04);parts.push({k:'text',x:c.px,y:c.py,t:0,life:.9,s:'자리가 없어요'})}
+ if(e.k==='park'){noise(.05,.06,1200);sfx(220,.06,'triangle',.05)}
+ if(e.k==='board'){sfx(700+c.seats*90,.05,'sine',.035)}
+ if(e.k==='full'&&e.go){sfx(520,.08,'triangle',.06,1.5);setTimeout(()=>sfx(780,.1,'triangle',.05),70);for(let i=0;i<8;i++)parts.push({k:'spark',x:c.px,y:c.py,vx:(R()-.5)*4,vy:(R()-.5)*4,t:0,life:.5})}
+ if(e.k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.18,'triangle',.06),i*110));flash=.6}
+ if(e.k==='lose'){sfx(300,.5,'sawtooth',.05,.4);shake=.3;flash=.8;angry(6)}}
+ game.ev.length=0}
+function angry(n){const k=game.qi;for(let i=0;i<n;i++){const j=k+Math.floor(R()*Math.min(60,game.left()));if(j>=game.queue.length)continue;const[x,y]=game.spot(j);parts.push({k:'emo',x,y:y-.3,t:0,life:1.4,s:R()<.5?'😡':'😠'})}}
+
+/* drawing helpers (world units) */
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function ground(){const x0=-30,y0=-40;cx.fillStyle='#c9cdd8';cx.fillRect(x0,y0,game.C+60,game.R+80);
+ // road along the top of the lot with curbs and a dashed middle line
+ cx.fillStyle='#8f949e';cx.fillRect(-30,ROADY-.85,game.C+60,1.7);cx.fillStyle='#e4e6ec';cx.fillRect(-30,ROADY-.95,game.C+60,.12);cx.fillRect(-30,ROADY+.83,game.C+60,.12);
+ cx.fillStyle='#f4f5f8';for(let x=-30;x<game.C+30;x+=1.1)cx.fillRect(x,ROADY-.04,.55,.08);
+ // side lanes and the lot itself, a shade darker
+ cx.fillStyle='#bfc4d0';cx.fillRect(-.15,-.15,game.C+.3,game.R+.3);
+ cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=.04;for(let x=1;x<game.C;x++){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,game.R);cx.stroke()}}
+function slots(){for(let i=0;i<NSLOT;i++){const x=game.slotX(i);cx.fillStyle='#a6abb6';rr(x-.66,SLOTY-1.1,1.32,2.2,.25);cx.fill();
+  cx.setLineDash([.2,.14]);cx.strokeStyle='#eef0f4';cx.lineWidth=.07;rr(x-.58,SLOTY-1.02,1.16,2.04,.2);cx.stroke();cx.setLineDash([]);
+  if(game.slots[i]<0||game.cars[game.slots[i]].st==='drive'){cx.save();cx.translate(x,SLOTY);cx.rotate(-ROT);cx.fillStyle='rgba(255,255,255,.85)';cx.font='900 .9px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('P',0,.05);cx.restore()}}
+ // the purple bus sign at the left end of the slots
+ const bx=game.slotX(0)-1.7,by=SLOTY+.2;cx.save();cx.translate(bx,by);cx.rotate(-ROT);cx.fillStyle='#4a3a8c';rr(-.52,-.4,1.04,.86,.16);cx.fill();cx.fillStyle='#8b6fe0';rr(-.5,-.46,1,.82,.16);cx.fill();
+ cx.fillStyle='#fff';rr(-.32,-.28,.64,.42,.08);cx.fill();cx.fillStyle='#8b6fe0';cx.fillRect(-.24,-.22,.2,.16);cx.fillRect(.04,-.22,.2,.16);cx.fillStyle='#fff';cx.beginPath();cx.arc(-.18,.2,.08,0,TAU);cx.arc(.18,.2,.08,0,TAU);cx.fill();cx.restore()}
+function rope(front){const x0=-1.7,x1=game.C+1.7;
+ if(front){cx.strokeStyle='#e5484d';cx.lineWidth=.09;cx.beginPath();for(let x=x0;x<=x1+.01;x+=1.5){const y=ROPEY;if(x===x0)cx.moveTo(x,y);else cx.quadraticCurveTo(x-.75,y+.22,x,y)}cx.stroke()}
+ for(let x=x0;x<=x1+.01;x+=1.5){cx.fillStyle='#6d727c';cx.beginPath();cx.ellipse(x,ROPEY+.06,.13,.09,0,0,TAU);cx.fill();if(front){cx.fillStyle='#a9aeb7';rr(x-.06,ROPEY-.42,.12,.46,.05);cx.fill();cx.fillStyle='#d9dce2';cx.beginPath();cx.arc(x,ROPEY-.42,.08,0,TAU);cx.fill()}}}
+// one stick person seen from above at a tilt: body capsule, then the head toward the top of the screen
+const UPX=Math.sin(ROT),UPY=-Math.cos(ROT);
+function man(x,y,p,s=1){cx.save();cx.translate(x,y);cx.rotate(-ROT);cx.scale(s,s);
+ cx.fillStyle='rgba(40,50,70,.2)';cx.beginPath();cx.ellipse(.03,0,.17,.08,0,0,TAU);cx.fill();
+ // standing upright: legs, a rounded body, then the head
+ cx.fillStyle=p.side;rr(-.1,-.2,.08,.2,.03);cx.fill();rr(.02,-.2,.08,.2,.03);cx.fill();
+ cx.fillStyle=p.man;rr(-.15,-.5,.3,.34,.13);cx.fill();
+ cx.fillStyle=p.head;cx.beginPath();cx.arc(0,-.63,.14,0,TAU);cx.fill();
+ cx.fillStyle='rgba(255,255,255,.4)';cx.beginPath();cx.arc(-.05,-.68,.05,0,TAU);cx.fill();cx.restore()}
+function crowd(T){const n=game.queue.length;for(let j=n-1;j>=game.qi;j--){const[x,y]=game.spot(j),w=Math.sin(T*3+j)*.02;man(x+w,y,PAL[game.queue[j]])}}
+function walkers(){for(const w of game.walk){const[x0,y0]=game.spot(w.i),c=game.cars[w.id],k=ease(clamp(w.t/BOARD,0,1)),hop=Math.sin(k*Math.PI)*.25;
+  man(x0+(c.px-x0)*k,y0+(c.py-y0)*k-hop,PAL[w.col],1-k*.3)}}
+function car(c,T){let x=c.px,y=c.py;if(c.bump>0){const o=Math.sin((1-c.bump)*Math.PI)*Math.min(c.bd+.15,1.1);x+=Math.cos(c.a)*o;y+=Math.sin(c.a)*o}
+ const p=PAL[c.col],L=c.len-.16,Wd=.74;cx.save();cx.translate(x,y);
+ cx.fillStyle='rgba(40,50,70,.25)';cx.save();cx.translate(.1,.12);cx.rotate(c.a);rr(-L/2,-Wd/2,L,Wd,.2);cx.fill();cx.restore();
+ cx.rotate(c.a);
+ cx.fillStyle=p.side;rr(-L/2,-Wd/2,L,Wd,.2);cx.fill();
+ cx.fillStyle=p.body;rr(-L/2+.03,-Wd/2+.02,L-.06,Wd-.1,.18);cx.fill();
+ // windows front and back, roof in between
+ cx.fillStyle=p.glass;rr(L/2-.5,-Wd/2+.1,.3,Wd-.24,.08);cx.fill();rr(-L/2+.14,-Wd/2+.12,.18,Wd-.28,.06);cx.fill();
+ cx.fillStyle=p.roof;rr(-L/2+.36,-Wd/2+.08,L-.9,Wd-.22,.12);cx.fill();
+ if(c.st==='lot'||c.st==='drive'){// the white arrow
+  const a=Math.min(.36,L*.2);cx.fillStyle='rgba(0,0,0,.18)';arrow(a,.02,.03);cx.fillStyle='#fff';arrow(a,0,0)}
+ cx.restore();
+ if(c.st==='park'||c.st==='leave'){// seats filling up, shown as dots beside the car
+  cx.save();cx.translate(x,y);cx.rotate(-ROT);for(let i=0;i<c.cap;i++){const dx=(i-(c.cap-1)/2)*.13;cx.fillStyle=i<c.seats?'#fff':'rgba(255,255,255,.35)';cx.beginPath();cx.arc(dx,-c.len*.5-.25,.055,0,TAU);cx.fill()}cx.restore()}}
+function arrow(a,ox,oy){cx.beginPath();cx.moveTo(a+ox,oy);cx.lineTo(ox,-a*.75+oy);cx.lineTo(ox,-a*.3+oy);cx.lineTo(-a+ox,-a*.3+oy);cx.lineTo(-a+ox,a*.3+oy);cx.lineTo(ox,a*.3+oy);cx.lineTo(ox,a*.75+oy);cx.closePath();cx.fill()}
+function drawParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>p.life){parts.splice(i,1);continue}const k=p.t/p.life;
+ if(p.k==='smoke'){cx.fillStyle=`rgba(255,255,255,${.85*(1-k)})`;cx.beginPath();cx.arc(p.x,p.y,p.r*(1+k*2),0,TAU);cx.fill()}
+ if(p.k==='spark'){cx.fillStyle=`rgba(255,240,150,${1-k})`;cx.beginPath();cx.arc(p.x+p.vx*p.t,p.y+p.vy*p.t,.09,0,TAU);cx.fill()}
+ if(p.k==='bang'){cx.strokeStyle=`rgba(255,80,60,${1-k})`;cx.lineWidth=.1;cx.beginPath();cx.arc(p.x,p.y,.3+k*.8,0,TAU);cx.stroke()}
+ if(p.k==='emo'||p.k==='text'){cx.save();cx.translate(p.x,p.y-k*.5);cx.rotate(-ROT);const s=p.k==='emo'?.55*(k<.15?k/.15:1):.6;cx.globalAlpha=k>.75?(1-k)*4:1;
+  if(p.k==='emo'){cx.font=`${s}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(p.s,0,0)}
+  else{cx.font='900 .55px "Apple SD Gothic Neo",system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=.14;cx.strokeStyle='#1d2330';cx.strokeText(p.s,0,-.8);cx.fillStyle='#fff';cx.fillText(p.s,0,-.8)}
+  cx.restore()}}}
+const SNOW=Array.from({length:70},()=>({x:R(),y:R(),v:.25+R()*.35,l:6+R()*10}));
+function snow(dt){cx.setTransform(dpr,0,0,dpr,0,0);cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.2;cx.beginPath();
+ for(const f of SNOW){f.y+=f.v*dt;f.x+=f.v*dt*.25;if(f.y>1.05){f.y=-.05;f.x=R()}if(f.x>1.05)f.x=-.05;const x=f.x*W,y=f.y*H;cx.moveTo(x,y);cx.lineTo(x-f.l*.25,y-f.l)}cx.stroke()}
+function bubble(x,y,s,k){cx.save();cx.translate(x,y);cx.scale(k,k);cx.font='900 26px "Arial Black","Apple SD Gothic Neo",system-ui,sans-serif';const w=cx.measureText(s).width+34;
+ cx.fillStyle='#fff';cx.strokeStyle='#1d2330';cx.lineWidth=3;cx.beginPath();cx.roundRect(-w/2,-62,w,46,23);cx.moveTo(-10,-17);cx.lineTo(0,0);cx.lineTo(10,-17);cx.fill();cx.stroke();
+ cx.fillStyle='#fff';cx.fillRect(-11,-20,22,5);cx.fillStyle='#1d2330';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s,0,-38);cx.restore()}
+function hand(x,y,T){const b=(T*1.6)%1,press=b<.25?b/.25:b<.45?1-(b-.25)/.2:0;cx.setTransform(dpr,0,0,dpr,0,0);
+ if(press>0){cx.strokeStyle=`rgba(255,255,255,${press})`;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,10+press*12,0,TAU);cx.stroke()}
+ cx.save();cx.translate(x+6,y+10-press*6);cx.rotate(-.35);cx.fillStyle='#f4f6fb';cx.strokeStyle='#9aa3b5';cx.lineWidth=2;
+ cx.beginPath();cx.roundRect(-6,-26,12,30,6);cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-14,0,32,30,12);cx.fill();cx.stroke();
+ for(const dx of[4,11]){cx.beginPath();cx.roundRect(dx,-8,8,16,4);cx.fill();cx.stroke()}cx.restore()}
+function hud(){cx.setTransform(dpr,0,0,dpr,0,0);const t=`레벨 ${level+1}`;cx.font='900 17px "Apple SD Gothic Neo",system-ui,sans-serif';
+ cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(14,14,cx.measureText(t).width+28,36,18);cx.fill();cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,28,33);
+ const n=String(game.left()),w=cx.measureText(n).width+50;cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(W-14-w,14,w,36,18);cx.fill();
+ cx.fillStyle='#ffb34f';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
+
+/* the opening: close on the crowd yelling at the empty slots, then pull back to the whole lot */
+const INTRO=3;
+let last=performance.now(),T=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ const wide={x:FX,y:FY,z:1},close={x:game.slotX(.5),y:SLOTY-.6,z:2.6};
+ if(intro>=0){intro+=dt;const k=ease(clamp((intro-1.7)/1.2,0,1));cam={x:close.x+(wide.x-close.x)*k,y:close.y+(wide.y-close.y)*k,z:close.z+(wide.z-close.z)*k};if(intro>INTRO)intro=-1}
+ else{cam=wide;game.update(dt);idle+=dt;onEvents()}
+ const kx=shake>0?(R()-.5)*shake*24:0,ky=shake>0?(R()-.5)*shake*24:0;shake=Math.max(0,shake-dt);
+ apply(kx,ky);ground();slots();rope(false);
+ const lot=game.cars.filter(c=>c.st!=='gone').sort((a,b)=>a.py-b.py);
+ crowd(T);rope(true);for(const c of lot)car(c,T);walkers();drawParts(dt);
+ // the crowd grumbles while the line is stuck
+ if(intro<0&&game.state==='play'&&!game.walk.length&&(grumble-=dt)<0){grumble=1.6+R()*1.4;angry(1)}
+ snow(dt);
+ if(intro>=0){if(intro>.25&&intro<2.6){const[x,y]=toScreen(game.spot(2)[0],game.spot(2)[1]-.4);bubble(x,y,'HEY! MOVE!',clamp((intro-.25)*5,0,1)*(1+Math.sin(intro*14)*.03))}}
+ else{hud();
+  if(game.state==='play'&&(firstHint||idle>4)){const id=game.next();if(id>=0){const c=game.cars[id],[x,y]=toScreen(c.px,c.py);hand(x,y,T)}}
+  if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?1:1.2))showEnd()}
+ if(flash>0){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=game.state==='lose'?`rgba(224,38,44,${flash*.4})`:`rgba(255,255,255,${flash})`;cx.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*1.6)}
+ if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
+ requestAnimationFrame(frame)}
+function showEnd(){endShown=true;const win=game.state==='win';parent.postMessage({adslop:win?'win':'lose',l:level},'*');
+ $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=win?'모두 태웠어요!':'자리가 꽉 찼어요';
+ $('endP').textContent=win?`레벨 ${level+1} 성공 · ${game.taps}대 출발`:'앞줄 사람 색과 같은 차를 먼저 빼주세요';$('endB').textContent=win?'다음 판':'다시 하기';$('end').style.display='flex'}
+intro=0;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

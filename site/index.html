@@ -7,7 +7,7 @@
 <meta name="description" content="SNS 광고에서 본 그 게임, 설치도 광고도 없이 바로 플레이">
 <meta property="og:title" content="광고에서 본 그 게임, 진짜로 됩니다">
 <meta property="og:description" content="설치도 광고도 없이 바로 플레이">
-<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (frozen-lake fishing village in 3D, cherry-blossom castle defense with crossbow towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
+<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (frozen-lake fishing village in 3D, cherry-blossom castle defense with crossbow towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
@@ -320,6 +320,20 @@ function castlePic(c){
  person(c,175,420,1.35,'#2f6fd0',{hat:'#f0c23a'});c.strokeStyle='#6b3d1f';c.lineWidth=4;c.beginPath();c.moveTo(160,385);c.lineTo(190,385);c.stroke();
  box(c,262,12,86,30,15,'rgba(20,24,30,.7)');c.fillStyle='#f0c23a';c.beginPath();c.arc(282,27,9,0,7);c.fill();label(c,'138',318,27,16)}
 
+/* ---------- 7. Car jam (runs in its own frame at /p/carjam). This only draws its card. ---------- */
+function carjamPic(c){
+ c.fillStyle='#c9cdd8';c.fillRect(0,0,W,H);c.save();c.translate(180,330);c.rotate(-.42);
+ for(let r=0;r<9;r++)for(let k=0;k<26;k++){const x=-230+k*15,y=-250+r*13;const blue=k>4&&k<11;c.fillStyle=blue?'#2f79e0':'#ff9a2a';c.beginPath();c.roundRect(x-5,y-8,10,12,4);c.fill();c.fillStyle=blue?'#5d9cf5':'#ffb34f';c.beginPath();c.arc(x,y-12,5,0,7);c.fill()}
+ c.strokeStyle='#e5484d';c.lineWidth=3;c.beginPath();c.moveTo(-270,-128);c.lineTo(160,-128);c.stroke();
+ for(let i=0;i<4;i++){c.setLineDash([6,4]);c.strokeStyle='#eef0f4';c.lineWidth=2.5;c.beginPath();c.roundRect(-130+i*50,-118,40,62,8);c.stroke();c.setLineDash([]);label(c,'P',-110+i*50,-86,22,'#eef0f4','#a6abb6')}
+ c.fillStyle='#8f949e';c.fillRect(-300,-50,600,52);c.fillStyle='#f4f5f8';for(let x=-300;x<300;x+=34)c.fillRect(x,-26,17,3);
+ const col=[['#ff8a1a','#c55a06','#ffb24d'],['#2e7fe8','#1a4fa8','#64a6ff']];
+ for(let r=0;r<7;r++)for(let k=0;k<9;k++){const x=-150+k*34,y=20+r*62,b=k>5&&r<3?1:0,[bd,sd,rf]=col[b],up=(r*3+k*5)%4;c.save();c.translate(x+14,y+28);c.rotate(up===1?Math.PI:0);
+  c.fillStyle=sd;c.beginPath();c.roundRect(-13,-28,26,56,7);c.fill();c.fillStyle=bd;c.beginPath();c.roundRect(-12,-27,24,52,6);c.fill();c.fillStyle=rf;c.beginPath();c.roundRect(-9,-12,18,26,5);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(0,-14);c.lineTo(-8,-3);c.lineTo(-3,-3);c.lineTo(-3,10);c.lineTo(3,10);c.lineTo(3,-3);c.lineTo(8,-3);c.fill();c.restore()}
+ c.restore();
+ c.fillStyle='#fff';c.strokeStyle='#13232f';c.lineWidth=3;c.beginPath();c.roundRect(170,136,150,44,22);c.fill();c.stroke();label(c,'HEY! MOVE!',245,158,20,'#13232f','#fff')}
+
 /* ---------- Shell ---------- */
 // Anonymous usage events, sent only from our own host. Open the site with ?me=1 once to stop counting a device.
 const q=new URLSearchParams(location.search),store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -336,7 +350,8 @@ const GAMES={
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
  tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120},
- king:{url:'/p/king',name:'임금님 구하기',ad:'“풀 수 있겠어요? 😏”',hint:'같은 그림 묶음을 눌러 자갈을 빼내기',pic:kingPic,crop:200,tall:150}};
+ king:{url:'/p/king',name:'임금님 구하기',ad:'“풀 수 있겠어요? 😏”',hint:'같은 그림 묶음을 눌러 자갈을 빼내기',pic:kingPic,crop:200,tall:150},
+ carjam:{url:'/p/carjam',name:'주차장 탈출',ad:'“HEY! MOVE!”',hint:'화살표 길이 뚫린 차를 눌러 같은 색 사람 태우기',pic:carjamPic,crop:120,tall:60}};
 const canvas=$('game'),ctx=canvas.getContext('2d');
 let cur=null,kind=null,level=0,last=0,shown=false,scale=1;
 for(const[k,g]of Object.entries(GAMES)){

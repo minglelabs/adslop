@@ -53,3 +53,9 @@ for(let k=0;k<3;k++){const g=new Castle();let t=0;while(g.state==='play'&&t<400)
  console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills)}
 {const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp)}
 `)()}
+// car jam: the hint bot clears every lot; the lot is built so the hinted order always works
+{const s=require('fs').readFileSync('site/carjam.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+new Function(s+`
+for(let l=0;l<4;l++){const g=new Lot(l);let t=0,cd=0;while(g.state==='play'&&t<400){if((cd-=1/60)<=0){cd=.5;const id=g.next();if(id>=0)g.tap(id)}g.update(1/60);g.ev.length=0;t+=1/60}
+ console.log('carjam',l,g.state,'t='+t.toFixed(0)+'s','cars',g.cars.length,'people',g.queue.length);if(g.state!=='win')throw new Error('carjam level '+l+' broken')}
+`)()}
