@@ -298,7 +298,7 @@ function track(n,d={}){if(counting)fetch('/e',{method:'POST',body:JSON.stringify
 let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL(document.referrer).hostname;if(h!==location.hostname)from=h}catch{}
 track('visit',from?{r:from}:{});
 const GAMES={
- ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“마을 사람들이 굶고 있어요”',hint:'끌어서 이동. 얼음 깨서 구워 나눠주기',pic:icePic,crop:200,tall:110},
+ ice:{url:'/p/ice',name:'얼음 마을 살리기',ad:'“폭포로 떨어지는 참치를 구하세요”',hint:'끌어서 이동. 얼음 깨서 참치 썰어 나눠주기',pic:icePic,crop:200,tall:110},
  pin:{C:Pin,name:'핀 뽑기',ad:'“99%가 여기서 실패합니다”',crop:120,tall:85},
  run:{C:Run,name:'숫자 문 달리기',ad:'“이 문 고르면 바로 끝남”',crop:190,tall:140},
  tower:{C:Tower,name:'숫자 탑 오르기',ad:'“IQ 140만 풀 수 있음”',crop:215,tall:120}};
