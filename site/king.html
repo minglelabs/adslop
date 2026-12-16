@@ -9,6 +9,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#c9662a;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#2a1608;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
+@keyframes pop{50%{transform:scale(1.12)}}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(30,14,6,.55)}
 #end .x{width:120px;height:120px;border-radius:50%;background:#e0262c;box-shadow:0 0 0 7px #fff,0 8px 0 7px #8e1216;color:#fff;font-size:86px;line-height:120px;font-weight:900}
 #end .ok{background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;font-size:70px}
@@ -18,6 +21,7 @@ canvas{display:block}
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="start"><span>탭해서 시작</span></div>
 <div id="end"><div class="x" id="endX">✕</div><h2 id="endH">실패</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
@@ -189,13 +193,16 @@ const SND={
  thud(){sweep(.2,.8,300,1200,1);sfx(110,.35,'sine',.2,.4,.5);setTimeout(()=>this.hiss(),350)},
  lose(){noise(.35,.3,200,2000);sfx(260,.6,'sawtooth',.08,.3);for(let i=0;i<4;i++)sfx(900-i*120,.12,'square',.03,.7,.1+i*.09)},
  win(){[523,659,784,1047].forEach((f,i)=>sfx(f,i<3?.16:.45,'triangle',.1,1,i*.12));sweep(.08,.9,1500,4000,.6)}};
-function unlock(){if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination);
-  // iPhones keep Web Audio muted by the silent switch unless the page plays as media
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  try{const m=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');m.play?.().catch(()=>{})}catch(e){}
+let tag=null,playing=false;const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination);
   if(intro>=0){heard=-1;cue(Math.min(2,intro/SCN|0))}}catch(e){}
- if(ac&&ac.state!=='running')ac.resume?.()}
-addEventListener('touchend',unlock,{passive:true});
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+ // iPhones keep Web Audio muted by the silent switch unless a looping <audio> keeps the page playing as media
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch(e){}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 let heard=-1;function cue(k){if(!ac||heard===k)return;heard=k;[()=>SND.slide(),()=>SND.clang(),()=>SND.thud()][k]?.()}
 
 /* input: drag a tile onto its neighbour, or tap two neighbours */
@@ -203,7 +210,7 @@ const cellXY=i=>[B.x+(i%B.c+.5)*B.t,B.y+((i/B.c|0)+.5)*B.t];
 let down=null,picked=-1;
 function trySwap(a,b){if(anim||game.state!=='play'||!near(a,b)||!game.tiles[a]||!game.tiles[b])return;picked=-1;idle=0;firstHint=false;hint=null;
  const ok=game.test(a,b).length>0;anim={a,b,t:0,ok,d:ok?.16:.32};SND.swap();if(!ok)setTimeout(()=>SND.bump(),130)}
-addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;const fresh=!ac;unlock();
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;const fresh=!ac;unlock();
  if(intro>=0){if(intro>1&&!fresh)intro=-1;return}
  const x=(e.clientX-ox)/sc,y=(e.clientY-oy)/sc,i=tileAt(x,y);if(i<0||!game.tiles[i]){picked=-1;return}
  if(picked>=0&&picked!==i&&near(picked,i)){trySwap(picked,i);return}
@@ -404,7 +411,7 @@ const capY=()=>-oy/sc+50;
 /* main loop */
 let last=0,T=0;
 function frame(ms){const dt=Math.min(.05,(ms-last)/1000||0);last=ms;T+=dt;
- if(intro>=0){intro+=dt;if(intro>=INTRO){intro=-1;flash=.6}else cue(intro/SCN|0)}
+ if(intro>=0){if(playing)intro+=dt;if(intro>=INTRO){intro=-1;flash=.6}else cue(intro/SCN|0)}
  else{game.update(dt);idle+=dt;
   if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
   onEvents();
