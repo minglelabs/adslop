@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>주차장 탈출</title>
+<title>Parking Lot Escape</title>
 <meta name="claude:search" content="Portrait 2D car-jam puzzle seen from a tilted aerial view, like a snowy parking lot. A huge crowd of orange and blue stick people waits behind a red rope; in front of them are four empty P parking slots and a road with a dashed line. Below the road is a packed lot of orange and blue cars, each with a white arrow on its roof. Tap a car whose way out is clear and it drives out along its arrow, around the lot and into a free P slot; people of the same colour walk over and board it, and a full car drives away. A car with another car in its way bumps and honks. If all four slots hold cars nobody at the front of the line can board, you lose. Opens on a close-up of the crowd shouting HEY! MOVE! before the camera pulls back to the whole lot.">
 <style>
 *{box-sizing:border-box}
@@ -14,13 +14,36 @@ canvas{display:block}
 #end .ok{background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;font-size:70px}
 #end h2{margin:8px 0 0;font-size:38px;color:#fff;text-shadow:0 3px 0 #1d2330}#end p{margin:0;color:#e8ecf4;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ff9a1f;box-shadow:0 5px 0 #c2650a;cursor:pointer;color:#fff;margin-top:6px}
+html:lang(th),html:lang(th) body{line-height:1.45}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="end"><div class="x" id="endX">✕</div><h2 id="endH">실패</h2><p id="endP"></p><button id="endB">다시 하기</button></div>
+<div id="end"><div class="x" id="endX">✕</div><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Parking Lot Escape",level:"Level {n}",first:"This one boards first",noRoom:"No free spot",win:"Everyone's on board!",lose:"The spots are full",winP:"Level {n} cleared · {cars} cars sent off",loseP:"First move out the cars that match the colour of the people at the front",next:"Next level",retry:"Try again"},
+ko:{title:"주차장 탈출",level:"레벨 {n}",first:"이 손님부터 타요",noRoom:"자리가 없어요",win:"모두 태웠어요!",lose:"자리가 꽉 찼어요",winP:"레벨 {n} 성공 · {cars}대 출발",loseP:"앞줄 사람 색과 같은 차를 먼저 빼주세요",next:"다음 판",retry:"다시 하기"},
+ja:{title:"駐車場からの脱出",level:"レベル {n}",first:"この人から乗るよ",noRoom:"空きがないよ",win:"全員乗せた！",lose:"駐車スペースが満車",winP:"レベル {n} クリア · {cars}台出発",loseP:"先頭の人と同じ色の車から出そう",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"停车场大逃脱",level:"第 {n} 关",first:"这位先上车",noRoom:"没有车位了",win:"全部上车了！",lose:"车位停满了",winP:"第 {n} 关通过 · 开走 {cars} 辆",loseP:"先开出和排头的人同色的车",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"停車場大逃脫",level:"第 {n} 關",first:"這位先上車",noRoom:"沒有車位了",win:"全部上車了！",lose:"車位停滿了",winP:"第 {n} 關通過 · 開走 {cars} 輛",loseP:"先開出和排頭的人同色的車",next:"下一關",retry:"再來一次"},
+vi:{title:"Thoát khỏi bãi đỗ xe",level:"Màn {n}",first:"Người này lên trước",noRoom:"Hết chỗ rồi",win:"Đã đón hết mọi người!",lose:"Hết chỗ đỗ rồi",winP:"Qua màn {n} · {cars} xe đã chạy",loseP:"Hãy cho xe cùng màu với người đứng đầu hàng ra trước",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"หนีออกจากลานจอดรถ",level:"ด่าน {n}",first:"คนนี้ขึ้นก่อน",noRoom:"ไม่มีที่ว่าง",win:"รับครบทุกคนแล้ว!",lose:"ที่จอดเต็มแล้ว",winP:"ผ่านด่าน {n} · ออกไป {cars} คัน",loseP:"เอารถสีเดียวกับคนหน้าแถวออกก่อน",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Kabur dari Parkiran",level:"Level {n}",first:"Yang ini naik dulu",noRoom:"Tidak ada tempat",win:"Semua sudah naik!",lose:"Tempat parkir penuh",winP:"Level {n} selesai · {cars} mobil berangkat",loseP:"Keluarkan dulu mobil yang warnanya sama dengan orang di barisan depan",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Takas sa Paradahan",level:"Level {n}",first:"Ito ang unang sasakay",noRoom:"Walang bakante",win:"Nakasakay na lahat!",lose:"Puno na ang paradahan",winP:"Tapos ang level {n} · {cars} kotse ang umalis",loseP:"Ilabas muna ang mga kotseng kakulay ng mga taong nasa unahan ng pila",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"الهروب من موقف السيارات",level:"المستوى {n}",first:"هذا يركب أولًا",noRoom:"لا يوجد مكان",win:"ركب الجميع!",lose:"امتلأت المواقف",winP:"اكتمل المستوى {n} · انطلقت {cars} سيارة",loseP:"أخرج أولًا السيارات التي لها لون الأشخاص في أول الصف",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"الهروب من الجراج",level:"المستوى {n}",first:"ده يركب الأول",noRoom:"مفيش مكان",win:"كله ركب!",lose:"الأماكن اتملت",winP:"خلّصت المستوى {n} · {cars} عربية مشيت",loseP:"طلّع الأول العربيات اللي لونها زي لون الناس اللي في أول الطابور",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
 <script id="logic">
 /* Game rules, no drawing. Units are parking cells. The lot is cells (0,0)-(C,R); the road runs
    just above it, the four P slots above the road and the crowd behind a rope above those.
@@ -164,7 +187,7 @@ $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 function onEvents(){for(const e of game.ev){const c=e.id!=null?game.cars[e.id]:null;
  if(e.k==='block'){sfx(392,.12,'square',.05);setTimeout(()=>sfx(330,.16,'square',.05),130);shake=.12;navigator.vibrate?.([20,40,20]);
   const b=game.cars[e.by];parts.push({k:'bang',x:b.px,y:b.py,t:0,life:.5});angry(2)}
- if(e.k==='full'&&!e.go){sfx(180,.18,'square',.04);parts.push({k:'text',x:c.px,y:c.py,t:0,life:.9,s:'자리가 없어요'})}
+ if(e.k==='full'&&!e.go){sfx(180,.18,'square',.04);parts.push({k:'text',x:c.px,y:c.py,t:0,life:.9,s:tr('noRoom')})}
  if(e.k==='park'){noise(.05,.06,1200);sfx(220,.06,'triangle',.05)}
  if(e.k==='board'){sfx(700+c.seats*90,.05,'sine',.035)}
  if(e.k==='full'&&e.go){sfx(520,.08,'triangle',.06,1.5);setTimeout(()=>sfx(780,.1,'triangle',.05),70);for(let i=0;i<8;i++)parts.push({k:'spark',x:c.px,y:c.py,vx:(R()-.5)*4,vy:(R()-.5)*4,t:0,life:.5})}
@@ -240,8 +263,8 @@ function drawParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=
 const SNOW=Array.from({length:70},()=>({x:R(),y:R(),v:.25+R()*.35,l:6+R()*10}));
 function snow(dt){cx.setTransform(dpr,0,0,dpr,0,0);cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.2;cx.beginPath();
  for(const f of SNOW){f.y+=f.v*dt;f.x+=f.v*dt*.25;if(f.y>1.05){f.y=-.05;f.x=R()}if(f.x>1.05)f.x=-.05;const x=f.x*W,y=f.y*H;cx.moveTo(x,y);cx.lineTo(x-f.l*.25,y-f.l)}cx.stroke()}
-function firstTip(k){const[x,y]=game.spot(game.qi),[sx,sy]=toScreen(x,y-1.9);bubble(sx,sy,'이 손님부터 타요',k*.62)}
-function bubble(x,y,s,k){cx.save();cx.translate(x,y);cx.scale(k,k);cx.font='900 26px "Arial Black","Apple SD Gothic Neo",system-ui,sans-serif';const w=cx.measureText(s).width+34;
+function firstTip(k){const[x,y]=game.spot(game.qi),[sx,sy]=toScreen(x,y-1.9);bubble(sx,sy,tr('first'),k*.62)}
+function bubble(x,y,s,k){cx.save();cx.translate(x,y);cx.scale(k,k);cx.font='900 26px "Arial Black","Apple SD Gothic Neo",system-ui,sans-serif';const w=cx.measureText(s).width+34;if(w*k>W-16)cx.scale((W-16)/(w*k),(W-16)/(w*k));
  cx.fillStyle='#fff';cx.strokeStyle='#1d2330';cx.lineWidth=3;cx.beginPath();cx.roundRect(-w/2,-62,w,46,23);cx.moveTo(-10,-17);cx.lineTo(0,0);cx.lineTo(10,-17);cx.fill();cx.stroke();
  cx.fillStyle='#fff';cx.fillRect(-11,-20,22,5);cx.fillStyle='#1d2330';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s,0,-38);cx.restore()}
 function hand(x,y,T){const b=(T*1.6)%1,press=b<.25?b/.25:b<.45?1-(b-.25)/.2:0;cx.setTransform(dpr,0,0,dpr,0,0);
@@ -249,7 +272,7 @@ function hand(x,y,T){const b=(T*1.6)%1,press=b<.25?b/.25:b<.45?1-(b-.25)/.2:0;cx
  cx.save();cx.translate(x+6,y+10-press*6);cx.rotate(-.35);cx.fillStyle='#f4f6fb';cx.strokeStyle='#9aa3b5';cx.lineWidth=2;
  cx.beginPath();cx.roundRect(-6,-26,12,30,6);cx.fill();cx.stroke();cx.beginPath();cx.roundRect(-14,0,32,30,12);cx.fill();cx.stroke();
  for(const dx of[4,11]){cx.beginPath();cx.roundRect(dx,-8,8,16,4);cx.fill();cx.stroke()}cx.restore()}
-function hud(){cx.setTransform(dpr,0,0,dpr,0,0);const t=`레벨 ${level+1}`;cx.font='900 17px "Apple SD Gothic Neo",system-ui,sans-serif';
+function hud(){cx.setTransform(dpr,0,0,dpr,0,0);const t=tr('level',{n:level+1});cx.font='900 17px "Apple SD Gothic Neo",system-ui,sans-serif';
  cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(14,14,cx.measureText(t).width+28,36,18);cx.fill();cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,28,33);
  const n=String(game.left()),w=cx.measureText(n).width+50;cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(W-14-w,14,w,36,18);cx.fill();
  cx.fillStyle='#ffb34f';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
@@ -278,8 +301,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 function showEnd(){endShown=true;const win=game.state==='win';parent.postMessage({adslop:win?'win':'lose',l:level},'*');
- $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=win?'모두 태웠어요!':'자리가 꽉 찼어요';
- $('endP').textContent=win?`레벨 ${level+1} 성공 · ${game.taps}대 출발`:'앞줄 사람 색과 같은 차를 먼저 빼주세요';$('endB').textContent=win?'다음 판':'다시 하기';$('end').style.display='flex'}
+ $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?tr('winP',{n:level+1,cars:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');$('end').style.display='flex'}
 intro=0;
 requestAnimationFrame(frame);
 </script>
