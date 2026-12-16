@@ -156,9 +156,9 @@ const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#c2c0c8','#8f8d9a'
  wallN:M(0xffffff,{map:wallTex}),wallC:M(0xffffff,{map:capTex}),wallN2:M(0x54516a),plank:M(0xffffff,{map:woodTex,roughness:.8}),iron:M(0x5d626c,{metalness:.6,roughness:.4}),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
  wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
  blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
- red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf3ece6),plate:M(0xf1eef0,{metalness:.35,roughness:.35}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
+ red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf4f1ee,{roughness:1}),plate:M(0xf1eef0,{metalness:.35,roughness:.35}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
  arrow:new THREE.MeshBasicMaterial({color:0xffe14a}),glow:new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),
- spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
+ spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),eye:new THREE.MeshBasicMaterial({color:0xffd02a}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
 
 /* Night backdrop: deep navy fading to a lighter band at the horizon */
 const nightSky=ctex(4,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#060b1c');g.addColorStop(.55,'#0f1b38');g.addColorStop(1,'#1d2d52');c.fillStyle=g;c.fillRect(0,0,w,h)});
@@ -242,35 +242,38 @@ const kMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metaln
 const RED_N=1600,BLUE_N=300;
 const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
 // arrows are thin glowing streaks like the ad: a white-hot head, a yellow body and a fading orange tail
-const boltTex=ctex(32,256,(c,w,h)=>{for(let y=0;y<h;y++){const t=y/h,a=t<.08?t/.08:Math.pow(1-(t-.08)/.92,1.4);
-  for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5)/(w/2),core=Math.exp(-d*d*28),glow=Math.exp(-d*d*5);
-   const r=255,g=Math.round(255-60*t),b=Math.round(Math.max(0,230*(1-t*2.2))*core);c.fillStyle=`rgba(${r},${g},${b},${Math.min(1,(core*1.1+glow*.45)*a)})`;c.fillRect(x,y,1,1)}}});
-const boltGeo=new THREE.PlaneGeometry(.2,2.1);boltGeo.translate(0,-.5,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.7,.7);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.5);
-const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.3,'rgba(255,215,60,.6)');g.addColorStop(1,'rgba(255,170,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
-const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),160),
- glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),160);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
+const boltTex=ctex(32,256,(c,w,h)=>{for(let y=0;y<h;y++){const t=y/h,a=t<.06?t/.06:Math.pow(1-(t-.06)/.94,1.2);
+  for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5)/(w/2),core=Math.exp(-d*d*30),body=Math.exp(-d*d*7);
+   const g=Math.round(200+55*core-40*t),b=Math.round(255*core*Math.max(0,1-t*1.6));c.fillStyle=`rgba(255,${g},${b},${Math.min(1,(core+body*.7)*a)})`;c.fillRect(x,y,1,1)}}});
+const boltGeo=new THREE.PlaneGeometry(.16,1.7);boltGeo.translate(0,-.4,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.38,.38);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.42);
+const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.35,'rgba(255,210,40,.55)');g.addColorStop(1,'rgba(255,170,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}),160),
+ glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),160);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
 const tmp=new THREE.Object3D();
 
 /* Hero at the front of the squad: a slightly bigger archer with a cape */
 const hero=new THREE.Group();scene.add(hero);
 {const h=new THREE.Mesh(blueGeo,kMat);h.scale.setScalar(1.5);h.rotation.y=Math.PI;h.castShadow=true;hero.add(h);mesh(G.box,mats.blueD,.32,.4,.04,0,.48,.14,hero)}
 
-/* The boss: a huge red knight with white fur, gold trim and horns */
+/* The boss: a hulking red brute wrapped in white fur, pale plate on the shoulders, a horned helm and a huge axe, like the ad */
 const boss=new THREE.Group();scene.add(boss);boss.visible=false;
-{const b=new THREE.Group();boss.add(b);boss.userData.b=b;const W=mats.plate,Rr=mats.bossR,D=mats.bossD,Gd=mats.gold;
- // legs and armored boots
- for(const x of[-1,1]){mesh(G.cyl,D,.26,.7,.26,x*.36,.4,0,b);mesh(G.box,W,.4,.28,.5,x*.36,.12,.05,b);mesh(G.sph,W,.24,.2,.24,x*.36,.78,.08,b)}
- // red skirt, white chest plate, gold belt
- mesh(G.cone,Rr,.95,.6,.8,0,1.0,0,b).rotation.x=Math.PI;mesh(G.cyl,Gd,.72,.12,.62,0,1.25,0,b);
- mesh(G.sph,W,.8,.75,.62,0,1.7,0,b);mesh(G.sph,Rr,.5,.45,.3,0,1.7,.4,b);mesh(G.box,Gd,.12,.6,.06,0,1.72,.56,b);
- // big shoulder plates and arms with gauntlets
- for(const x of[-1,1]){mesh(G.sph,W,.48,.38,.48,x*.88,2.05,0,b);mesh(G.sph,Rr,.38,.18,.38,x*.9,2.3,0,b);mesh(G.cone,W,.1,.38,.1,x*.98,2.5,0,b).rotation.z=-x*.4;
-  mesh(G.cyl,D,.2,.75,.2,x*1.02,1.5,0,b);mesh(G.sph,W,.26,.24,.26,x*1.04,1.1,.05,b)}
- // helmet with a red plume and horns, dark visor
- mesh(G.sph,W,.44,.48,.44,0,2.45,0,b);mesh(G.box,D,.5,.09,.1,0,2.42,.4,b);mesh(G.box,Gd,.08,.5,.5,0,2.75,-.05,b);
- mesh(G.cone,Rr,.14,.7,.14,0,3.1,-.15,b).rotation.x=-.5;for(const x of[-1,1])mesh(G.cone,mats.fur,.1,.45,.1,x*.42,2.72,0,b).rotation.z=-x*.7;
- // a huge sword
- mesh(G.box,mats.steel,.18,2.1,.08,1.25,1.7,.3,b);mesh(G.box,Gd,.6,.12,.16,1.25,.68,.3,b);mesh(G.cyl,D,.07,.4,.07,1.25,.45,.3,b);}
+{const b=new THREE.Group();boss.add(b);boss.userData.b=b;const W=mats.plate,Rr=mats.bossR,D=mats.bossD,Gd=mats.gold,F=mats.fur;
+ // thick legs, white fur boots
+ for(const x of[-1,1]){mesh(G.cyl,D,.3,.75,.3,x*.42,.45,0,b);mesh(G.sph,F,.34,.24,.38,x*.42,.14,.04,b);mesh(G.sph,Rr,.3,.26,.3,x*.42,.86,.06,b)}
+ // big round red body with a gold-trimmed belly plate, fur skirt
+ mesh(G.sph,Rr,.95,.9,.78,0,1.55,0,b);mesh(G.sph,W,.62,.58,.32,0,1.55,.52,b);mesh(G.box,Gd,.12,.75,.06,0,1.55,.84,b);mesh(G.cyl,Gd,.92,.14,.8,0,1.0,0,b);
+ for(let i=0;i<9;i++){const a=i/9*TAU;mesh(G.sph,F,.3,.24,.3,Math.cos(a)*.85,.92,Math.sin(a)*.7,b)}
+ // a white fur mantle over the shoulders and back
+ for(let i=0;i<11;i++){const a=Math.PI*(.05+.9*i/10);mesh(G.sph,F,.36,.32,.36,Math.cos(a)*.95,2.2+Math.sin(a)*.12,-Math.sin(a)*.42,b)}
+ for(const x of[-1,1]){mesh(G.sph,W,.5,.36,.5,x*1.05,2.25,0,b);for(let k=0;k<3;k++)mesh(G.cone,W,.09,.32,.09,x*(.85+k*.2),2.58,-.05+k*.08,b).rotation.z=-x*.3;
+  // arms with fur cuffs and big fists
+  mesh(G.cyl,Rr,.24,.85,.24,x*1.25,1.6,.05,b);mesh(G.sph,F,.3,.2,.3,x*1.27,1.15,.08,b);mesh(G.sph,D,.26,.24,.26,x*1.28,.95,.12,b)}
+ // pale horned helm with a dark visor and glowing eyes
+ mesh(G.sph,W,.5,.52,.5,0,2.72,.05,b);mesh(G.box,D,.62,.12,.12,0,2.66,.5,b);for(const x of[-1,1]){mesh(G.sph,mats.eye,.06,.04,.04,x*.15,2.66,.57,b);
+  const h=mesh(G.cone,F,.13,.7,.13,x*.55,3.05,0,b);h.rotation.z=-x*.75;mesh(G.cone,Rr,.05,.2,.05,x*.82,3.33,0,b).rotation.z=-x*.4}
+ mesh(G.cone,Rr,.12,.55,.12,0,3.3,-.1,b).rotation.x=-.4;
+ // a huge axe in the right hand
+ mesh(G.cyl,D,.07,2.6,.07,1.32,1.75,.25,b);const ax=mesh(G.box,mats.steel,.08,.9,.75,1.32,2.85,.55,b);mesh(G.box,Gd,.1,.12,.8,1.32,2.4,.55,b)}
 const bossBar=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(2.2,.55,1);s.renderOrder=5;scene.add(s);s.visible=false;return{s,c,tex,shown:-1}})();
 function bossDraw(hp,max){const c=bossBar.c.getContext('2d');c.clearRect(0,0,256,64);c.fillStyle='#1b1f26';c.fillRect(20,22,216,26);c.fillStyle='#e8352a';c.fillRect(24,26,208*hp/max,18);
  c.font='900 26px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#1b1f26';c.strokeText(String(Math.ceil(hp)),128,35);c.fillStyle='#fff';c.fillText(String(Math.ceil(hp)),128,35);bossBar.tex.needsUpdate=true}
@@ -341,12 +344,12 @@ const boxV=new Map(),pairV=new Map();let ended=false,shake=0,ampSnd=0,shotSnd=0,
 function build(l){level=l;for(const v of boxV.values())world.remove(v);boxV.clear();for(const v of pairV.values())world.remove(v);pairV.clear();
  for(const p of pops)scene.remove(p.s);pops.length=0;game=new Army(l);const day=game.L.kind==='day';
  if(dayTheme!==day){dayTheme=day;bridge(day);gateV=null}
- scene.background=day?daySky:nightSky;scene.fog=day?new THREE.Fog(0xcfeeff,30,90):new THREE.Fog(0x0b1326,36,66);
+ scene.background=day?daySky:nightSky;scene.fog=day?new THREE.Fog(0xcfeeff,30,90):new THREE.Fog(0x0d1730,34,62);
  hemi.intensity=day?.62:.62;sun.intensity=day?.8:.7;
  if(!day){if(!gateV)gateMesh();gateV.g.visible=true;gateV.g.position.y=0;gateV.g.rotation.x=0;gateV.shown=-1;gateV.drop=0}
  else for(const p of game.pairs){const g=pairMesh(p);pairV.set(p.id,g)}
  ampMesh(game.L);
- boss.visible=!day;camera.userData.fov=day?50:46;resize();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
+ boss.visible=!day;camera.userData.fov=day?50:52;resize();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
  $('lv').textContent=(l+1)+'판';$('end').style.display='none';ended=false;countS.shown=-1}
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
@@ -357,7 +360,7 @@ function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.tog
  if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
 
 /* Main loop */
-const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[15,12.5,-10];let camX=0,crowdN=0;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[16.5,15.5,-13];let camX=0,crowdN=0;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?(camera.userData.fov||52):38;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
