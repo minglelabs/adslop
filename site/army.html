@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>궁수 부대 돌파</title>
+<title>Archer Army Rush</title>
 <meta name="claude:search" content="Portrait 3D lane shooter seen from behind and above. A stone bridge floats over a dark night sky. Drag left and right to move a small blue archer squad at the bottom; every archer fires glowing yellow arrows by himself. Walk into the column of blue +1 boxes on the left to add archers, shoot down the wooden gate on the right (its counter starts at 300) to free the yellow +99 boxes behind it, and hold off a huge red army and an armored red boss marching down the middle. The second level is a bright bridge over the sea with blue x7 and red -5 gates to choose from before meeting a red crowd. Korean.">
 <style>
 *{box-sizing:border-box}
@@ -23,15 +23,39 @@ canvas{display:block}
 #end p{margin:0;color:#fff;font-weight:700;font-size:16px}
 #end button{border:0;border-radius:14px;min-height:56px;min-width:210px;font:inherit;font-size:20px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#13232f}
 #end button.sub{background:#fff;box-shadow:0 5px 0 #b8c4cc;font-size:17px;min-height:48px}
+html:lang(th),html:lang(th) body{line-height:1.45}
+html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-spacing:0;padding:10px 26px}
 </style>
 </head>
 <body>
-<div id="lv">1판</div>
-<div id="start"><span>탭해서 시작</span></div>
-<div id="tip" style="display:none"><span><b id="hand">👆</b> 끌어서 좌우로 움직이면 알아서 쏴요</span></div>
-<div id="end"><h2 id="endH">승리</h2><p id="endP"></p><button id="endB">다음 판</button><button id="endR" class="sub">다시 하기</button></div>
+<div id="lv"></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="tip" style="display:none"><span><b id="hand">👆</b> <bdi data-tr="tip"></bdi></span></div>
+<div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button><button id="endR" class="sub" data-tr="retry"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Archer Army Rush",stage:"Stage {n}",tip:"Drag left and right, shooting is automatic",win:"Victory",lose:"Defeat",winDay:"You beat the red horde with {n} left.",winNight:"You took down {kills} red soldiers and the boss.",loseDay:"Try picking different number gates.",loseNight:"Don't miss the passing +1s, shoot from behind the × gates, and break the gate to get +99.",restart:"Start over",start:"Tap to start",next:"Next level",retry:"Try again"},
+ko:{title:"궁수 부대 돌파",stage:"{n}판",tip:"끌어서 좌우로 움직이면 알아서 쏴요",win:"승리",lose:"패배",winDay:"붉은 무리를 이기고 {n}명이 남았어요.",winNight:"붉은 군대 {kills}명과 보스를 쓰러뜨렸어요.",loseDay:"숫자 문을 다시 골라보세요.",loseNight:"흘러가는 +1을 놓치지 말고, ×숫자 문 뒤에서 쏘고, 문을 부숴 +99를 얻어보세요.",restart:"처음부터",start:"탭해서 시작",next:"다음 판",retry:"다시 하기"},
+ja:{title:"弓兵部隊の突破",stage:"ステージ {n}",tip:"左右にドラッグ、攻撃は自動",win:"勝利",lose:"敗北",winDay:"赤い軍団に勝ち、{n}人が生き残った。",winNight:"赤い軍{kills}人とボスを倒した。",loseDay:"数字のゲートを選び直してみよう。",loseNight:"流れてくる+1を逃さず、×ゲートの後ろから撃ち、ゲートを壊して+99を手に入れよう。",restart:"最初から",start:"タップでスタート",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"弓箭手大突围",stage:"第 {n} 关",tip:"左右拖动，自动射击",win:"胜利",lose:"失败",winDay:"击败了红色军团，还剩 {n} 人。",winNight:"击倒了 {kills} 名红军和首领。",loseDay:"换个数字门试试吧。",loseNight:"别错过飘来的 +1，站在 × 门后射击，打破大门拿到 +99。",restart:"从头开始",start:"点击开始",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"弓箭手大突圍",stage:"第 {n} 關",tip:"左右拖曳，自動射擊",win:"勝利",lose:"失敗",winDay:"擊敗了紅色軍團，還剩 {n} 人。",winNight:"擊倒了 {kills} 名紅軍和首領。",loseDay:"換個數字門試試吧。",loseNight:"別錯過飄來的 +1，站在 × 門後射擊，打破大門拿到 +99。",restart:"從頭開始",start:"點擊開始",next:"下一關",retry:"再來一次"},
+vi:{title:"Đội cung thủ đột phá",stage:"Màn {n}",tip:"Kéo sang trái phải, tự động bắn",win:"Chiến thắng",lose:"Thất bại",winDay:"Bạn đã thắng bầy quân đỏ, còn lại {n} lính.",winNight:"Bạn đã hạ {kills} lính đỏ và trùm.",loseDay:"Hãy thử chọn cổng số khác.",loseNight:"Đừng bỏ lỡ các ô +1 trôi qua, bắn từ sau cổng ×, và phá cổng để nhận +99.",restart:"Chơi lại từ đầu",start:"Chạm để bắt đầu",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"กองธนูฝ่าด่าน",stage:"ด่าน {n}",tip:"ลากซ้ายขวา ยิงอัตโนมัติ",win:"ชนะ",lose:"แพ้",winDay:"ชนะกองทัพแดง เหลือทหาร {n} นาย",winNight:"ล้มทหารแดง {kills} นาย และบอสได้แล้ว",loseDay:"ลองเลือกประตูตัวเลขใหม่ดูนะ",loseNight:"อย่าพลาด +1 ที่ไหลผ่าน ยิงจากหลังประตู × แล้วทำลายประตูเพื่อรับ +99",restart:"เริ่มใหม่ตั้งแต่ต้น",start:"แตะเพื่อเริ่ม",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Pasukan Pemanah Menerobos",stage:"Level {n}",tip:"Geser kiri-kanan, menembak otomatis",win:"Menang",lose:"Kalah",winDay:"Kamu mengalahkan gerombolan merah, tersisa {n} prajurit.",winNight:"Kamu menumbangkan {kills} prajurit merah dan bosnya.",loseDay:"Coba pilih gerbang angka yang lain.",loseNight:"Jangan lewatkan +1 yang lewat, tembak dari belakang gerbang ×, dan hancurkan gerbang untuk mendapat +99.",restart:"Ulang dari awal",start:"Ketuk untuk mulai",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Sugod, Hukbong Mamamana",stage:"Level {n}",tip:"I-drag pakaliwa't pakanan, kusang bumabaril",win:"Panalo",lose:"Talo",winDay:"Tinalo mo ang pulang hukbo, {n} ang natira.",winNight:"Napabagsak mo ang {kills} pulang sundalo at ang boss.",loseDay:"Subukang pumili ng ibang numerong gate.",loseNight:"Huwag palampasin ang mga dumadaang +1, bumaril mula sa likod ng × na gate, at basagin ang gate para makuha ang +99.",restart:"Ulitin sa simula",start:"I-tap para magsimula",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"اقتحام فرقة الرماة",stage:"المرحلة {n}",tip:"اسحب يمينًا ويسارًا، والرمي تلقائي",win:"انتصار",lose:"هزيمة",winDay:"هزمت الحشد الأحمر · الباقون من جنودك: {n}",winNight:"أسقطت الزعيم · الجنود الحمر الذين هزمتهم: {kills}",loseDay:"جرّب اختيار بوابات أرقام أخرى.",loseNight:"لا تفوّت علامات ‎+1‎ العابرة، وارمِ من خلف بوابات ×، واكسر البوابة لتحصل على ‎+99‎.",restart:"من البداية",start:"اضغط للبدء",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"اقتحام فرقة الرماة",stage:"المرحلة {n}",tip:"اسحب يمين وشمال، والضرب لوحده",win:"كسبت",lose:"خسرت",winDay:"غلبت الجيش الأحمر · اللي فاضل من جنودك: {n}",winNight:"وقّعت الزعيم · العساكر الحمر اللي غلبتهم: {kills}",loseDay:"جرّب تختار بوابات أرقام تانية.",loseNight:"ما تفوّتش الـ‎+1‎ اللي بتعدّي، واضرب من ورا بوابات ×، واكسر البوابة عشان تاخد ‎+99‎.",restart:"من الأول",start:"دوس عشان تبدأ",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
 <script id="logic">
 /* Game rules, no drawing. The squad stands at z=0 and moves left and right (x).
    Night levels: +1 boxes flow down the left lane like water, a gate with a counter on the right hides +99 boxes,
@@ -350,12 +374,12 @@ function build(l){level=l;for(const v of boxV.values())world.remove(v);boxV.clea
  else for(const p of game.pairs){const g=pairMesh(p);pairV.set(p.id,g)}
  ampMesh(game.L);
  boss.visible=!day;camera.userData.fov=day?50:52;resize();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
- $('lv').textContent=(l+1)+'판';$('end').style.display='none';ended=false;countS.shown=-1}
+ $('lv').textContent=tr('stage',{n:l+1});$('end').style.display='none';ended=false;countS.shown=-1}
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
-function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);$('endH').textContent=win?'승리':'패배';
- $('endP').textContent=win?(game.L.kind==='day'?`붉은 무리를 이기고 ${game.p.n}명이 남았어요.`:`붉은 군대 ${game.kills}명과 보스를 쓰러뜨렸어요.`):(game.L.kind==='day'?'숫자 문을 다시 골라보세요.':'흘러가는 +1을 놓치지 말고, ×숫자 문 뒤에서 쏘고, 문을 부숴 +99를 얻어보세요.');
- $('endB').textContent=win?(level===LEVELS.length-1?'처음부터':'다음 판'):'다시 하기';$('endR').style.display=win?'':'none';
+function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?(game.L.kind==='day'?tr('winDay',{n:game.p.n}):tr('winNight',{kills:game.kills})):tr(game.L.kind==='day'?'loseDay':'loseNight');
+ $('endB').textContent=tr(win?(level===LEVELS.length-1?'restart':'next'):'retry');$('endR').style.display=win?'':'none';
  setTimeout(()=>{e.style.display='flex'},win?500:900);parent.postMessage({adslop:win?'win':'lose',l:level},'*');
  if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
 
