@@ -117,3 +117,9 @@ for(let k=0;k<3;k++){const g=new Catch();let t=0;while(g.state==='play'&&t<900){
  console.log('net bot',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'soup',g.soup,'cash',g.cash);if(g.state!=='win')throw new Error('net bot broken')}
 {const g=new Catch();let t=0;while(g.state==='play'&&t<300){g.update(1/60);g.ev.length=0;t+=1/60}console.log('net idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('net idle broken')}
 `)()}
+// bridge runs in its own page: the bot frees the ally, turns gates blue, frees the wolf and beats the giant; standing still, or shooting only one side, must lose
+{const s=require('fs').readFileSync('site/bridge.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Bridge,BOT,CX}=new Function(s+';return{Bridge,BOT,CX}')();
+ for(const[name,play]of[['bot',BOT],['idle',()=>0],['left only',g=>g.phase==='stand'?CX:BOT(g)],['right only',g=>g.phase==='stand'?2:BOT(g)]]){const g=new Bridge();let t=0;
+  while(!/win|lose/.test(g.state)&&t<300){g.tx=play(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('bridge',name,g.state,g.why,'t='+t.toFixed(0)+'s','squad',g.n,'wolf',g.wolf);if(g.state!==(name==='bot'?'win':'lose'))throw new Error('bridge broken')}}
