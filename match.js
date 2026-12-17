@@ -2,6 +2,7 @@
 const Anthropic=require('@anthropic-ai/sdk').default??require('@anthropic-ai/sdk');
 const MODEL=process.env.MATCH_MODEL||'claude-opus-5-5',DAILY=Number(process.env.AI_DAILY_LIMIT||300);
 const GAMES={
+  net:{what:'a white fur-coated worker wades in a river packed with blue tuna beside a waterfall and scoops them up with a rope hoop net, pushes the netted heap onto a grinder of spiked steel rollers on a salmon-pink deck, carries a very tall stack of round tuna steaks to a bench where a yellow-coated crowd pays cash, then buys a bigger net, hires brown-coated helpers with nets and unlocks a padlocked gate to a soup pot',re:/그물|분쇄기|스테이크|\bnets?\b|\bnetting\b|\bgrinder\b|\bsteaks?\b/i},
   ice:{what:'a fur-coated worker spins hammers to smash ice blocks of tuna drifting down a river toward a waterfall, carries the fish to a camp butcher who cuts steaks, and serves a hungry crowd behind a fence, spending cash on upgrades',re:/얼음|생선|물고기|참치|폭포|썰|\btuna\b|\bwaterfall\b|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
   horde:{what:'an archer hero in a desert outpost stands where sand roads meet, a solid sea of red round-helmet spearmen fills the screen outside spiked wooden fences, he pays 5, 15 and 20 coins on dashed brown pads to build barrel arrow-launcher towers whose volleys blow holes in the horde, a giant with a glowing red sword breaks in, and paying 50 upgrades the blue-roofed hall and the towers',re:/붉은\s?(군단|병사|군대|물결)|빨간\s?(군단|병사|군대|물결|바다)|(병사|적|군대).{0,6}(바다|떼|물결|인해전술)|인해전술|전초기지|(화살|로켓)\s?(통|발사대)|\bhorde\b|\bpalisade\b|\bred (army|sea|soldiers|horde)\b|\boutpost\b/i},
   castle:{what:'a crossbow hero walks a dirt path below a castle, auto-shoots red-hooded soldiers and giant ogres, picks up the coins they drop and spends them on dashed pads to build crossbow towers until the town grows',re:/석궁|크로스보우|성을? 지키|(성|城).{0,8}(방어|수비)|도깨비|오우거|거인.{0,8}(칼|식칼)|동전.{0,12}(줍|주워|모아)|\bcastle\b|\bcrossbow\b|\bogres?\b|kingshot/i},
@@ -16,6 +17,7 @@ const GAMES={
   tower:{what:'a hero with a power number attacks numbered enemies on the floors of a tower, weaker ones first',re:/탑|타워|\btower\b|(숫자|전투력).{0,12}(낮|높|싸)/i}};
 // The same keywords in the other languages the site speaks (ja, zh, vi, th, id, tl, ar). No \b next to non-ASCII letters: JS word boundaries only know a-z.
 const WORLD={
+ net:/投網|漁網|魚網|渔网|鱼网|網で|撒网|撒網|捞鱼|撈魚|ステーキ|鱼排|魚排|絞肉|绞肉|lưới|máy xay|ทอดแห|ตาข่าย|สเต็ก|\bjaring\b|\bjala\b|\blambat\b|شبكة|شبكه|مفرمة/i,
  ice:/氷|冰|魚|鱼|マグロ|金枪鱼|鮪魚|滝|瀑布|băng|cá ngừ| cá |thác nước|น้ำแข็ง|ปลา|น้ำตก|\bes\b|\bikan\b|air terjun|\byelo\b|\bisda\b|\btalon\b|جليد|تلج|ثلج|سمك|تونة|شلال|\bice\b/i,
  horde:/赤い(軍団|兵)|红色?(军团|士兵|大军)|紅色?(軍團|士兵|大軍)|人海|quân đoàn đỏ|biển lính|กองทัพแดง|ทหารแดง|pasukan merah|pulang hukbo|الجيش الأحمر|جنود حمر/i,
  castle:/城|クロスボウ|弩|lâu đài|thành trì|bảo vệ thành|ปราสาท|หน้าไม้|\bkastil\b|\bbenteng\b|kastilyo|قلعة|\bcastle\b|\bcrossbow\b/i,
