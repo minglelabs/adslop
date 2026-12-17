@@ -100,3 +100,20 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Wool}=new Function(s+';return{Wool}')();
  for(const l of[0,1])for(const T of[.8,2]){const g=new Wool(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('wool',l,'tap every',T,g.state,'t='+t.toFixed(0)+'s','taps',g.taps,'left',g.seg.length);if(g.state!==(T<1?'win':'lose'))throw new Error('wool level '+l+' broken')}}
+// net-the-tuna runs in its own page: a bot nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, then fills the soup pot; doing nothing must lose
+{const s=require('fs').readFileSync('site/net.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+new Function(s+`
+function go(g,x,z){const p=g.p,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);g.jx=d>.15?dx/d:0;g.jz=d>.15?dz/d:0}
+function bot(g){const p=g.p,cap=NETS[g.lvl].cap,pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid),S=SPOT.steak;
+ if(p.steak>0&&p.steak<SCAP&&g.steaks>0&&g.near(p,S,.9))return go(g,p.x,p.z);
+ if(p.steak>0){if(!g.gateOpen)return go(g,SPOT.serve.x,SPOT.serve.z);if(p.x<4)return go(g,4.1,GATE.z);if(p.x<5.6&&Math.abs(p.z-GATE.z)>.3)return go(g,p.x,GATE.z);return go(g,6.5,-.6)}
+ if(p.x>4.6)return go(g,Math.abs(p.z-GATE.z)>.3?5.6:3.6,GATE.z);
+ if(p.net&&p.load>0&&(p.load>=cap||p.x>RIVER.x1))return go(g,-.2,1.4);
+ if(pad&&p.load===0)return go(g,pad.x,pad.z);
+ if(!p.net&&(g.hopper>0||g.steaks>=(g.helpers.length?6:1)))return go(g,S.x-.5,S.z+.3);
+ if(p.net&&p.load===0&&g.steaks>=(g.helpers.length?6:1)&&g.hopper===0)return go(g,S.x-.5,S.z+.3);
+ go(g,-4.8+Math.sin(g.t)*.8,-.6+Math.cos(g.t*.7))}
+for(let k=0;k<3;k++){const g=new Catch();let t=0;while(g.state==='play'&&t<900){bot(g);g.update(1/60);g.ev.length=0;t+=1/60}
+ console.log('net bot',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'soup',g.soup,'cash',g.cash);if(g.state!=='win')throw new Error('net bot broken')}
+{const g=new Catch();let t=0;while(g.state==='play'&&t<300){g.update(1/60);g.ev.length=0;t+=1/60}console.log('net idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('net idle broken')}
+`)()}
