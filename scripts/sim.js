@@ -95,3 +95,8 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Cannon,BOT}=new Function(s+';return{Cannon,BOT}')();
  for(const play of[true,false]){const g=new Cannon();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('cannon',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cannon broken')}}
+// wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
+{const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Wool}=new Function(s+';return{Wool}')();
+ for(const l of[0,1])for(const T of[.8,2]){const g=new Wool(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('wool',l,'tap every',T,g.state,'t='+t.toFixed(0)+'s','taps',g.taps,'left',g.seg.length);if(g.state!==(T<1?'win':'lose'))throw new Error('wool level '+l+' broken')}}
