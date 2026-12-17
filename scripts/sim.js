@@ -84,3 +84,8 @@ for(let l=0;l<LEVELS.length;l++)for(const play of[true,false]){const g=new Army(
   while(g.state==='play'&&t<400){bot(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
  Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
+// cannon runs in its own page: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats the boss; a cannon left in the middle must lose
+{const s=require('fs').readFileSync('site/cannon.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Cannon,BOT}=new Function(s+';return{Cannon,BOT}')();
+ for(const play of[true,false]){const g=new Cannon();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('cannon',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cannon broken')}}
