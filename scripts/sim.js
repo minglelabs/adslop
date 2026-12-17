@@ -97,6 +97,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Cannon,BOT}=new Function(s+';return CANNON')();
  for(const play of[true,false]){const g=new Cannon();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('cannon',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cannon broken')}}
+// cannon mode, cliff road map: the bot levels up on the 10 crate, pushes blue up the path and keeps the gate fed until the boss is down; a cannon left in the middle must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Cliff,BOT}=new Function(s+';return CLIFF')();
+ for(const play of[true,false]){const g=new Cliff();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play&&g.state==='play')g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('cliff',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cliff broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Wool}=new Function(s+';return{Wool}')();
