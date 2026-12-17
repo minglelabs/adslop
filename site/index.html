@@ -7,7 +7,7 @@
 <meta name="description" content="The game from that social media ad, playable right away with no install and no ads">
 <meta property="og:title" content="The game from the ad, actually playable">
 <meta property="og:description" content="Play right away, no install, no ads">
-<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (one 3D lane shooter with modes and maps: archer squad breaking a +99 gate on a night bridge, cannon firing soldiers through x20 gates and shooting gold boxes for bigger guns, zombie bridge with red number gates and a caged werewolf; frozen-lake fishing village in 3D, netting a river full of tuna beside a waterfall and grinding it into steaks for a hungry crowd in 3D, cherry-blossom castle defense with crossbow towers in 3D, red-horde desert outpost defense with arrow-barrel towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, save-the-king puzzle inside a carved pumpkin with an awl and a caterpillar, wool-snake unravelling puzzle with knitted arrow blocks, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
+<meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (one 3D lane shooter with modes and maps: archer squad breaking a +99 gate on a night bridge, cannon firing soldiers through x20 gates and shooting gold boxes for bigger guns, a second cannon map on a cliff road with a x99 gate, 10 and 300 crates, Level UP and a boss walking down the path, zombie bridge with red number gates and a caged werewolf; frozen-lake fishing village in 3D, netting a river full of tuna beside a waterfall and grinding it into steaks for a hungry crowd in 3D, cherry-blossom castle defense with crossbow towers in 3D, red-horde desert outpost defense with arrow-barrel towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, save-the-king puzzle inside a carved pumpkin with an awl and a caterpillar, wool-snake unravelling puzzle with knitted arrow blocks, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
@@ -400,6 +400,28 @@ function hordePic(c){
  for(let y=160,r=0;y<H+10;y+=13,r++)for(let x=-6+(r%2)*8;x<W+8;x+=16){const front=x<200?338-(200-x)*-.42:x<230?330:9e9,cor=x>318&&y<262;if(y>front||cor||(x>=230&&y>352-(x-230)*.6))man(x,y)}
  box(c,262,12,86,30,15,'rgba(20,24,30,.7)');c.fillStyle='#f0c23a';c.beginPath();c.arc(282,27,9,0,7);c.fill();label(c,'5',318,27,16)}
 
+/* ---------- Cannon mode, second map of the shooter game (/p/shooter?m=cannon.2): the cliff road. This only draws its picture. ---------- */
+function cliffPic(c){
+ c.fillStyle='#1c2a3a';c.fillRect(0,0,W,H);
+ const poly=(col,...p)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.fill()};
+ poly('#8f969d',0,150,150,150,196,200,150,330,0,330);poly('#6b727a',214,200,360,130,360,330,250,330);
+ poly('#d8231f',0,0,360,0,360,140,290,200,196,200,150,172,0,172);
+ const man=(x,y,col,hi)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();c.fillStyle=hi;c.beginPath();c.arc(x-1.2,y-1.2,1.6,0,7);c.fill()};
+ for(let y=6,r=0;y<196;y+=9,r++)for(let x=4+(r%2)*4.5;x<360;x+=9){if(y>168&&(x<152+(y-168)*1.6||x>300-(y-168)*.4))continue;if(y>138&&x>296+(196-y)*1.1)continue;man(x,y,'#c81a1c','#ff6a5c')}
+ // the path from the mouth of the plateau down to the gate
+ const A=[245,196],B=[80,196],C=[112,292],D=[180,322],at=t=>{const u=1-t,a=u*u*u,b=3*u*u*t,d=3*u*t*t,e=t*t*t;return[a*A[0]+b*B[0]+d*C[0]+e*D[0],a*A[1]+b*B[1]+d*C[1]+e*D[1]]};
+ c.lineCap='butt';for(const[w,col]of[[58,'#a3a9af'],[50,'#e3c088']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(...A);c.bezierCurveTo(...B,...C,...D);c.stroke()}
+ for(let i=0;i<=30;i++){const t=i/30,p=at(t),q=at(t+.01),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;if(t>.86)break;
+  for(let w=-2;w<=2;w++){const x=p[0]-dy/l*w*9+(i%2)*3,y=p[1]+dx/l*w*9;if(t<.46)man(x,y,'#c81a1c','#ff6a5c');else if(t<.52){c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(x,y,6,0,7);c.fill()}else man(x,y,'#2f7df0','#9fd0ff')}}
+ // the platform, the gate and the two crates
+ poly('#a3a9af',56,330,304,330,330,H,30,H);poly('#86a64b',64,336,296,336,320,H,40,H);poly('#e3c088',70,340,290,340,312,H,48,H);
+ box(c,140,322,80,24,3,'#f6d21c');c.fillStyle='#d99418';c.fillRect(134,316,8,34);c.fillRect(218,316,8,34);label(c,'×99',180,335,18,'#fff','#8a5a10');
+ const crate=(x,w,n,k)=>{box(c,x-w/2,318,w,34,5,'#d99418');box(c,x-w/2+4,322,w-8,26,4,'#f4b532');label(c,String(n),x,337,17,'#fff','#6b4208');
+  const R=k>7?23:15,y=316-R;c.fillStyle='#e9a92c';c.beginPath();c.arc(x,y,R,0,7);c.fill();c.fillStyle='#4a2c05';for(let a=0;a<k;a++){const r=a?a<7?8:16:0,g=a<7?a*1.047:a*.5236;c.beginPath();c.arc(x+Math.cos(g)*r,y+Math.sin(g)*r,k>7?2.6:3,0,7);c.fill()}};
+ crate(104,64,10,7);crate(260,74,300,19);
+ for(const[x,y]of[[180,392],[174,404],[186,404],[168,416],[180,416],[192,416]])man(x,y,'#2f7df0','#9fd0ff');
+ c.fillStyle='#e8762c';c.fillRect(166,440,6,18);c.fillRect(188,440,6,18);c.fillStyle='#39424c';box(c,170,428,20,34,6,'#39424c')}
+
 /* ---------- Zombie bridge mode of the shooter game (/p/shooter?m=bridge). This only draws its picture. ---------- */
 function bridgePic(c){
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fb2e6');g.addColorStop(1,'#d3def2');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -506,7 +528,7 @@ let from=q.get('utm_source')||'';if(!from&&document.referrer)try{const h=new URL
 track('visit',from?{r:from}:{});
 const GAMES={
  ice:{url:'/p/ice',name:tr('iceName'),ad:tr('iceAd'),hint:tr('iceHint'),pic:icePic,crop:200,tall:110},
- shooter:{url:'/p/shooter',name:tr('shooterName'),ad:tr('shooterAd'),hint:tr('shooterHint'),pic:shooterPic,pics:{archer:armyPic,cannon:cannonPic,bridge:bridgePic},crop:150,tall:60},
+ shooter:{url:'/p/shooter',name:tr('shooterName'),ad:tr('shooterAd'),hint:tr('shooterHint'),pic:shooterPic,pics:{archer:armyPic,cannon:cannonPic,'cannon.2':cliffPic,bridge:bridgePic},crop:150,tall:60},
  net:{url:'/p/net',name:tr('netName'),ad:tr('netAd'),hint:tr('netHint'),pic:netPic,crop:200,tall:110},
  castle:{url:'/p/castle',name:tr('castleName'),ad:tr('castleAd'),hint:tr('castleHint'),pic:castlePic,crop:150,tall:60},
  horde:{url:'/p/horde',name:tr('hordeName'),ad:tr('hordeAd'),hint:tr('hordeHint'),pic:hordePic,crop:150,tall:60},
