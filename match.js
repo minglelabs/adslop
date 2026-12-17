@@ -3,6 +3,7 @@ const Anthropic=require('@anthropic-ai/sdk').default??require('@anthropic-ai/sdk
 const MODEL=process.env.MATCH_MODEL||'claude-opus-5-5',DAILY=Number(process.env.AI_DAILY_LIMIT||300);
 const GAMES={
   ice:{what:'a fur-coated worker spins hammers to smash ice blocks of tuna drifting down a river toward a waterfall, carries the fish to a camp butcher who cuts steaks, and serves a hungry crowd behind a fence, spending cash on upgrades',re:/얼음|생선|물고기|참치|폭포|썰|\btuna\b|\bwaterfall\b|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
+  horde:{what:'an archer hero in a desert outpost stands where sand roads meet, a solid sea of red round-helmet spearmen fills the screen outside spiked wooden fences, he pays 5, 15 and 20 coins on dashed brown pads to build barrel arrow-launcher towers whose volleys blow holes in the horde, a giant with a glowing red sword breaks in, and paying 50 upgrades the blue-roofed hall and the towers',re:/붉은\s?(군단|병사|군대|물결)|빨간\s?(군단|병사|군대|물결|바다)|(병사|적|군대).{0,6}(바다|떼|물결|인해전술)|인해전술|전초기지|(화살|로켓)\s?(통|발사대)|\bhorde\b|\bpalisade\b|\bred (army|sea|soldiers|horde)\b|\boutpost\b/i},
   castle:{what:'a crossbow hero walks a dirt path below a castle, auto-shoots red-hooded soldiers and giant ogres, picks up the coins they drop and spends them on dashed pads to build crossbow towers until the town grows',re:/석궁|크로스보우|성을? 지키|(성|城).{0,8}(방어|수비)|도깨비|오우거|거인.{0,8}(칼|식칼)|동전.{0,12}(줍|주워|모아)|\bcastle\b|\bcrossbow\b|\bogres?\b|kingshot/i},
   carjam:{what:'tap cars in a jammed parking lot so they drive out along the arrows on their roofs into a few P slots, where a huge crowd of the same colour behind a rope boards them',re:/주차|(차|자동차|버스).{0,8}(빼|탈출|막혀|막힌)|카\s?잼|\bcar ?jam\b|\bparking\b|\bhey!? move\b/i},
   pin:{what:'pull pins in the right order so treasure falls and lava or water is kept away from a character',re:/(?<![가-힣])핀|용암|\bpins?\b|\blava\b/i},
@@ -13,6 +14,7 @@ const GAMES={
 // The same keywords in the other languages the site speaks (ja, zh, vi, th, id, tl, ar). No \b next to non-ASCII letters: JS word boundaries only know a-z.
 const WORLD={
  ice:/氷|冰|魚|鱼|マグロ|金枪鱼|鮪魚|滝|瀑布|băng|cá ngừ| cá |thác nước|น้ำแข็ง|ปลา|น้ำตก|\bes\b|\bikan\b|air terjun|\byelo\b|\bisda\b|\btalon\b|جليد|تلج|ثلج|سمك|تونة|شلال|\bice\b/i,
+ horde:/赤い(軍団|兵)|红色?(军团|士兵|大军)|紅色?(軍團|士兵|大軍)|人海|quân đoàn đỏ|biển lính|กองทัพแดง|ทหารแดง|pasukan merah|pulang hukbo|الجيش الأحمر|جنود حمر/i,
  castle:/城|クロスボウ|弩|lâu đài|thành trì|bảo vệ thành|ปราสาท|หน้าไม้|\bkastil\b|\bbenteng\b|kastilyo|قلعة|\bcastle\b|\bcrossbow\b/i,
  carjam:/駐車|停车|停車|bãi đỗ|đỗ xe|จอดรถ|\bparkir\b|paradahan|موقف|جراج/i,
  pin:/ピン|溶岩|插销|插銷|岩浆|岩漿|rút chốt|dung nham|หมุด|ลาวา|دبوس|دبابيس|حمم/i,
