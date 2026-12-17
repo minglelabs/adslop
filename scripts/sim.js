@@ -73,6 +73,12 @@ for(let l=0;l<LEVELS.length;l++)for(const play of[true,false]){const g=new Army(
  console.log('army',l,play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','n',g.p.n,'kills',g.kills);if(g.state!==(play?'win':'lose'))throw new Error('army level '+l+' broken')}
 `)()}
 
+// save the king in the pumpkin: same rules as king on its own levels; the bot must win, doing nothing must lose
+{const s=require('fs').readFileSync('site/pumpkin.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+new Function(s+`
+for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,cd=1;while(g.state==='play'&&t<120){if(bot&&(cd-=1/60)<=0){cd=.8;const m=g.best();if(m)g.swap(m.a,m.b)}g.update(1/60);g.ev.length=0;t+=1/60}
+ console.log('pumpkin',l,bot?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','taps',g.taps);if(g.state!==(bot?'win':'lose'))throw new Error('pumpkin level '+l+' broken')}
+`)()}
 // horde runs in its own page: a bot pays for each pad as soon as it can, picks up coins it can reach and waits behind the gate; it must win most runs, a slow bot still some; standing still must lose
 {const s=require('fs').readFileSync('site/horde.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Horde,sea,GC,GN}=new Function(s+';return{Horde,sea,GC,GN}')();

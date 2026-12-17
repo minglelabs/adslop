@@ -10,6 +10,7 @@ const GAMES={
   cannon:{what:'seen from high above, a small cannon at the bottom of a sand road fires tiny blue soldiers; shots that pass two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate; shooting gold boxes marked 10 and 300 swaps the cannon for a six-barrel gun and then a giant gatling, before an armored red boss with a mace walks down to smash it',re:/대포|개틀링|기관총|총\s?(쏘|쏴|쏜)|\bcannons?\b|\bgatling\b|\bminiguns?\b/i},
   army:{what:'a small blue archer squad at the bottom of a stone bridge at night auto-shoots arrows, grows by walking into a column of blue +1 boxes, shoots down a gate with a counter (300) to free yellow +99 boxes, and holds off a huge red army and an armored boss; then picks x7 or -5 gates on a bright bridge',re:/\+\s?99|궁수|화살|탑\s?로드|top\s?lords?|(문|성문).{0,8}(부수|부숴|깨)|\barchers?\b|\barrows?\b/i},
   run:{what:'a crowd or army runs down a lane through number gates (x2, +10) and grows, then meets an enemy crowd or boss',re:/(숫자|곱하기|더하기).{0,8}문|게이트|군중|군대|(사람|인원|병사).{0,12}(늘|불어|많아)|\bgates?\b|\bcrowd\b|\barmy\b|[x×]\s?\d/i},
+  pumpkin:{what:'inside a carved orange pumpkin a hand with an awl carves spikes, a purple-robed king slides down a chute chased by a green leafy caterpillar, then swap neighbouring tiles (red blocks, green leaves, yellow crowns) to match three so pebbles drain away before a plank shoves the king onto steel spikes; losing shows a round red FAIL stamp',re:/호박|송곳|애벌레|\bpumpkins?\b|\bawl\b|\bcaterpillar\b/i},
   king:{what:'swap neighbouring tiles (gems, clovers, helmets) to match three in a row so pebbles a serpent pushes down a channel drain away before a wall shoves the king onto spikes',re:/임금|왕(?!복)|자갈|가시|\bking\b|\bpebbles?\b|\bspikes?\b/i},
   tower:{what:'a hero with a power number attacks numbered enemies on the floors of a tower, weaker ones first',re:/탑|타워|\btower\b|(숫자|전투력).{0,12}(낮|높|싸)/i}};
 // The same keywords in the other languages the site speaks (ja, zh, vi, th, id, tl, ar). No \b next to non-ASCII letters: JS word boundaries only know a-z.
@@ -22,6 +23,7 @@ const WORLD={
  cannon:/大砲|大炮|ガトリング|加特林|機槍|机枪|đại bác|súng máy|ปืนใหญ่|ปืนกล|\bmeriam\b|senapan mesin|\bkanyon\b|مدفع|رشاش/i,
  army:/弓兵|弓箭|射手|cung thủ|ธนู|\bpemanah\b|mamamana|رماة|سهام/i,
  run:/ゲート|数字.{0,3}門|数字门|數字門|cổng|ประตู|\bgerbang\b|بواب/i,
+ pumpkin:/かぼちゃ|カボチャ|南瓜|bí ngô|bí đỏ|ฟักทอง|\blabu\b|kalabasa|يقطين|قرع/i,
  king:/王様|国王|國王|nhà vua|พระราชา|กษัตริย์|\braja\b|ang hari|ملك/i,
  tower:/塔|タワー|tháp|หอคอย|\bmenara\b|\btore\b|برج/i};
 const byKeyword=t=>Object.keys(GAMES).find(k=>GAMES[k].re.test(t)||WORLD[k].test(t))||null;
