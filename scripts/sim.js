@@ -72,3 +72,15 @@ function bot(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=
 for(let l=0;l<LEVELS.length;l++)for(const play of[true,false]){const g=new Army(l);let t=0;while(g.state==='play'&&t<240){if(play)bot(g);g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('army',l,play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','n',g.p.n,'kills',g.kills);if(g.state!==(play?'win':'lose'))throw new Error('army level '+l+' broken')}
 `)()}
+
+// horde runs in its own page: a bot pays for each pad as soon as it can, picks up coins it can reach and waits behind the gate; it must win most runs, a slow bot still some; standing still must lose
+{const s=require('fs').readFileSync('site/horde.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Horde,sea,GC,GN}=new Function(s+';return{Horde,sea,GC,GN}')();
+ const bot=(g,skill)=>{const p=g.p,q=g.pads.find(q=>q.vis&&!q.done);let T;
+  if(q&&g.coins>=q.cost-q.paid)T=q;else T=g.drops.filter(c=>c.t>.4&&!sea(c.x,c.z)&&c.x<5).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0]||{x:-2.4,z:-4.4};
+  const side=o=>(o.x-GC[0])*GN[0]+(o.z-GC[1])*GN[1]>0;if(side(p)!==side(T)&&Math.hypot(p.x-GC[0],p.z-GC[1])>1)T={x:GC[0],z:GC[1]};
+  const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d*skill;g.jz=dz/d*skill}else g.jx=g.jz=0};
+ const R=Math.random;for(const[skill,need]of[[1,3],[.55,1]]){let wins=0;for(let k=0;k<4;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Horde();let t=0;
+  while(g.state==='play'&&t<400){bot(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
+ Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
