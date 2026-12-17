@@ -59,9 +59,11 @@ new Function(s+`
 for(let l=0;l<4;l++){const g=new Lot(l);let t=0,cd=0;while(g.state==='play'&&t<400){if((cd-=1/60)<=0){cd=.5;const id=g.next();if(id>=0)g.tap(id)}g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('carjam',l,g.state,'t='+t.toFixed(0)+'s','cars',g.cars.length,'people',g.queue.length);if(g.state!=='win')throw new Error('carjam level '+l+' broken')}
 `)()}
-// archer squad runs in its own page: a bot grabs flowing +1 boxes, fights behind the damage gates, breaks the gate for +99 and beats the army; doing nothing must lose
-{const s=require('fs').readFileSync('site/army.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+// the shooter game (archer, cannon and zombie bridge modes) runs in its own page, each mode's rules in one object.
+// archer mode: a bot grabs flowing +1 boxes, fights behind the damage gates, breaks the gate for +99 and beats the army; doing nothing must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
+const{MID,LEFT,RIGHT,LEVELS,Army,apply}=ARCHER;
 function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
 function bot(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
  // grab +1s, hold the army back behind the biggest damage gate when it gets close, break the gate, take the +99s
@@ -90,9 +92,9 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   while(g.state==='play'&&t<400){bot(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
  Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
-// cannon runs in its own page: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats the boss; a cannon left in the middle must lose
-{const s=require('fs').readFileSync('site/cannon.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Cannon,BOT}=new Function(s+';return{Cannon,BOT}')();
+// cannon mode: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats the boss; a cannon left in the middle must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Cannon,BOT}=new Function(s+';return CANNON')();
  for(const play of[true,false]){const g=new Cannon();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('cannon',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cannon broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
@@ -117,9 +119,9 @@ for(let k=0;k<3;k++){const g=new Catch();let t=0;while(g.state==='play'&&t<900){
  console.log('net bot',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'soup',g.soup,'cash',g.cash);if(g.state!=='win')throw new Error('net bot broken')}
 {const g=new Catch();let t=0;while(g.state==='play'&&t<300){g.update(1/60);g.ev.length=0;t+=1/60}console.log('net idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('net idle broken')}
 `)()}
-// bridge runs in its own page: the bot frees the ally, turns gates blue, frees the wolf and beats the giant; standing still, or shooting only one side, must lose
-{const s=require('fs').readFileSync('site/bridge.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Bridge,BOT,CX}=new Function(s+';return{Bridge,BOT,CX}')();
+// zombie bridge mode: the bot frees the ally, turns gates blue, frees the wolf and beats the giant; standing still, or shooting only one side, must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Bridge,BOT,CX}=new Function(s+';return BRIDGE')();
  for(const[name,play]of[['bot',BOT],['idle',()=>0],['left only',g=>g.phase==='stand'?CX:BOT(g)],['right only',g=>g.phase==='stand'?2:BOT(g)]]){const g=new Bridge();let t=0;
   while(!/win|lose/.test(g.state)&&t<300){g.tx=play(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('bridge',name,g.state,g.why,'t='+t.toFixed(0)+'s','squad',g.n,'wolf',g.wolf);if(g.state!==(name==='bot'?'win':'lose'))throw new Error('bridge broken')}}

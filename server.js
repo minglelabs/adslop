@@ -2,9 +2,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
-const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','army','horde','cannon','wool','net','bridge']),NAME={bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',cannon:'대포 부대 돌파',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',army:'궁수 부대 돌파',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
+const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','horde','wool','net']),OLD={army:'shooter',cannon:'shooter',bridge:'shooter'},NAME={shooter:'부대 돌파',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
-const page=fs.readFileSync(path.join(__dirname,'site/index.html')),ice=fs.readFileSync(path.join(__dirname,'site/ice.html')),king=fs.readFileSync(path.join(__dirname,'site/king.html')),pumpkin=fs.readFileSync(path.join(__dirname,'site/pumpkin.html')),castle=fs.readFileSync(path.join(__dirname,'site/castle.html')),carjam=fs.readFileSync(path.join(__dirname,'site/carjam.html')),army=fs.readFileSync(path.join(__dirname,'site/army.html')),cannon=fs.readFileSync(path.join(__dirname,'site/cannon.html')),horde=fs.readFileSync(path.join(__dirname,'site/horde.html')),wool=fs.readFileSync(path.join(__dirname,'site/wool.html')),net=fs.readFileSync(path.join(__dirname,'site/net.html')),bridge=fs.readFileSync(path.join(__dirname,'site/bridge.html'));
+const page=fs.readFileSync(path.join(__dirname,'site/index.html')),ice=fs.readFileSync(path.join(__dirname,'site/ice.html')),king=fs.readFileSync(path.join(__dirname,'site/king.html')),pumpkin=fs.readFileSync(path.join(__dirname,'site/pumpkin.html')),castle=fs.readFileSync(path.join(__dirname,'site/castle.html')),carjam=fs.readFileSync(path.join(__dirname,'site/carjam.html')),shooter=fs.readFileSync(path.join(__dirname,'site/shooter.html')),horde=fs.readFileSync(path.join(__dirname,'site/horde.html')),wool=fs.readFileSync(path.join(__dirname,'site/wool.html')),net=fs.readFileSync(path.join(__dirname,'site/net.html'));
 // What a visitor sent stays in memory for 15 minutes so a game can be built from it.
 const recent=new Map();setInterval(()=>{for(const[k,c]of recent)if(Date.now()-c.t>9e5)recent.delete(k)},60000).unref();
 let hits=new Map(),asks=new Map();setInterval(()=>hits=new Map(),60000).unref();setInterval(()=>asks=new Map(),600000).unref();
@@ -13,20 +13,20 @@ function parse(body){
   let e;try{e=JSON.parse(body)}catch{return null}
   if(!e||!NAMES.has(e.n)||typeof e.v!=='string'||!/^[a-z0-9-]{8,40}$/.test(e.v))return null;
   const r={t:Date.now(),n:e.n,v:e.v};
-  if(GAMES.has(e.k))r.k=e.k;
+  const k=OLD[e.k]||e.k;if(GAMES.has(k))r.k=k;
   if(Number.isInteger(e.l)&&e.l>=0&&e.l<1000)r.l=e.l;
   if(typeof e.r==='string'&&/^[\w.-]{1,60}$/.test(e.r))r.r=e.r;
   return r}
 
 function summarize(lines){
-  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0},king:{start:0,win:0,lose:0},pumpkin:{start:0,win:0,lose:0},castle:{start:0,win:0,lose:0},carjam:{start:0,win:0,lose:0},army:{start:0,win:0,lose:0},cannon:{start:0,win:0,lose:0},horde:{start:0,win:0,lose:0},wool:{start:0,win:0,lose:0},net:{start:0,win:0,lose:0},bridge:{start:0,win:0,lose:0}};
+  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0},king:{start:0,win:0,lose:0},pumpkin:{start:0,win:0,lose:0},castle:{start:0,win:0,lose:0},carjam:{start:0,win:0,lose:0},shooter:{start:0,win:0,lose:0},horde:{start:0,win:0,lose:0},wool:{start:0,win:0,lose:0},net:{start:0,win:0,lose:0}};
   for(const s of lines){let e;try{e=JSON.parse(s)}catch{continue}
     const v=V.get(e.v)||{starts:0,attach:false,ref:'direct',t:e.t};V.set(e.v,v);
     if(e.n==='visit'&&e.r&&v.ref==='direct')v.ref=e.r;
     if(e.n==='start')v.starts++;
     if(e.n==='screenshot'||e.n==='link'||e.n==='submit')v.attach=true;
     if(e.n in fit)fit[e.n]++;
-    if(e.k&&games[e.k]&&e.n in games[e.k])games[e.k][e.n]++}
+    const k=OLD[e.k]||e.k;if(k&&games[k]&&e.n in games[k])games[k][e.n]++}
   const group=f=>{const o={};for(const v of V.values()){const k=f(v),g=o[k]||=({visitors:0,started:0,two:0,attach:0});g.visitors++;g.started+=v.starts>0;g.two+=v.starts>1;g.attach+=v.attach}return o};
   return{all:group(()=>'all').all||{visitors:0,started:0,two:0,attach:0},refs:group(v=>v.ref),days:group(v=>new Date(v.t+9*36e5).toISOString().slice(0,10)),games,fit}}
 
@@ -46,7 +46,7 @@ function statsPage(s,wanted){
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px;color:#13232f;background:#f4f8fa}h1{font-size:26px;margin:0}h2{font-size:18px;margin:28px 0 8px}div{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;font-variant-numeric:tabular-nums}td,th{padding:9px 10px;border-bottom:1px solid #dce6ec;text-align:right;white-space:nowrap}th:first-child{text-align:left}.w{white-space:normal;overflow-wrap:anywhere;font-weight:400;min-width:220px}</style>
 <h1>방문자 ${s.all.visitors}명</h1><p>판단에는 100명 이상이 필요합니다. 방문자는 브라우저 기준입니다.</p>
 <h2>검증 기준</h2><div><table><tr><th><th>인원<th>비율<th>목표<th>결과${goal('게임 시작',s.all.started,50)}${goal('두 판 이상 시작',s.all.two,30)}${goal('광고 입력',s.all.attach,10)}</table></div>
-<h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[w.game]:'없음')}`).join('')}</table></div>
+<h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[OLD[w.game]||w.game]:'없음')}`).join('')}</table></div>
 <h2>유입 경로별</h2><div><table>${head}${rows(s.refs)}</table></div>
 <h2>첫 방문일별 (한국 시간)</h2><div><table>${head}${rows(s.days)}</table></div>
 <h2>게임별</h2><div><table><tr><th><th>시작<th>승리<th>패배${Object.entries(s.games).map(([k,g])=>`<tr><th>${NAME[k]}<td>${g.start}<td>${g.win}<td>${g.lose}`).join('')}</table></div></html>`}
@@ -77,7 +77,7 @@ const server=http.createServer((req,res)=>{
         if(a.save)fs.stat(ASKS,(_,st)=>{if(!st||st.size<MAX_LOG)fs.appendFile(ASKS,JSON.stringify({t:Date.now(),text:a.text,kind:a.kind,game:r.game,via:r.via,summary:r.summary})+'\n',e=>e&&console.error('request write failed',e.code))});
         const id=crypto.randomBytes(9).toString('hex');
         if(r.via==='ai'){if(recent.size>=60)recent.delete(recent.keys().next().value);recent.set(id,{...r.context,summary:r.summary,t:Date.now()})}
-        send(200,JSON.stringify({id,game:r.game,same:r.same,canMake:r.via==='ai'&&!!r.summary&&maker.canMake(),via:r.via,summary:r.summary,linkSeen:r.linkSeen,pictureUnread:!!r.pictureUnread}),{'Content-Type':'application/json','Cache-Control':'no-store'})
+        send(200,JSON.stringify({id,game:r.game,mode:r.mode,same:r.same,canMake:r.via==='ai'&&!!r.summary&&maker.canMake(),via:r.via,summary:r.summary,linkSeen:r.linkSeen,pictureUnread:!!r.pictureUnread}),{'Content-Type':'application/json','Cache-Control':'no-store'})
       }catch(e){console.error('match failed',e.message);send(500)}});
     return}
   if(req.method==='POST'&&url==='/make'){
@@ -95,12 +95,13 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/pumpkin')return send(200,pumpkin,maker.HEADERS);
   if(url==='/p/castle')return send(200,castle,maker.HEADERS);
   if(url==='/p/carjam')return send(200,carjam,maker.HEADERS);
-  if(url==='/p/army')return send(200,army,maker.HEADERS);
-  if(url==='/p/cannon')return send(200,cannon,maker.HEADERS);
+  if(url==='/p/shooter')return send(200,shooter,maker.HEADERS);
+  // the archer, cannon and zombie bridge games are now modes of /p/shooter; their old addresses still open them
+  const was={'/p/army':'archer','/p/cannon':'cannon','/p/bridge':'bridge'}[url];
+  if(was){const q=req.url.split('?')[1];return send(302,'',{Location:'/p/shooter?m='+was+(q?'&'+q:'')})}
   if(url==='/p/horde')return send(200,horde,maker.HEADERS);
   if(url==='/p/wool')return send(200,wool,maker.HEADERS);
   if(url==='/p/net')return send(200,net,maker.HEADERS);
-  if(url==='/p/bridge')return send(200,bridge,maker.HEADERS);
   if(url==='/health')return send(200,'ok');
   if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
   if(url==='/stats'){
