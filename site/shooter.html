@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cannon Army Rush</title>
-<meta name="claude:search" content="Portrait 3D lane defense with a map picker. A cannon at the bottom of a straight road fires tiny blue soldiers by itself and is steered by dragging left and right. Sand road map: shots through two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate, and gold boxes marked 10 and 300 give a six-barrel gun and a giant gatling. Cliff road map: shots through a yellow x99 gate push up a winding cliff path against a red army until an armoured boss drops in. Multilingual.">
+<meta name="claude:search" content="Portrait 3D lane defense with a map picker. A cannon at the bottom of a straight road fires tiny blue soldiers by itself and is steered by dragging left and right. Sand road map: shots through two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate, and gold boxes marked 10 and 300 give a six-barrel gun and a giant gatling. Cliff road map: shots through a yellow x99 gate push up a winding cliff path against a red army until an armoured boss drops in. Snow fort map: a cannon on a walled stone road in the snow fires squads at a blue x20 gate in a corridor and into two snow-packed side rooms, where they dig their way to yellow x99 and x999 gates, while a huge red horde presses in from the yard beyond. Multilingual.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1730;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -43,12 +43,22 @@ canvas.gray{filter:grayscale(1) brightness(.75)}
 .map::after{content:"";position:absolute;left:50%;bottom:34%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#2f6fe0;border:2px solid #fff;box-shadow:0 -46px 0 5px #ff2418}
 .map.sand{background:linear-gradient(#202d3c,#2c3a49)}.map.sand::before{background:#cfae88}
 .map.cliff{background:linear-gradient(#c0101b 26%,#7d848c 26%,#1c2a3a 62%)}.map.cliff::before{background:#d3b28b}
+.map.snow{background:linear-gradient(#d81e1e 30%,#f1f4f9 30%)}.map.snow::before{background:#b4aeb1}
 .map i{position:absolute;top:6px;inset-inline-start:9px;font-style:normal;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .map b{position:absolute;left:0;right:0;bottom:0;padding:7px 4px;background:rgba(10,16,30,.72);font-size:14px;text-align:center}
 #pickX{display:none;border:0;border-radius:14px;min-height:48px;min-width:210px;margin-top:8px;font:inherit;font-size:17px;background:#fff;box-shadow:0 5px 0 #b8c4cc;color:#13232f;cursor:pointer}
 #pick.over #pickX{display:block}
 html:lang(th),html:lang(th) body{line-height:1.45}
 html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-spacing:0;padding:10px 26px}
+/* The snow fort map (cannon mode) is lost on its ad's card: a steel band across the screen, a cracked shield over crossed swords, pale letters under it. */
+#fortB{display:none;position:relative;width:100vw;height:62px;margin:46px -24px 34px;background:linear-gradient(#bcc4d2,#98a1b2 55%,#8a93a5);border-top:3px solid #dfe4ec;border-bottom:3px solid #6b7485;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+#fortB::before,#fortB::after{content:"«";position:absolute;top:50%;left:9%;transform:translateY(-54%);font:900 54px/1 system-ui,sans-serif;color:rgba(235,240,247,.55)}
+#fortB::after{content:"»";left:auto;right:9%}
+#fortB svg{position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 5px rgba(0,0,0,.4))}
+[data-mode=cannon] #end.fort.lose{background:rgba(30,34,42,.4)}
+[data-mode=cannon] #end.fort.lose #fortB{display:block}
+[data-mode=cannon] #end.fort.lose #badge{display:none}
+[data-mode=cannon] #end.fort.lose #endH{font-size:30px;letter-spacing:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#d9f1ff;text-shadow:0 2px 0 #1f3550,2px 0 0 #1f3550,-2px 0 0 #1f3550,0 -2px 0 #1f3550,0 4px 6px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -67,17 +77,17 @@ html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-sp
    The first keys belong to the whole game. A mode's own keys start with its key: cannonName, cannonAd (the line under its name in the picker),
    cannonMap1.. (one per map), cannonTip, then whatever its end screen says. */
 const I18N={
-en:{title:"Cannon Army Rush",pick:"Pick a mode and a map",menu:"Modes and maps",back:"Back to the game",start:"Tap to start",win:"Victory",lose:"Defeat",retry:"Try again",next:"Next level",restart:"Start over",again:"Play again",cannonName:"Cannon",cannonAd:"“Shoot the box for a bigger gun!”",cannonMap1:"Sand road",cannonMap2:"Cliff road",cannonTip:"Drag left and right to aim, the cannon fires by itself",cannonWin:"You took down the boss and broke through the ×99 gate.",cannonLose:"Feed the ×20 gates in the middle to hold the line, and break the 300 box fast to get the big gun.",cannonWin2:"You brought down the boss and took the plateau.",cannonLose2:"Break the 10 box first to level up, then keep firing through the ×99 gate when the boss comes down.",cannonLevelUp:"Level UP"},
-ko:{title:"대포 부대 돌파",pick:"모드와 맵을 골라요",menu:"모드·맵",back:"하던 판으로",start:"탭해서 시작",win:"승리",lose:"패배",retry:"다시 하기",next:"다음 판",restart:"처음부터",again:"한 번 더",cannonName:"대포",cannonAd:"“상자 쏘면 총이 바뀜!”",cannonMap1:"모랫길",cannonMap2:"절벽길",cannonTip:"끌어서 좌우로 조준하면 대포가 알아서 쏴요",cannonWin:"보스를 쓰러뜨리고 ×99 문을 돌파했어요.",cannonLose:"가운데 ×20 문으로 쏴서 줄을 버티고, 300 상자를 빨리 깨서 큰 총을 얻어보세요.",cannonWin2:"보스를 쓰러뜨리고 고원을 차지했어요.",cannonLose2:"10 상자부터 깨서 레벨업하고, 보스가 내려오면 ×99 문으로 계속 쏴서 막아보세요.",cannonLevelUp:"레벨 업!"},
-ja:{title:"大砲部隊の突破",pick:"モードとマップを選ぼう",menu:"モード・マップ",back:"ゲームに戻る",start:"タップでスタート",win:"勝利",lose:"敗北",retry:"もう一度",next:"次へ",restart:"最初から",again:"もう一回遊ぶ",cannonName:"大砲",cannonAd:"“箱を撃つと銃が変わる！”",cannonMap1:"砂の道",cannonMap2:"崖の道",cannonTip:"左右にドラッグして狙う、発射は自動",cannonWin:"ボスを倒して×99ゲートを突破した。",cannonLose:"真ん中の×20ゲートに撃って戦線を保ち、300の箱を早く壊して大きな銃を手に入れよう。",cannonWin2:"ボスを倒して高台を占領した。",cannonLose2:"まず10の箱を壊してレベルアップし、ボスが下りてきたら×99ゲートに撃ち続けて止めよう。",cannonLevelUp:"レベルアップ！"},
-'zh-Hans':{title:"大炮军团突围",pick:"选择模式和地图",menu:"模式和地图",back:"回到游戏",start:"点击开始",win:"胜利",lose:"失败",retry:"再来一次",next:"下一关",restart:"从头开始",again:"再玩一次",cannonName:"大炮",cannonAd:"“打箱子换大枪！”",cannonMap1:"沙路",cannonMap2:"悬崖路",cannonTip:"左右拖动瞄准，大炮自动发射",cannonWin:"你击倒了首领，冲破了 ×99 大门。",cannonLose:"朝中间的 ×20 门射击守住战线，再尽快打破 300 箱子拿到大机枪。",cannonWin2:"你击倒了首领，占领了高地。",cannonLose2:"先打破 10 箱子升级，首领下来时持续朝 ×99 门射击挡住它。",cannonLevelUp:"升级！"},
-'zh-Hant':{title:"大砲軍團突圍",pick:"選擇模式和地圖",menu:"模式和地圖",back:"回到遊戲",start:"點擊開始",win:"勝利",lose:"失敗",retry:"再來一次",next:"下一關",restart:"從頭開始",again:"再玩一次",cannonName:"大砲",cannonAd:"“打箱子換大槍！”",cannonMap1:"沙路",cannonMap2:"懸崖路",cannonTip:"左右拖曳瞄準，大砲自動發射",cannonWin:"你擊倒了首領，衝破了 ×99 大門。",cannonLose:"朝中間的 ×20 門射擊守住戰線，再盡快打破 300 箱子拿到大機槍。",cannonWin2:"你擊倒了首領，占領了高地。",cannonLose2:"先打破 10 箱子升級，首領下來時持續朝 ×99 門射擊擋住它。",cannonLevelUp:"升級！"},
-vi:{title:"Đại bác xông trận",pick:"Chọn chế độ và bản đồ",menu:"Chế độ và bản đồ",back:"Quay lại trò chơi",start:"Chạm để bắt đầu",win:"Chiến thắng",lose:"Thất bại",retry:"Chơi lại",next:"Màn tiếp",restart:"Chơi lại từ đầu",again:"Chơi lần nữa",cannonName:"Đại bác",cannonAd:"“Bắn hộp để đổi súng to!”",cannonMap1:"Đường cát",cannonMap2:"Đường vách núi",cannonTip:"Kéo sang trái phải để ngắm, đại bác tự bắn",cannonWin:"Bạn đã hạ trùm và phá cổng ×99.",cannonLose:"Bắn qua các cổng ×20 ở giữa để giữ chiến tuyến, và phá nhanh hộp 300 để lấy súng lớn.",cannonWin2:"Bạn đã hạ trùm và chiếm được cao nguyên.",cannonLose2:"Phá hộp 10 trước để lên cấp, rồi khi trùm đi xuống hãy bắn liên tục qua cổng ×99 để chặn nó.",cannonLevelUp:"Lên cấp!"},
-th:{title:"ปืนใหญ่ฝ่าด่าน",pick:"เลือกโหมดและแผนที่",menu:"โหมดและแผนที่",back:"กลับไปเล่นต่อ",start:"แตะเพื่อเริ่ม",win:"ชนะ",lose:"แพ้",retry:"เล่นอีกครั้ง",next:"ด่านต่อไป",restart:"เริ่มใหม่ตั้งแต่ต้น",again:"เล่นอีกรอบ",cannonName:"ปืนใหญ่",cannonAd:"“ยิงกล่องเพื่อเปลี่ยนปืนให้ใหญ่ขึ้น!”",cannonMap1:"ถนนทราย",cannonMap2:"ทางหน้าผา",cannonTip:"ลากซ้ายขวาเพื่อเล็ง ปืนใหญ่ยิงเอง",cannonWin:"คุณล้มบอสและฝ่าประตู ×99 ได้แล้ว",cannonLose:"ยิงผ่านประตู ×20 ตรงกลางเพื่อยันแนวรบไว้ แล้วรีบทำลายกล่อง 300 เพื่อรับปืนใหญ่ยักษ์",cannonWin2:"คุณล้มบอสและยึดที่ราบสูงได้แล้ว",cannonLose2:"ทำลายกล่อง 10 ก่อนเพื่ออัปเลเวล แล้วพอบอสเดินลงมาให้ยิงผ่านประตู ×99 ต่อเนื่องเพื่อสกัดไว้",cannonLevelUp:"เลเวลอัป!"},
-id:{title:"Meriam Pasukan Menerobos",pick:"Pilih mode dan peta",menu:"Mode dan peta",back:"Kembali ke permainan",start:"Ketuk untuk mulai",win:"Menang",lose:"Kalah",retry:"Coba lagi",next:"Level berikutnya",restart:"Ulang dari awal",again:"Main lagi",cannonName:"Meriam",cannonAd:"“Tembak kotaknya, senjata jadi besar!”",cannonMap1:"Jalan pasir",cannonMap2:"Jalan tebing",cannonTip:"Geser kiri-kanan untuk membidik, meriam menembak sendiri",cannonWin:"Kamu menumbangkan bos dan menembus gerbang ×99.",cannonLose:"Tembak lewat gerbang ×20 di tengah untuk menahan garis, lalu cepat hancurkan kotak 300 untuk mendapat senapan besar.",cannonWin2:"Kamu menumbangkan bos dan merebut dataran tinggi.",cannonLose2:"Hancurkan kotak 10 dulu untuk naik level, lalu saat bos turun terus tembak lewat gerbang ×99 untuk menahannya.",cannonLevelUp:"Naik Level!"},
-tl:{title:"Sugod, Hukbong Kanyon",pick:"Pumili ng mode at mapa",menu:"Mga mode at mapa",back:"Bumalik sa laro",start:"I-tap para magsimula",win:"Panalo",lose:"Talo",retry:"Subukan ulit",next:"Susunod na level",restart:"Ulitin sa simula",again:"Maglaro ulit",cannonName:"Kanyon",cannonAd:"“Barilin ang kahon para lumaki ang baril!”",cannonMap1:"Daang buhangin",cannonMap2:"Daang bangin",cannonTip:"I-drag pakaliwa't pakanan para umasinta, kusang pumuputok ang kanyon",cannonWin:"Napabagsak mo ang boss at nalusutan ang ×99 na gate.",cannonLose:"Paputukan ang mga ×20 na gate sa gitna para mapanatili ang linya, at basagin agad ang kahong 300 para makuha ang malaking baril.",cannonWin2:"Napabagsak mo ang boss at nasakop ang talampas.",cannonLose2:"Basagin muna ang kahong 10 para mag-level up, tapos kapag bumaba ang boss, tuloy-tuloy na paputukan ang ×99 na gate para mapigilan ito.",cannonLevelUp:"Level Up!"},
-ar:{title:"اقتحام جيش المدفع",pick:"اختر الوضع والخريطة",menu:"الأوضاع والخرائط",back:"العودة إلى اللعبة",start:"اضغط للبدء",win:"انتصار",lose:"هزيمة",retry:"حاول مجددًا",next:"المستوى التالي",restart:"من البداية",again:"العب مرة أخرى",cannonName:"المدفع",cannonAd:"“أطلق على الصندوق لتحصل على سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمينًا ويسارًا للتصويب، والمدفع يطلق تلقائيًا",cannonWin:"أسقطت الزعيم واخترقت بوابة ‎×99‎.",cannonLose:"صوّب على بوابات ‎×20‎ في الوسط لتصمد في الخط، واكسر صندوق 300 بسرعة لتحصل على المدفع الكبير.",cannonWin2:"أسقطت الزعيم واستوليت على الهضبة.",cannonLose2:"اكسر صندوق 10 أولًا لترتقي بالمستوى، ثم واصل الإطلاق عبر بوابة ‎×99‎ عندما ينزل الزعيم لتوقفه.",cannonLevelUp:"ترقية!"},
-arz:{title:"اقتحام جيش المدفع",pick:"اختار الوضع والخريطة",menu:"الأوضاع والخرايط",back:"ارجع للعبة",start:"دوس عشان تبدأ",win:"كسبت",lose:"خسرت",retry:"جرّب تاني",next:"المستوى اللي بعده",restart:"من الأول",again:"العب تاني",cannonName:"المدفع",cannonAd:"“اضرب الصندوق عشان تاخد سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمين وشمال عشان تنشّن، والمدفع بيضرب لوحده",cannonWin:"وقّعت الزعيم وعدّيت بوابة ‎×99‎.",cannonLose:"اضرب على بوابات ‎×20‎ اللي في النص عشان تمسك الخط، واكسر صندوق 300 بسرعة عشان تاخد المدفع الكبير.",cannonWin2:"وقّعت الزعيم وخدت الهضبة.",cannonLose2:"اكسر صندوق 10 الأول عشان تعلّي المستوى، وبعدين لما الزعيم ينزل فضّل اضرب من بوابة ‎×99‎ عشان توقفه.",cannonLevelUp:"ليفل أب!"}};
+en:{title:"Cannon Army Rush",pick:"Pick a mode and a map",menu:"Modes and maps",back:"Back to the game",start:"Tap to start",win:"Victory",lose:"Defeat",retry:"Try again",next:"Next level",restart:"Start over",again:"Play again",cannonName:"Cannon",cannonAd:"“Shoot the box for a bigger gun!”",cannonMap1:"Sand road",cannonMap2:"Cliff road",cannonTip:"Drag left and right to aim, the cannon fires by itself",cannonWin:"You took down the boss and broke through the ×99 gate.",cannonLose:"Feed the ×20 gates in the middle to hold the line, and break the 300 box fast to get the big gun.",cannonWin2:"You brought down the boss and took the plateau.",cannonLose2:"Break the 10 box first to level up, then keep firing through the ×99 gate when the boss comes down.",cannonLevelUp:"Level UP",cannonMap3:"Snow fort",cannonWin3:"Your troops poured through the ×999 gate and swept the red horde away.",cannonLose3:"Hold the middle with ×20, dig through the snow on the left to open ×99, and keep digging toward ×999 whenever the horde is pushed back.",cannonLoseH3:"Defeat in Battle"},
+ko:{title:"대포 부대 돌파",pick:"모드와 맵을 골라요",menu:"모드·맵",back:"하던 판으로",start:"탭해서 시작",win:"승리",lose:"패배",retry:"다시 하기",next:"다음 판",restart:"처음부터",again:"한 번 더",cannonName:"대포",cannonAd:"“상자 쏘면 총이 바뀜!”",cannonMap1:"모랫길",cannonMap2:"절벽길",cannonTip:"끌어서 좌우로 조준하면 대포가 알아서 쏴요",cannonWin:"보스를 쓰러뜨리고 ×99 문을 돌파했어요.",cannonLose:"가운데 ×20 문으로 쏴서 줄을 버티고, 300 상자를 빨리 깨서 큰 총을 얻어보세요.",cannonWin2:"보스를 쓰러뜨리고 고원을 차지했어요.",cannonLose2:"10 상자부터 깨서 레벨업하고, 보스가 내려오면 ×99 문으로 계속 쏴서 막아보세요.",cannonLevelUp:"레벨 업!",cannonMap3:"눈 성",cannonWin3:"×999 문을 뚫고 붉은 군단을 쓸어버렸어요.",cannonLose3:"가운데 ×20으로 버티다가 왼쪽 눈을 파서 ×99를 열고, 군단이 밀려난 틈에 오른쪽 ×999 길을 파보세요.",cannonLoseH3:"전투 패배"},
+ja:{title:"大砲部隊の突破",pick:"モードとマップを選ぼう",menu:"モード・マップ",back:"ゲームに戻る",start:"タップでスタート",win:"勝利",lose:"敗北",retry:"もう一度",next:"次へ",restart:"最初から",again:"もう一回遊ぶ",cannonName:"大砲",cannonAd:"“箱を撃つと銃が変わる！”",cannonMap1:"砂の道",cannonMap2:"崖の道",cannonTip:"左右にドラッグして狙う、発射は自動",cannonWin:"ボスを倒して×99ゲートを突破した。",cannonLose:"真ん中の×20ゲートに撃って戦線を保ち、300の箱を早く壊して大きな銃を手に入れよう。",cannonWin2:"ボスを倒して高台を占領した。",cannonLose2:"まず10の箱を壊してレベルアップし、ボスが下りてきたら×99ゲートに撃ち続けて止めよう。",cannonLevelUp:"レベルアップ！",cannonMap3:"雪の砦",cannonWin3:"×999ゲートを突破して赤い軍団を一掃した。",cannonLose3:"真ん中の×20で持ちこたえ、左の雪を掘って×99を開き、軍団が押し戻されている間に右の×999への道を掘り進めよう。",cannonLoseH3:"戦闘に敗北"},
+'zh-Hans':{title:"大炮军团突围",pick:"选择模式和地图",menu:"模式和地图",back:"回到游戏",start:"点击开始",win:"胜利",lose:"失败",retry:"再来一次",next:"下一关",restart:"从头开始",again:"再玩一次",cannonName:"大炮",cannonAd:"“打箱子换大枪！”",cannonMap1:"沙路",cannonMap2:"悬崖路",cannonTip:"左右拖动瞄准，大炮自动发射",cannonWin:"你击倒了首领，冲破了 ×99 大门。",cannonLose:"朝中间的 ×20 门射击守住战线，再尽快打破 300 箱子拿到大机枪。",cannonWin2:"你击倒了首领，占领了高地。",cannonLose2:"先打破 10 箱子升级，首领下来时持续朝 ×99 门射击挡住它。",cannonLevelUp:"升级！",cannonMap3:"雪地堡垒",cannonWin3:"你的士兵冲出 ×999 大门，把红色军团一扫而空。",cannonLose3:"先用中间的 ×20 顶住，挖开左边的积雪打开 ×99，再趁军团被逼退时挖通右边通往 ×999 的路。",cannonLoseH3:"战斗失败"},
+'zh-Hant':{title:"大砲軍團突圍",pick:"選擇模式和地圖",menu:"模式和地圖",back:"回到遊戲",start:"點擊開始",win:"勝利",lose:"失敗",retry:"再來一次",next:"下一關",restart:"從頭開始",again:"再玩一次",cannonName:"大砲",cannonAd:"“打箱子換大槍！”",cannonMap1:"沙路",cannonMap2:"懸崖路",cannonTip:"左右拖曳瞄準，大砲自動發射",cannonWin:"你擊倒了首領，衝破了 ×99 大門。",cannonLose:"朝中間的 ×20 門射擊守住戰線，再盡快打破 300 箱子拿到大機槍。",cannonWin2:"你擊倒了首領，占領了高地。",cannonLose2:"先打破 10 箱子升級，首領下來時持續朝 ×99 門射擊擋住它。",cannonLevelUp:"升級！",cannonMap3:"雪地堡壘",cannonWin3:"你的士兵衝出 ×999 大門，把紅色軍團一掃而空。",cannonLose3:"先用中間的 ×20 頂住，挖開左邊的積雪打開 ×99，再趁軍團被逼退時挖通右邊通往 ×999 的路。",cannonLoseH3:"戰鬥失敗"},
+vi:{title:"Đại bác xông trận",pick:"Chọn chế độ và bản đồ",menu:"Chế độ và bản đồ",back:"Quay lại trò chơi",start:"Chạm để bắt đầu",win:"Chiến thắng",lose:"Thất bại",retry:"Chơi lại",next:"Màn tiếp",restart:"Chơi lại từ đầu",again:"Chơi lần nữa",cannonName:"Đại bác",cannonAd:"“Bắn hộp để đổi súng to!”",cannonMap1:"Đường cát",cannonMap2:"Đường vách núi",cannonTip:"Kéo sang trái phải để ngắm, đại bác tự bắn",cannonWin:"Bạn đã hạ trùm và phá cổng ×99.",cannonLose:"Bắn qua các cổng ×20 ở giữa để giữ chiến tuyến, và phá nhanh hộp 300 để lấy súng lớn.",cannonWin2:"Bạn đã hạ trùm và chiếm được cao nguyên.",cannonLose2:"Phá hộp 10 trước để lên cấp, rồi khi trùm đi xuống hãy bắn liên tục qua cổng ×99 để chặn nó.",cannonLevelUp:"Lên cấp!",cannonMap3:"Pháo đài tuyết",cannonWin3:"Quân của bạn tràn qua cổng ×999 và quét sạch bầy quân đỏ.",cannonLose3:"Giữ lối giữa bằng cổng ×20, đào tuyết bên trái để mở cổng ×99, rồi tranh thủ lúc quân đỏ bị đẩy lùi để đào đường tới cổng ×999.",cannonLoseH3:"Thua trận"},
+th:{title:"ปืนใหญ่ฝ่าด่าน",pick:"เลือกโหมดและแผนที่",menu:"โหมดและแผนที่",back:"กลับไปเล่นต่อ",start:"แตะเพื่อเริ่ม",win:"ชนะ",lose:"แพ้",retry:"เล่นอีกครั้ง",next:"ด่านต่อไป",restart:"เริ่มใหม่ตั้งแต่ต้น",again:"เล่นอีกรอบ",cannonName:"ปืนใหญ่",cannonAd:"“ยิงกล่องเพื่อเปลี่ยนปืนให้ใหญ่ขึ้น!”",cannonMap1:"ถนนทราย",cannonMap2:"ทางหน้าผา",cannonTip:"ลากซ้ายขวาเพื่อเล็ง ปืนใหญ่ยิงเอง",cannonWin:"คุณล้มบอสและฝ่าประตู ×99 ได้แล้ว",cannonLose:"ยิงผ่านประตู ×20 ตรงกลางเพื่อยันแนวรบไว้ แล้วรีบทำลายกล่อง 300 เพื่อรับปืนใหญ่ยักษ์",cannonWin2:"คุณล้มบอสและยึดที่ราบสูงได้แล้ว",cannonLose2:"ทำลายกล่อง 10 ก่อนเพื่ออัปเลเวล แล้วพอบอสเดินลงมาให้ยิงผ่านประตู ×99 ต่อเนื่องเพื่อสกัดไว้",cannonLevelUp:"เลเวลอัป!",cannonMap3:"ป้อมหิมะ",cannonWin3:"ทหารของคุณทะลักผ่านประตู ×999 และกวาดกองทัพแดงจนเกลี้ยง",cannonLose3:"ยันตรงกลางด้วยประตู ×20 ขุดหิมะด้านซ้ายเพื่อเปิดประตู ×99 แล้วรีบขุดทางไปประตู ×999 ตอนที่กองทัพแดงถูกดันกลับ",cannonLoseH3:"พ่ายศึก"},
+id:{title:"Meriam Pasukan Menerobos",pick:"Pilih mode dan peta",menu:"Mode dan peta",back:"Kembali ke permainan",start:"Ketuk untuk mulai",win:"Menang",lose:"Kalah",retry:"Coba lagi",next:"Level berikutnya",restart:"Ulang dari awal",again:"Main lagi",cannonName:"Meriam",cannonAd:"“Tembak kotaknya, senjata jadi besar!”",cannonMap1:"Jalan pasir",cannonMap2:"Jalan tebing",cannonTip:"Geser kiri-kanan untuk membidik, meriam menembak sendiri",cannonWin:"Kamu menumbangkan bos dan menembus gerbang ×99.",cannonLose:"Tembak lewat gerbang ×20 di tengah untuk menahan garis, lalu cepat hancurkan kotak 300 untuk mendapat senapan besar.",cannonWin2:"Kamu menumbangkan bos dan merebut dataran tinggi.",cannonLose2:"Hancurkan kotak 10 dulu untuk naik level, lalu saat bos turun terus tembak lewat gerbang ×99 untuk menahannya.",cannonLevelUp:"Naik Level!",cannonMap3:"Benteng salju",cannonWin3:"Pasukanmu menyerbu lewat gerbang ×999 dan menyapu habis gerombolan merah.",cannonLose3:"Tahan bagian tengah dengan ×20, gali salju di kiri untuk membuka ×99, lalu terus gali jalan ke ×999 selagi gerombolan terdorong mundur.",cannonLoseH3:"Kalah Bertempur"},
+tl:{title:"Sugod, Hukbong Kanyon",pick:"Pumili ng mode at mapa",menu:"Mga mode at mapa",back:"Bumalik sa laro",start:"I-tap para magsimula",win:"Panalo",lose:"Talo",retry:"Subukan ulit",next:"Susunod na level",restart:"Ulitin sa simula",again:"Maglaro ulit",cannonName:"Kanyon",cannonAd:"“Barilin ang kahon para lumaki ang baril!”",cannonMap1:"Daang buhangin",cannonMap2:"Daang bangin",cannonTip:"I-drag pakaliwa't pakanan para umasinta, kusang pumuputok ang kanyon",cannonWin:"Napabagsak mo ang boss at nalusutan ang ×99 na gate.",cannonLose:"Paputukan ang mga ×20 na gate sa gitna para mapanatili ang linya, at basagin agad ang kahong 300 para makuha ang malaking baril.",cannonWin2:"Napabagsak mo ang boss at nasakop ang talampas.",cannonLose2:"Basagin muna ang kahong 10 para mag-level up, tapos kapag bumaba ang boss, tuloy-tuloy na paputukan ang ×99 na gate para mapigilan ito.",cannonLevelUp:"Level Up!",cannonMap3:"Kutang niyebe",cannonWin3:"Bumuhos ang mga sundalo mo sa ×999 na gate at nilipol ang pulang hukbo.",cannonLose3:"Pigilan ang gitna gamit ang ×20, hukayin ang niyebe sa kaliwa para mabuksan ang ×99, at ituloy ang paghukay papunta sa ×999 habang napapaatras ang hukbo.",cannonLoseH3:"Talo sa Labanan"},
+ar:{title:"اقتحام جيش المدفع",pick:"اختر الوضع والخريطة",menu:"الأوضاع والخرائط",back:"العودة إلى اللعبة",start:"اضغط للبدء",win:"انتصار",lose:"هزيمة",retry:"حاول مجددًا",next:"المستوى التالي",restart:"من البداية",again:"العب مرة أخرى",cannonName:"المدفع",cannonAd:"“أطلق على الصندوق لتحصل على سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمينًا ويسارًا للتصويب، والمدفع يطلق تلقائيًا",cannonWin:"أسقطت الزعيم واخترقت بوابة ‎×99‎.",cannonLose:"صوّب على بوابات ‎×20‎ في الوسط لتصمد في الخط، واكسر صندوق 300 بسرعة لتحصل على المدفع الكبير.",cannonWin2:"أسقطت الزعيم واستوليت على الهضبة.",cannonLose2:"اكسر صندوق 10 أولًا لترتقي بالمستوى، ثم واصل الإطلاق عبر بوابة ‎×99‎ عندما ينزل الزعيم لتوقفه.",cannonLevelUp:"ترقية!",cannonMap3:"قلعة الثلج",cannonWin3:"اندفع جنودك عبر بوابة ‎×999‎ واكتسحوا الحشد الأحمر.",cannonLose3:"اصمد في الوسط ببوابة ‎×20‎، واحفر الثلج على اليسار لتفتح ‎×99‎، ثم واصل الحفر نحو ‎×999‎ كلما تراجع الحشد.",cannonLoseH3:"هزيمة في المعركة"},
+arz:{title:"اقتحام جيش المدفع",pick:"اختار الوضع والخريطة",menu:"الأوضاع والخرايط",back:"ارجع للعبة",start:"دوس عشان تبدأ",win:"كسبت",lose:"خسرت",retry:"جرّب تاني",next:"المستوى اللي بعده",restart:"من الأول",again:"العب تاني",cannonName:"المدفع",cannonAd:"“اضرب الصندوق عشان تاخد سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمين وشمال عشان تنشّن، والمدفع بيضرب لوحده",cannonWin:"وقّعت الزعيم وعدّيت بوابة ‎×99‎.",cannonLose:"اضرب على بوابات ‎×20‎ اللي في النص عشان تمسك الخط، واكسر صندوق 300 بسرعة عشان تاخد المدفع الكبير.",cannonWin2:"وقّعت الزعيم وخدت الهضبة.",cannonLose2:"اكسر صندوق 10 الأول عشان تعلّي المستوى، وبعدين لما الزعيم ينزل فضّل اضرب من بوابة ‎×99‎ عشان توقفه.",cannonLevelUp:"ليفل أب!",cannonMap3:"قلعة التلج",cannonWin3:"عساكرك عدّوا من بوابة ‎×999‎ وكنسوا الجيش الأحمر.",cannonLose3:"امسك النص ببوابة ‎×20‎، واحفر التلج اللي على الشمال عشان تفتح ‎×99‎، وكمّل احفر السكة لـ‎×999‎ كل ما الجيش يرجع لورا.",cannonLoseH3:"خسرت المعركة"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -222,18 +232,92 @@ const BOT=g=>{if(g.gun===0&&!g.up)return g.box.L?-3.2:0;
  BOT.gate=BOT.gate?g.S<Math.max(g.f,0)*CAP+2.5:g.S<3||g.f<.5&&g.S<6;return BOT.gate?0:3.2};
 return{ZG,BOXZ,GW,BX,CAP,HOLD,BOSS_T,F0,clamp,VOLLEY,COOL,Cliff,BOT}})();
 
+
+/* Cannon mode, third map: the snow fort. The cannon stands at z=0 on a walled stone road and fires squads straight north (-z); dragging slides it left and right.
+   Ahead the road splits in three. Middle: a corridor with a blue x20 gate, where each squad becomes a block that holds the red horde at the corridor's mouth.
+   Left: a room that ends in a yellow x99 gate. Right: a longer room with three cross walls that ends in a yellow x999 gate.
+   Both rooms are packed with snow. Squads that enter one join a pack that digs a trench along the room's way, faster the bigger it is,
+   and when the trench reaches the yellow gate the whole pack walks out through it.
+   x99 clears the ground in front of the fort for a while, x999 sweeps the horde away. Red pushes harder as time goes on, and if its stream reaches the cannon the battle is lost. */
+const SNOW=(()=>{
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner faces of the corridor walls; the corridor's middle
+ ZS=-2.2,ZN=-7.6,ZG=-3.4,HOLD=-7.2,        // corridor: south end, north end (its mouth), the x20 gate, where blue stands when it holds
+ X0=-.15,XMAX=3.7,SP=3.4,RATE=.5,          // the cannon's first spot and reach; squads run this fast and leave this often
+ SCAP=4,RB=.52,                            // blocks the corridor holds; how deep one block stands
+ E0=.25,E2=.0012,VR=1.2,VB=1,              // red eats this many blocks a second, plus E2 times the seconds played squared; red's and blue's walking speed in the corridor
+ W99=6,EP0=5,EP1=.12,PFULL=60,PCAP=72,RMAX=6.2,   // blocks one squad is worth after x99; what red eats on open ground; the stock that fills the half circle of radius RMAX
+ CH=.1,LOSE=-.75;                          // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game
+// A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
+// and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
+const mk=(x0,x1,z0,pts,gate,cost)=>{const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const at=d=>{d=clamp(d,0,len[len.length-1]);let i=1;while(i<pts.length-1&&len[i]<d)i++;const a=pts[i-1],b=pts[i],l=len[i]-len[i-1],k=(d-len[i-1])/l;return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,tx:(b[0]-a[0])/l,tz:(b[1]-a[1])/l}};
+ return{x0,x1,z0,pts,len,at,cost,gate:len[gate],end:len[len.length-1]}};
+const ROOM={
+ L:mk(-2.55,-1.55,-3.4,[[-2.05,-3.4],[-2.05,-4.95],[-3.75,-4.95],[-3.75,-6.9],[-2.85,-8.3],[-2.55,-9.5]],4,()=>1.9),
+ R:mk(1.2,2.5,-2.3,[[1.85,-2.3],[1.85,-3.5],[3.8,-3.5],[3.8,-4.65],[1.9,-4.65],[1.9,-5.9],[3.8,-5.9],[3.8,-7.2],[2.83,-8.35],[2.55,-9.5]],8,d=>3+.58*d)};
+class Snow{
+ constructor(){
+  this.t=0;this.state='play';this.ev=[];this.end=0;
+  this.x=X0;this.tx=X0;this.cool=.45;
+  this.shots=[];                     // squads on the open road {x,z}
+  this.blocks=[];                    // x20 blocks walking up the corridor {z}
+  this.S=0;this.f=ZN-1.1;            // blocks holding the corridor; where red's front is (z)
+  this.P=0;this.R=0;                 // blue on the open ground beyond the gates, in blocks; the radius it holds
+  this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
+ update(dt){
+  if(this.state==='flood'){this.t+=dt;this.R+=14*dt;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
+  if(this.state==='overrun'){this.t+=dt;this.f=Math.min(1.4,this.f+VR*dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
+  if(this.state!=='play')return;
+  this.t+=dt;
+  this.x+=clamp(clamp(this.tx,-XMAX,XMAX)-this.x,-13*dt,13*dt);
+  if((this.cool-=dt)<=0){this.cool+=RATE;this.shots.push({x:this.x,z:-.9});this.ev.push({k:'shot'})}
+  const open=this.R>.6;                       // blue holds the ground outside, so the corridor is clear
+  for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i];s.z-=SP*dt;let gone=true;
+   if(s.x>CL+.12&&s.x<CR-.12){                 // the corridor line: through the x20 gate, unless red already stands in front of it
+    if(!open&&this.f>ZG-.4){if(s.z<=this.f+.15){this.S=Math.min(SCAP,this.S+.06);this.ev.push({k:'clash',x:s.x,z:s.z})}else gone=false}
+    else if(s.z<=ZG){this.blocks.push({z:ZG});this.ev.push({k:'gate',x:s.x})}else gone=false}
+   else if(s.x>=CL-.3&&s.x<=CR+.3){if(s.z<=ZS+.15)this.ev.push({k:'puff',x:s.x,z:ZS+.15});else gone=false}   // the corridor walls' end posts
+   else{const k=s.x<0?'L':'R',r=ROOM[k];
+    if(s.x>=r.x0&&s.x<=r.x1){if(s.z<=r.z0)this.room[k].walk.push({d:0,ox:s.x-r.pts[0][0]});else gone=false}
+    else if(s.z<=r.z0+.1)this.ev.push({k:'puff',x:s.x,z:r.z0+.1});else gone=false}
+   if(gone)this.shots.splice(i,1)}
+  // the rooms: squads walk in along the trench and join the pack at its head, the pack digs on, and at the yellow gate it walks out
+  for(const k of['L','R']){const r=ROOM[k],m=this.room[k],dig=m.d<r.gate;
+   for(let i=m.walk.length-1;i>=0;i--){const w=m.walk[i];w.d+=3*dt;if(w.d>=m.d-Math.min(m.n,40)*.03){m.walk.splice(i,1);m.n++;if(dig){m.e+=1;this.ev.push({k:'dig',side:k})}}}
+   if(dig&&m.n>0){m.e+=CH*m.n*dt;const c=r.cost(m.d),step=Math.min(m.e/c,2.2*dt,r.gate-m.d);m.d+=step;m.e-=step*c}
+   if(m.n>0&&m.d>=r.gate-1e-6){
+    if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=3.8;this.R=Math.max(this.R,1.5);return}
+    this.P=Math.min(PCAP,this.P+m.n*W99);this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
+  // blocks from the x20 gate walk up to the back of the blue that holds the corridor, or out onto the open ground
+  for(let i=this.blocks.length-1;i>=0;i--){const b=this.blocks[i];b.z-=2.4*dt;
+   if(open){if(b.z<=ZN){this.blocks.splice(i,1);this.P=Math.min(PCAP,this.P+1)}}
+   else if(b.z<=Math.max(this.f,HOLD)+this.S*RB+.05){this.blocks.splice(i,1);this.S=Math.min(SCAP,this.S+1);this.ev.push({k:'join'})}}
+  // the front
+  if(this.P>0)this.P=Math.max(0,this.P-(EP0+EP1*this.t)*dt);
+  const Rt=this.P>0?Math.max(1.2,RMAX*Math.sqrt(Math.min(1,this.P/(PFULL*.35)))):0;   // the half circle stays wide until the stock is nearly gone
+  this.R+=clamp(Rt-this.R,-2.6*dt,this.R<1?6*dt:1.7*dt);
+  if(this.R>.6)this.f=Math.max(ZN-.3,this.f-4*dt);
+  else{this.S=Math.max(0,this.S-(E0+E2*this.t*this.t)*dt);      // a full block pushes red back to the mouth, less than one only slows it
+   this.f=this.S>=1?(this.f<HOLD?Math.min(HOLD,this.f+VR*dt):Math.max(HOLD,this.f-VB*dt)):this.f+VR*(1-this.S)*dt}
+  if(this.f>=LOSE){this.state='overrun';this.end=1.5;this.ev.push({k:'overrun'})}}}
+/* Plays by itself: stocks the corridor, opens the x99 room while that stock lasts, then works on the x999 room and goes back to x99 whenever the open ground runs low. */
+const BOT=g=>{const L=g.room.L,xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0],eat=EP0+EP1*g.t;
+ if(!L.out){const have=g.S+g.blocks.length+g.shots.filter(s=>s.x>CL&&s.x<CR).length;BOT.mid=BOT.mid?have<4:have<1.4&&g.f>HOLD-.6;return BOT.mid?CX:xl}
+ const have=g.P+W99*(L.walk.length+L.n+g.shots.filter(s=>s.x<CL-.3).length);BOT.left=BOT.left?have<eat*7:have<eat*3.2;return BOT.left?xl:xr};
+return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,HOLD,X0,XMAX,SCAP,RB,RMAX,PFULL,LOSE,ROOM,Snow,BOT}})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 /* One game, many modes. This first part is shared by every mode: the page, one renderer, one loop, the sounds, dragging, the picker and the end screen.
-   A mode is a rule set in #logic (CANNON, with CLIFF for its second map) and a MODES.<key>() function below that builds its scene the first time the mode is picked.
+   A mode is a rule set in #logic (CANNON, with CLIFF and SNOW for its second and third maps) and a MODES.<key>() function below that builds its scene the first time the mode is picked.
    To add a mode: put its rules in #logic, add MODES.<key>, a line in MENU, and its strings (<key>Name, <key>Ad, <key>Map1.., <key>Tip) in all 11 languages.
    To add a map to a mode: add it to the mode's own levels, to its line in MENU, and a <key>MapN string. */
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);const cv=renderer.domElement;
-// the picker's rows: a mode's key and the look of each of its map tiles (sand or cliff in the style sheet)
-const MENU=[{k:'cannon',maps:['sand','cliff']}];
+// the picker's rows: a mode's key and the look of each of its map tiles (sand, cliff or snow in the style sheet)
+const MENU=[{k:'cannon',maps:['sand','cliff','snow']}];
 const MODES={},made={};
 let cur=null,curKey='',curMap=0,playing=false,started=false,drag=null,endN=0;const keys=new Set();
 // ?m=cannon opens that mode behind "tap to start"; ?m=cannon.2 or #2 opens its second map; #demo plays by itself (for previews)
@@ -870,9 +954,248 @@ function frame(dt){const g=game;clock+=dt;
 return{scene,camera,build,frame,resize,grab:()=>game.x,
  steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*(innerWidth<innerHeight*.8?12.4:15.5/Math.max(.8,innerWidth/innerHeight)*.8),-4.1,4.1)},again:()=>build()}};
 
-// the cannon mode's two maps are two scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road
-{const maps=[MODES.cannon,cliffRoad],made=[];let c=null;
- MODES.cannon=()=>({get scene(){return c.scene},get camera(){return c.camera},build:l=>{c=made[l]||(made[l]=maps[l]());c.build(l)},
+/* ---------- Cannon mode, third map: the snow fort. Scene, effects and sounds for the rules in SNOW.
+   The camera is the ad's own (a 4:5 video shot from high behind the cannon), and the walls, gates and rooms stand where they do in the ad's first frame.
+   Everything is built from boxes, cylinders and canvas textures made here. ---------- */
+const snowFort=()=>{
+const{XW,CL,CR,CX,ZS,ZN,ZG,HOLD,RB,PFULL,ROOM,Snow,BOT}=SNOW;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f8);
+const camera=new THREE.PerspectiveCamera(44,1,2,160);
+scene.add(new THREE.HemisphereLight(0xf4f6ff,0xb4bcd4,.84));
+const sun=new THREE.DirectionalLight(0xfff0dc,.24);sun.position.set(-12,17,-15);sun.target.position.set(0,0,-4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-17,right:17,top:20,bottom:-22,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
+/* The ad's camera: 17.5 above the road and 9.7 behind the cannon, looking 52 degrees down, 44 degrees tall for the 4:5 frame.
+   A phone is taller than the ad, so it keeps the ad's width and sees more above and (mostly) below; a wider screen keeps the ad's height.
+   The picture is cut out of one big frame around the ad's, so the view never bends. */
+const CAMY=17.54,CAMZ=9.71,LOOKZ=-3.99,FA=Math.tan(22.05*Math.PI/180);
+const resize=a=>{const vh=a<.8?1/a:1.25,vw=a<.8?1:1.25*a,F=6;camera.fov=2*Math.atan(FA*F/1.25)*180/Math.PI;camera.setViewOffset(F,F,(F-vw)/2,(F-1.25)/2-(vh-1.25)*.58,vw,vh)};
+
+const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function box(w,h,d,x,y,z,mat,par=scene,cast=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m}
+function cyl(r1,r2,len,seg,mat,par,cast=true){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg),mat);m.castShadow=cast;par.add(m);return m}
+function flat(pts,mat,y){const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;scene.add(m);return m}
+
+/* ---- the ground: snow everywhere, a gray stone road between two walls, and the wide yard beyond the gates where the red horde stands ---- */
+{const snow=new THREE.Mesh(new THREE.PlaneGeometry(400,400),L(0xf6f7fb));snow.rotation.x=-Math.PI/2;snow.position.y=-.03;snow.receiveShadow=true;scene.add(snow)}
+// the gates' line: the yard starts north of it
+const G99=[[-4.3,-9.15],[-1.5,-7.55]],G999=[[1.3,-7.55],[4.4,-9.25]],SLOPE=1.58;
+const gateZ=x=>x<G99[0][0]?G99[0][1]+(x-G99[0][0])/SLOPE:x<G99[1][0]?G99[1][1]-(G99[1][0]-x)*(G99[1][1]-G99[0][1])/(G99[1][0]-G99[0][0]):x<G999[0][0]?ZN:x<G999[1][0]?G999[0][1]+(x-G999[0][0])*(G999[1][1]-G999[0][1])/(G999[1][0]-G999[0][0]):G999[1][1]-(x-G999[1][0])/SLOPE;
+const YARD=[G99[0],G99[1],G999[0],G999[1],[G999[1][0]+SLOPE*80,G999[1][1]-80],[G99[0][0]-SLOPE*80,G99[0][1]-80]];
+const ROADN=-10.4,ROADS=34,roadT=ctex(256,1024,(t,w,h)=>{const y=z=>(z-ROADN)/(ROADS-ROADN)*h,g=t.createLinearGradient(0,0,0,h);
+ // the ad's road: mauve gray, darker toward the camera, and pale along both walls where snow has drifted in
+ for(const[z,c]of[[ROADN,'#a3969f'],[-8,'#a49698'],[-5.5,'#a9989e'],[-1.2,'#b3a6ad'],[1.2,'#b1a4ab'],[2.7,'#9e9198'],[4,'#918489'],[4.7,'#8c7f84'],[9,'#84787d'],[ROADS,'#807479']])g.addColorStop(clamp(y(z)/h,0,1),c);t.fillStyle=g;t.fillRect(0,0,w,h);
+ for(let i=0;i<1600;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,250,252':'80,66,76'},${rnd(.015,.05)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,3))}
+ const e=t.createLinearGradient(0,0,w,0);for(const[u,k]of[[0,.5],[.07,.62],[.2,.22],[.3,0],[.68,0],[.8,.25],[.93,.7],[1,.85]])e.addColorStop(u,`rgba(226,223,232,${k})`);t.fillStyle=e;t.fillRect(0,y(-2.3),w,h);
+ const sh=t.createLinearGradient(0,0,w,0);sh.addColorStop(0,'rgba(120,128,165,.55)');sh.addColorStop(.06,'rgba(120,128,165,0)');t.fillStyle=sh;t.fillRect(0,y(-2.3),w,h)});
+{const road=new THREE.Mesh(new THREE.PlaneGeometry(XW*2,ROADS-ROADN),L(0xffffff,{map:roadT}));road.rotation.x=-Math.PI/2;road.position.set(0,0,(ROADS+ROADN)/2);road.receiveShadow=true;scene.add(road)}
+flat(YARD,L(0xa3969f),-.006);
+
+/* ---- walls ---- */
+const brickT=ctex(256,128,(t,w,h)=>{t.fillStyle='#3f4046';t.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x=c*64+(r%2?32:0),y=r*32,k=Math.round(rnd(80,96));t.fillStyle=`rgb(${k},${k},${k+5})`;t.fillRect(x+2,y+2,60,28);t.fillStyle='rgba(255,255,255,.1)';t.fillRect(x+2,y+2,60,4);t.fillStyle='rgba(0,0,0,.12)';t.fillRect(x+2,y+25,60,5)}});
+brickT.wrapS=brickT.wrapT=THREE.RepeatWrapping;
+const STONE=L(0x62636d),STONE2=L(0x6e6f79),BAR=L(0x686a74),BRICK=L(0xffffff,{map:brickT}),WOOD=L(0x8a5a36),SNOWM=L(0xffffff);
+// a wall from one point to another with square teeth along its top
+function wall(x0,z0,x1,z1,th,h,teeth=1.7){const len=Math.hypot(x1-x0,z1-z0),g=new THREE.Group();g.position.set((x0+x1)/2,0,(z0+z1)/2);g.rotation.y=Math.atan2(z0-z1,x1-x0);scene.add(g);
+ box(len,h,th,0,h/2,0,STONE,g,true);if(teeth){const n=Math.max(1,Math.round(len/teeth));for(let i=0;i<n;i++)box(len/n*.42,.11,th+.04,(i+.5-n/2)*len/n,h+.055,0,STONE2,g,true)}return g}
+const WT=.46,WX_=XW+WT/2;
+wall(-WX_,ROADS,-WX_,-9.4,WT,.78);wall(WX_,ROADS,WX_,-9.5,WT,.78);                                     // the road's two long walls
+wall(-WX_,-9.3,-WX_-SLOPE*70,-79.3,.5,.85);wall(WX_,-9.4,WX_+SLOPE*70,-79.4,.5,.85);                   // the yard's walls fan out from the rooms' far corners
+box(.7,1.05,.7,-WX_,.52,-9.3,STONE2,scene,true);box(.7,1.05,.7,WX_,.52,-9.4,STONE2,scene,true);
+// the corridor's two walls with a post at each end
+const CWL=CL-.12,CWR=CR+.12;
+for(const x of[CWL,CWR]){wall(x,ZS,x,ZN+.05,.22,.6,0);box(.36,.82,.36,x,.41,ZS,STONE2,scene,true);box(.3,.72,.3,x,.36,ZG,STONE2,scene,true)}
+// the rooms: a brick wall across the front that leaves a gap, and thin cross walls with a square end
+function bricks(x0,x1,z,d,h=.56){const w=x1-x0,m=BRICK.clone();m.map=brickT.clone();m.map.needsUpdate=true;m.map.repeat.set(w/1.3,1);box(w,h,d,(x0+x1)/2,h/2,z-d/2,m,scene,true)}
+bricks(-XW,-2.55,-3.45,.6);box(.5,.16,.62,-2.8,.64,-3.75,STONE2,scene,true);
+bricks(2.5,XW,-2.4,.62);box(.5,.16,.64,2.75,.64,-2.71,STONE2,scene,true);
+function bar(xa,xb,z){const w=Math.abs(xb-xa);box(w,.52,.17,(xa+xb)/2,.26,z,BAR,scene,true);box(.32,.6,.32,xb,.3,z,BAR,scene,true)}   // from the wall it grows out of (xa) to its free end (xb)
+bar(CWL,-3.3,-5.85);bar(CWR,3.3,-4.05);bar(XW,2.6,-5.25);bar(CWR,3.25,-6.5);
+
+/* ---- both rooms are packed with snow, laid as small blocks. The pack digs a trench through it: a block goes when the trench's head reaches it. ---- */
+const TS=.4,DIGR=.56,tiles=[];
+const inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
+function pack(side,P){const r=ROOM[side],xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);
+ for(let x=Math.min(...xs)+TS/2;x<Math.max(...xs);x+=TS)for(let z=Math.max(...zs)-TS/2;z>Math.min(...zs);z-=TS){if(!inside(x,z,P))continue;
+  let d=-1,best=DIGR;for(let u=0;u<=r.gate+.4;u+=.06){const p=r.at(u),o=Math.hypot(p.x-x,p.z-z);if(o<best){best=o;d=u}}   // where along the way this block is in the way, if it is
+  tiles.push({side,x,z,d,h:.42,gone:false})}}
+pack('L',[[-XW,-4.05],[-2.55,-4.05],[-2.55,-3.45],[CWL-.11,-3.45],[CWL-.11,-7.42],[-XW,-9.0]]);pack('R',[[CWR+.11,-2.4],[2.5,-2.4],[2.5,-3.02],[XW,-3.02],[XW,-9.1],[CWR+.11,-7.42]]);
+// sides sit a hair inside and below a wider top sheet, so neighbouring blocks read as one smooth bank of snow (no grid lines)
+const snowI=new THREE.InstancedMesh(new THREE.BoxGeometry(TS*.99,.985,TS*.99).translate(0,-.0075,0),SNOWM,tiles.length);snowI.receiveShadow=true;scene.add(snowI);
+const snowT=new THREE.InstancedMesh(new THREE.PlaneGeometry(TS*1.04,TS*1.04).rotateX(-Math.PI/2).translate(0,.5,0),SNOWM,tiles.length);snowT.instanceMatrix=snowI.instanceMatrix;snowT.castShadow=snowT.receiveShadow=true;scene.add(snowT);
+function tile(i){const q=tiles[i],a=snowI.instanceMatrix.array,o=i*16,h=q.gone?0:q.h;a.fill(0,o,o+16);a[o]=q.gone?0:1;a[o+5]=h;a[o+10]=q.gone?0:1;a[o+12]=q.x;a[o+13]=h/2;a[o+14]=q.z;a[o+15]=1}
+
+/* ---- the gates: a blue x20 banner across the corridor and two yellow banners (x99, x999) that close the rooms toward the yard ---- */
+const FONT='"Arial Rounded MT Bold","Arial Black","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+// white digits with a heavy outline; the cross is drawn so it is as fat as the digits in every font
+function label(t,text,cx,cy,size,line){t.font=`900 ${size}px ${FONT}`;t.textBaseline='middle';t.textAlign='left';t.lineJoin='round';const dw=t.measureText(text).width,cw=size*.56,x0=cx-(cw+dw+size*.06)/2,r=cw*.36;
+ for(const[col,lw]of[[line,size*.25],['#fff',size*.12]]){t.strokeStyle=col;t.lineWidth=lw;t.lineCap='round';t.beginPath();t.moveTo(x0+cw/2-r,cy-r);t.lineTo(x0+cw/2+r,cy+r);t.moveTo(x0+cw/2+r,cy-r);t.lineTo(x0+cw/2-r,cy+r);t.stroke()}
+ t.lineWidth=size*.15;t.strokeStyle=line;t.strokeText(text,x0+cw+size*.06,cy+size*.04);t.fillStyle='#fff';t.fillText(text,x0+cw+size*.06,cy+size*.04)}
+function banner(w,h,draw){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:ctex(512,Math.round(512*h/w),draw),side:THREE.DoubleSide}));m.castShadow=true;return m}
+const g20=new THREE.Group();g20.position.set(CX,0,ZG);scene.add(g20);
+const b20=banner(CR-CL-.06,1.12,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3db6f2');g.addColorStop(.5,'#2a9de8');g.addColorStop(1,'#1c84dc');t.fillStyle=g;t.fillRect(0,0,w,h);t.strokeStyle='#9bdcff';t.lineWidth=12;t.strokeRect(6,6,w-12,h-12);t.strokeStyle='#0f5fd0';t.lineWidth=4;t.strokeRect(14,14,w-28,h-28);label(t,'20',w/2,h/2,h*.76,'#0c3f9e')});
+b20.position.set(0,.6,0);b20.rotation.x=-.62;b20.renderOrder=2;g20.add(b20);
+const g20Glow=new THREE.Mesh(new THREE.PlaneGeometry(CR-CL-.06,1.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));g20Glow.position.set(0,.61,.01);g20Glow.rotation.x=-.62;g20.add(g20Glow);
+const yellow=txt=>(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffd83a');g.addColorStop(.72,'#ffc30f');g.addColorStop(.73,'#e39a00');g.addColorStop(1,'#d48a00');t.fillStyle=g;t.fillRect(0,0,w,h);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(0,0,w,h*.06);label(t,txt,w/2,h*.42,h*1.04,'#141414')};
+const yGate={};
+function yellowGate(k,[a,b],txt){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.Group();g.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);g.rotation.y=Math.atan2(a[1]-b[1],b[0]-a[0]);scene.add(g);
+ const m=banner(len-.2,.92,yellow(txt));m.position.set(0,.52,0);m.rotation.x=-.5;g.add(m);
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(len-.2,.92),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));glow.position.set(0,.53,.012);glow.rotation.x=-.5;g.add(glow);
+ for(const s of[-1,1]){box(.2,1.0,.2,s*len/2,.5,0,WOOD,g,true);box(.3,.26,.3,s*len/2,.13,0,STONE2,g);box(.28,.1,.28,s*len/2,1.03,0,STONE2,g)}
+ yGate[k]={m,glow,flash:0,x:(a[0]+b[0])/2,z:(a[1]+b[1])/2}}
+yellowGate('L',G99,'99');yellowGate('R',G999,'999');
+
+/* ---- the cannon: a silver barrel on a blue carriage with two big wheels ---- */
+const cannon=new THREE.Group();scene.add(cannon);
+{const BL=L(0x3a6fe0),BL2=L(0x2a4fae),SIL=L(0xc4d5e6),SIL2=L(0x93a5bb);cannon.scale.setScalar(.84);
+ box(.6,.24,.95,0,.3,.14,BL,cannon,true);box(.36,.2,.5,0,.5,.3,BL2,cannon,true);
+ for(const s of[-1,1]){const w=cyl(.34,.34,.2,18,BL2,cannon);w.rotation.z=Math.PI/2;w.position.set(s*.47,.34,.24);const hb=cyl(.14,.14,.24,10,L(0x8fb6ff),cannon,false);hb.rotation.z=Math.PI/2;hb.position.set(s*.47,.34,.24);
+  const f=cyl(.2,.2,.16,12,BL2,cannon);f.rotation.z=Math.PI/2;f.position.set(s*.36,.2,-.3)}
+ const br=cyl(.17,.23,1.05,14,SIL,cannon);br.rotation.x=-Math.PI/2;br.position.set(0,.6,-.2);const ring=cyl(.215,.215,.14,14,SIL2,cannon);ring.rotation.x=-Math.PI/2;ring.position.set(0,.6,-.68);
+ const back=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),SIL2);back.position.set(0,.6,.33);back.castShadow=true;cannon.add(back)}
+// the white burst at the muzzle
+const flashS=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(t)=>{t.translate(64,64);const g=t.createRadialGradient(0,0,2,0,0,60);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(210,240,255,.95)');g.addColorStop(1,'rgba(150,210,255,0)');t.fillStyle=g;t.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2?22:60;t.lineTo(Math.cos(a)*r,Math.sin(a)*r)}t.fill()}),transparent:true,depthWrite:false}));flashS.renderOrder=6;scene.add(flashS);
+
+/* ---- a few snowy trees and stones outside the walls ---- */
+{const T1=L(0xe9eef5),T2=L(0xcfd8e6),RK=L(0xb9bfca);
+ for(const[x,z,s]of[[-7.3,-6.5,1],[-7.75,-6.2,.75],[8.3,-11,1],[8.9,2.2,.9],[9.3,2.7,1.1],[-8.6,3.2,1],[-7.2,9.5,.9],[7.6,11.8,1],[8.2,12.2,.7],[-9.2,-1.5,.8],[7.4,-3.2,.8],[-7.9,15.5,1],[8.8,19,1]]){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+  for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.42-i*.1,.5,7),i%2?T2:T1);c.position.y=.3+i*.3;c.castShadow=true;g.add(c)}}
+ for(const[x,z,s]of[[-7.6,-.6,.4],[9.6,-6.5,.3],[-9.9,7,.35],[7.3,6.3,.3]]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),RK);r.position.set(x,s*.3,z);r.scale.y=.55;r.castShadow=true;scene.add(r)}}
+
+/* ---- soldiers: one small figure per team, drawn thousands of times. Each brings its own dark patch of ground, so a packed crowd looks packed. ---- */
+function figure(body,head,dark,gun){const disc=new THREE.CircleGeometry(.2,gun?8:6);disc.rotateX(-Math.PI/2);
+ const parts=gun==null?[[disc,dark,0,.012,0],[new THREE.CylinderGeometry(.07,.1,.27,5,1,true),body,0,.2,0],[new THREE.SphereGeometry(.082,5,4),head,0,.405,0]]:[[disc,dark,0,.012,0],[new THREE.BoxGeometry(.16,.15,.1),dark,0,.085,0],[new THREE.CylinderGeometry(.07,.1,.19,6),body,0,.25,0],[new THREE.SphereGeometry(.082,7,5),head,0,.405,0],[new THREE.BoxGeometry(.035,.035,.32),gun,.112,.27,-.06]],pos=[],nor=[],col=[];
+ for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
+ const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
+const kMat=new THREE.MeshLambertMaterial({vertexColors:true});
+function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
+const setI=(I,n,x,y,z,s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=s;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
+// where a soldier can stand in the yard (dw = how far from the middle of the ground x99 clears, dm = how far from the corridor's mouth) and in the corridor's line
+const WAVE=[-1.8,-8.4],yard=[],far=[],cor=[],FARZ=-19.6,FADEZ=-31,FS=1.3,FB=1.05;   // how big a red and a blue figure are drawn
+for(let r=0;;r++){const z=ZN-.22-r*.27;if(z<FADEZ)break;const half=8.7+.2*(-8-z);for(let x=-half+(r%2)*.15;x<=half;x+=.3){if(z>gateZ(x)-.24)continue;const q={x:x+(hash(r,x)-.5)*.08,z:z+(hash(x,r)-.5)*.08,h:hash(r+5,x+2),gz:gateZ(x)-.24,zv:-8.5-.62*Math.abs(x-CX),dw:Math.hypot(x-WAVE[0],z-WAVE[1]),a:Math.atan2(z-WAVE[1],x-WAVE[0])};
+  if(z>=FARZ)yard.push(q);else{q.s=FS*Math.sqrt(clamp((z-FADEZ)/3.5,0,1));far.push(q)}}}   // rows beyond FARZ are plainer figures that never move, and the last of them shrink into the flat picture behind
+const CROWS=[];for(let r=0;;r++){const z=ZN-.1+r*.2;if(z>1.45)break;CROWS.push(z);for(let c=0;c<13;c++)cor.push({x:CL+.15+c*(CR-CL-.3)/12+(hash(r+40,c)-.5)*.04,z,r,c,h:hash(c+9,r+3)})}
+const BMAX=2600,redI=inst(figure(0xe0141f,0xff424a,0x520810,0x40060c),kMat,yard.length+cor.length),blueI=inst(figure(0x2583f5,0x62b0ff,0x153f9e,0x0d1b3a),kMat,BMAX);
+const farI=inst(figure(0xe0141f,0xff424a,0x520810),kMat,far.length);
+function farDraw(R){let n=0;for(const q of far)if(q.dw>=R)setI(farI,n++,q.x,0,q.z,q.s);farI.count=n;farI.instanceMatrix.needsUpdate=true}
+const ghostI=inst(figure(0xf3f5f9,0xffffff,0x9aa3ae,0xd0d5dc),new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.9}),48),ghosts=Array.from({length:48},()=>({x:0,z:0,t:0}));let gi=0;
+/* Far from the cannon, and under the figures, the horde is a flat picture of itself. It gets a round hole where blue holds the ground, and in the opening second its front is the wide V the horde starts in (uV.z goes from 1 to 0 as it closes on the gates). */
+const uA={value:new THREE.Vector3(WAVE[0],WAVE[1],0)},uV={value:new THREE.Vector3(CX,ZN,0)};
+const carpetT=ctex(256,256,(t)=>{t.fillStyle='#7c111c';t.fillRect(0,0,256,256);for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*32+(j%2?16:0)+16+rnd(-2,2),y=j*32+16+rnd(-2,2);for(const dx of[0,-256,256]){t.fillStyle='#e4202b';t.beginPath();t.ellipse(x+dx,y+5,13,11,0,0,TAU);t.fill();t.fillStyle='#ff4e56';t.beginPath();t.arc(x+dx,y-6,10,0,TAU);t.fill()}}});
+carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;
+{const g=new THREE.ShapeGeometry(new THREE.Shape(YARD.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/2.4,-p.getZ(i)/2.16);
+ const m=new THREE.MeshLambertMaterial({map:carpetT});m.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uV=uV;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;uniform vec3 uA;uniform vec3 uV;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat ax=abs(vW.x-uV.x);if(distance(vW,uA.xy)<uA.z||vW.y>mix(uV.y+.3-.57*max(0.,ax-1.4),-8.9-.62*ax,uV.z))discard;')};
+ const c=new THREE.Mesh(g,m);c.position.y=.004;scene.add(c)}
+
+/* ---- little flying chips and puffs ---- */
+const PN=800,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.12,vertexColors:true}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
+function burst(x,y,z,color,n,sp=3,up=5){pc.set(color);for(let i=0;i<n;i++){const k=pi++%PN,v=pv[k];ppos[k*3]=x+rnd(-.25,.25);ppos[k*3+1]=y;ppos[k*3+2]=z+rnd(-.25,.25);pcol[k*3]=pc.r;pcol[k*3+1]=pc.g;pcol[k*3+2]=pc.b;v.x=rnd(-sp,sp);v.y=rnd(up*.4,up);v.z=rnd(-sp,sp);v.life=rnd(.35,.8)}}
+function stepPts(dt){for(let k=0;k<PN;k++){const v=pv[k];if(v.life<=0)continue;v.life-=dt;v.y-=15*dt;ppos[k*3]+=v.x*dt;ppos[k*3+1]+=v.y*dt;ppos[k*3+2]+=v.z*dt;if(v.life<=0||ppos[k*3+1]<0){v.life=0;ppos[k*3+1]=-99}}pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+
+/* ---- sounds ---- */
+const BUF={},play=(n,v,rate,at)=>playBuf(BUF[n],v,rate,at);
+sounds(()=>{
+ // pop: the cannon's soft thump, a sine that drops fast with a puff of air
+ BUF.pop=mkBuf(.12,(a,sr)=>{let ph=0,lp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.25*(n-lp);ph+=TAU*(460*Math.exp(-t*24)+105)/sr;a[i]=(Math.sin(ph)*.8+lp*.5*Math.exp(-t*60))*Math.min(1,t/.002)*Math.exp(-t*22)}});
+ // ting: a squad multiplying in the blue gate
+ BUF.ting=mkBuf(.24,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1568*t)*.5+Math.sin(TAU*2349*t)*.25+Math.sin(TAU*3136*t)*.12)*Math.min(1,t/.003)*Math.exp(-t*15)}});
+ // thud: bodies meeting on the line
+ BUF.thud=mkBuf(.1,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.16*(n-lp);ph+=TAU*(120-50*t/.1)/sr;a[i]=(Math.sin(ph)*.6+lp*.8)*Math.min(1,t/.002)*Math.exp(-t*30)}});
+ // crunch: a shovel going into packed snow
+ BUF.crunch=mkBuf(.13,(a,sr)=>{let lp=0,hp=0,last=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;hp=.9*(hp+n-last);last=n;lp+=.35*(hp-lp);a[i]=lp*1.4*Math.min(1,t/.004)*Math.exp(-t*26)*(1+.5*Math.sin(TAU*90*t))}});
+ // rush: hundreds of boots pouring out of a yellow gate
+ BUF.rush=mkBuf(1.3,(a,sr)=>{let lp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=(.05+.2*Math.min(1,t/.5))*(n-lp);a[i]=lp*1.5*Math.min(1,t/.12)*Math.exp(-Math.max(0,t-.5)*3.2)*(1+.4*Math.sin(TAU*17*t))}});
+ // boom: the horde on the move, and the cannon going over
+ BUF.boom=mkBuf(.5,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*7)}})});
+
+let game;
+function build(){game=new Snow();BOT.mid=BOT.left=false;
+ tiles.forEach((q,i)=>{q.gone=false;tile(i)});snowI.instanceMatrix.needsUpdate=true;
+ cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);broken=0;flashT=0;g20F=0;yGate.L.flash=yGate.R.flash=0;for(const q of ghosts)q.t=0;
+ clock=0;camX=game.x*.22;shake=0;waveAt=-1;farDraw(0);built(2)}
+// The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
+function finish(win){showEnd({win,text:tr(win?'cannonWin3':'cannonLose3'),main:tr(win?'again':'retry')});if(win)return;cv.classList.add('gray');
+ if(!$('fortB')){const d=document.createElement('div');d.id='fortB';d.innerHTML='<svg viewBox="0 0 150 150"><g stroke="#4f5766" stroke-width="3" stroke-linejoin="round"><g fill="#cfd6e0"><path d="M18 22l8-8 92 92-8 8z"/><path d="M132 22l-8-8-92 92 8 8z"/><path d="M96 118l22-22 8 8-22 22z" fill="#8f98a8"/><path d="M54 118L32 96l-8 8 22 22z" fill="#8f98a8"/></g><path d="M75 26l40 12v36c0 26-17 43-40 53-23-10-40-27-40-53V38z" fill="#dfe4ec"/><path d="M75 37l29 9v28c0 19-12 32-29 40-17-8-29-21-29-40V46z" fill="#aeb7c6" stroke-width="2"/><path d="M57 92V70l9 8 9-12 9 12 9-8v22z" fill="#e9edf3" stroke-width="2"/><path d="M98 30L80 58l12 8-14 22 8 6-8 22" fill="none" stroke="#3d4552" stroke-width="3.5"/></g></svg>';$('end').prepend(d)}
+ $('end').classList.add('fort');$('endH').textContent=tr('cannonLoseH3')}
+function ghost(x,z){const q=ghosts[gi++%ghosts.length];q.x=x;q.z=z;q.t=.55}
+
+/* ---- one frame: step the game, play what happened, draw the crowds ---- */
+let clock=0,camX=0,shake=0,broken=0,recoil=0,flashT=0,g20F=0,gateT=0,tickT=0,puffT=0,fightT=0,marchT=0,waveAt=-1;
+const rowS=new Uint8Array(CROWS.length);
+function frame(dt){const g=game;clock+=dt;
+ if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)g.tx=clamp(g.tx+d*9*dt,-SNOW.XMAX,SNOW.XMAX)}
+  g.update(dt)}
+ gateT-=dt;tickT-=dt;puffT-=dt;
+ for(const e of g.ev){
+  if(e.k==='shot'){recoil=1;flashT=.12;play('pop',.24,rnd(1.05,1.2))}
+  else if(e.k==='gate'){g20F=1;if(gateT<=0){gateT=.08;play('ting',.09,rnd(.96,1.1))}burst(e.x,.5,ZG-.3,0xbfe6ff,3,1.6,3)}
+  else if(e.k==='join'){play('thud',.06,rnd(1.1,1.4))}
+  else if(e.k==='clash'){burst(e.x,.4,e.z,0xffffff,4,2,3);play('thud',.1,rnd(.9,1.2))}
+  else if(e.k==='puff'){burst(e.x,.4,e.z,0xdfe4ec,3,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
+  else if(e.k==='dig'){const p=ROOM[e.side].at(g.room[e.side].d);burst(p.x,.45,p.z,0xffffff,3,1.8,3.2);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
+  else if(e.k==='burst'){const y=yGate.L;y.flash=1;if(e.first){shake=.45;play('rush',.75);play('boom',.4,1.4);tune([523,659,784,1047,1319],'triangle',.1,.07,.24);for(let i=0;i<8;i++)burst(y.x+rnd(-1.2,1.2),.5,y.z-.5,i%2?0x56a8ff:0xffffff,10,4,6)}else{play('ting',.12,.75);burst(y.x,.5,y.z-.4,0xffffff,6,2.5,4)}}
+  else if(e.k==='jackpot'){const y=yGate.R;y.flash=1.6;shake=.8;play('rush',1);play('rush',.8,.7,.25);play('boom',.6,1.2);tune([523,659,784,1047,1319,1568,2093],'triangle',.11,.08,.3);for(let i=0;i<14;i++)burst(y.x+rnd(-1.5,1.5),.5,y.z-.6,i%2?0x56a8ff:0xffffff,12,5,7)}
+  else if(e.k==='overrun'){sfx(80,1.2,'sawtooth',.1,.5);play('boom',.6,.8)}
+  else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
+  else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
+ g.ev.length=0;
+ const flood=g.state==='flood'||g.state==='win',over=g.state==='overrun'||g.state==='lose',open=g.R>.6;
+ if(g.R<=.05)waveAt=-1;else if(waveAt<0)waveAt=g.t;const waveT=waveAt<0?0:g.t-waveAt;   // how long blue has held the open ground
+ // the cannon kicks back on every shot; when red reaches it, it goes over
+ recoil=Math.max(0,recoil-dt*8);if(!broken)cannon.position.set(g.x,0,recoil*.14);
+ flashT=Math.max(0,flashT-dt);flashS.visible=flashT>0;if(flashT>0){const k=1-flashT/.12;flashS.position.set(g.x,.75,-.95-k*.25);flashS.scale.setScalar(.75+k*.7);flashS.material.opacity=1-k*k;flashS.material.rotation=clock*9}
+ if(over&&!broken&&g.f>=-.35&&Math.abs(g.x-CX)<1.5){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xe0201f,40,6,9)}
+ if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.2,(broken-1)*.4)}
+ // gates flash white when soldiers pour through
+ g20F=Math.max(0,g20F-dt*2.6);g20Glow.material.opacity=g20F*.72;b20.scale.setScalar(1+g20F*.05);
+ {const down=!flood&&g.f>ZG+.1&&g.R<=.6,k=b20.rotation.x+((down?-1.5:-.62)-b20.rotation.x)*Math.min(1,dt*7);b20.rotation.x=g20Glow.rotation.x=k;b20.position.y=.6-.52*clamp((-.62-k)/.88,0,1);g20Glow.position.y=b20.position.y+.01}   // trampled flat once red is past it
+ for(const k of['L','R']){const y=yGate[k];y.flash=Math.max(0,y.flash-dt*1.6);y.glow.material.opacity=Math.min(.9,y.flash*.8);y.m.scale.setScalar(1+Math.min(1,y.flash)*.06)}
+ // snow in the way of the trench is thrown out as its head arrives
+ {let ch=false;for(let i=0;i<tiles.length;i++){const q=tiles[i];if(!q.gone&&q.d>=0&&g.room[q.side].d>=q.d-.3){q.gone=true;tile(i);ch=true;burst(q.x,.35,q.z,0xffffff,5,2.2,4);burst(q.x,.3,q.z,0xdce6f2,3,1.6,3)}}if(ch)snowI.instanceMatrix.needsUpdate=true}
+ // ---- the yard: red everywhere except the ground blue holds; blue stands as a band along that ground's edge and thins out as its stock runs down
+ const hole=g.R,vk=flood?0:clamp((ZN-g.f-.15)/.95,0,1),band=flood?3.4:Math.max(.8+.6*Math.min(1,g.P/PFULL),hole-Math.max(0,waveT-2.4)*2.2);
+ uA.value.z=Math.max(0,hole-.12);uV.value.z=vk;
+ if(flood)farDraw(hole);
+ let rn=0,bn=0;
+ for(const q of yard){const edge=hole+.22*Math.sin(q.a*5+clock*1.6)+.12*Math.sin(q.a*11-clock*2.3);
+  if(q.dw<edge){if(bn<BMAX-700&&hole>.3&&(edge-q.dw<band||flood&&q.h<.3))setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*9+q.h*40))*(flood&&edge-q.dw>=band?.22:.045),q.z,FS)}
+  else if(q.z<=q.gz+(q.zv-q.gz)*vk)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*7+q.h*40))*.035,q.z,FS)}
+ // ---- the corridor's line: red down to its front, the blue that holds it, and the x20 blocks walking up
+ const fz=g.f,sz=Math.max(fz,HOLD)+.13;rowS.fill(0);
+ for(let r=0;r<CROWS.length;r++){const z=CROWS[r];if(!open&&!flood&&g.S>.05&&z>=sz&&z<sz+Math.max(.22,g.S*RB))rowS[r]=2;for(const b of g.blocks)if(z>=b.z&&z<b.z+RB*.82)rowS[r]=3}
+ for(const q of cor){
+  if(!flood&&q.z<fz&&Math.abs(q.x-CX)<(fz-q.z)*1.5+.3)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*8+q.h*40))*.04,q.z,FS);
+  else if(rowS[q.r]&&bn<BMAX-600)setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*(rowS[q.r]===3?14:9)+q.h*40))*(rowS[q.r]===3?.07:.04),q.z,FB)}
+ // ---- the rooms: the pack queues back from the head of its trench along the way in, and newcomers run up to it
+ for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,170),ham=m.d<r.gate;
+  for(let j=0;j<N&&bn<BMAX-200;j++){const row=j>>2,d=m.d-.14-row*.17,p=r.at(Math.max(0,d)),o=((j&3)-1.5)*.2+(hash(j,7)-.5)*.1+(d<0?(hash(j,3)-.5)*.5:0);
+   setI(blueI,bn++,p.x-p.tz*o,Math.abs(Math.sin(clock*(ham&&row<3?16:9)+j))*(ham&&row<3?.09:.04),p.z+p.tx*o+(d<0?-d*.5:0),FB)}
+  for(const w of m.walk){const p=r.at(w.d),ox=w.ox*Math.max(0,1-w.d/1.1);for(let j=0;j<4&&bn<BMAX-100;j++)setI(blueI,bn++,p.x+ox+((j&1)-.5)*.22,Math.abs(Math.sin(clock*14+j*1.7+w.d*3))*.07,p.z+((j>>1)-.5)*.22,FB)}}
+ // squads on the road
+ for(const s of g.shots)for(let j=0;j<4&&bn<BMAX;j++)setI(blueI,bn++,s.x+((j&1)-.5)*.23,Math.abs(Math.sin(clock*14+j*1.7+s.z*3))*.08,s.z+((j>>1)-.5)*.23,FB);
+ // the fallen turn pale where the two sides meet
+ const fight=!flood&&!over&&(open||g.S>.05&&g.f>=HOLD-.3);
+ if(playing&&fight&&Math.random()<dt*(open?40:14)){if(open){const a=-rnd(.15,Math.PI-.15),x=WAVE[0]+Math.cos(a)*hole,z=WAVE[1]+Math.sin(a)*hole;if(z<gateZ(x)-.3)ghost(x,z)}else ghost(rnd(CL+.2,CR-.2),fz+rnd(-.15,.2))}
+ if(flood&&Math.random()<dt*40){const a=-rnd(.1,Math.PI-.1);ghost(WAVE[0]+Math.cos(a)*hole,WAVE[1]+Math.sin(a)*hole)}
+ let gn=0;for(const q of ghosts){if(q.t<=0)continue;q.t-=dt;const k=1-q.t/.55;setI(ghostI,gn++,q.x,k*.25,q.z,1.35-k*.5)}
+ blueI.count=bn;redI.count=rn;ghostI.count=gn;blueI.instanceMatrix.needsUpdate=redI.instanceMatrix.needsUpdate=ghostI.instanceMatrix.needsUpdate=true;
+ // battle noise while the lines touch, and the horde's tread when nothing stands in its way
+ if(playing&&fight&&(fightT-=dt)<=0){fightT=rnd(.09,.2)*(open?.7:1);play('thud',open?.09:.07,rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
+ if(playing&&g.state==='play'&&!open&&g.S<=.05&&g.f>HOLD&&(marchT-=dt)<=0){marchT=.34;play('boom',.12+.3*clamp((g.f-HOLD)/6,0,1),1.5);shake=Math.max(shake,.04+.1*clamp((g.f-HOLD)/6,0,1))}
+ stepPts(dt);
+ // the camera slides a little with the cannon, like the ad's
+ camX+=(g.x*.22-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.45,cx=camX+.07+rnd(-sh,sh),cz=rnd(-sh,sh);
+ camera.position.set(cx,CAMY,CAMZ+cz);camera.lookAt(cx,0,LOOKZ+cz);
+}
+return{scene,camera,build,frame,resize,grab:()=>game.x,
+ steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*12.6*Math.max(1,innerWidth/innerHeight/.8),-SNOW.XMAX,SNOW.XMAX)},again:()=>build()}};
+
+// the cannon mode's three maps are three scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road, 3 the snow fort
+{const maps=[MODES.cannon,cliffRoad,snowFort],made=[];let c=null;
+ MODES.cannon=()=>({get scene(){return c.scene},get camera(){return c.camera},build:l=>{$('end').classList.remove('fort');c=made[l]||(made[l]=maps[l]());c.build(l)},
   frame:dt=>c.frame(dt),resize:a=>c.resize(a),grab:()=>c.grab(),steer:(tx,d)=>c.steer(tx,d),again:n=>c.again(n)})}
 
 /* Start: a mode asked for in the address waits behind "tap to start" on its first scene; otherwise the picker comes first. */

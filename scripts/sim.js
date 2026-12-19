@@ -101,6 +101,12 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Cliff,BOT}=new Function(s+';return CLIFF')();
  for(const play of[true,false]){const g=new Cliff();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play&&g.state==='play')g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('cliff',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cliff broken')}}
+// snow fort map: the bot stocks the corridor, digs out the x99 room, then digs toward x999 and tops up x99 when the open ground runs low; a cannon left where it starts, or played the way the ad's player does, must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Snow,BOT,CX,ROOM}=new Function(s+';return SNOW')(),xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0];
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>null,'lose'],['ad',g=>g.t<8?CX:!g.room.L.out?xl:g.t<27?xr:g.t<33?CX:xr,'lose']]){const g=new Snow();BOT.mid=BOT.left=false;let t=0;
+  while(g.state!=='win'&&g.state!=='lose'&&t<200){const x=g.state==='play'?ctl(g):null;if(x!=null)g.tx=x;g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('snow',name,g.state,'t='+t.toFixed(0)+'s','trenches',g.room.L.d.toFixed(1),g.room.R.d.toFixed(1));if(g.state!==want)throw new Error('snow broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Wool}=new Function(s+';return{Wool}')();
