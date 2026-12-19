@@ -10,6 +10,7 @@ const GAMES={
   carjam:{what:'tap cars in a jammed parking lot so they drive out along the arrows on their roofs into a few P slots, where a huge crowd of the same colour behind a rope boards them',re:/주차|(차|자동차|버스).{0,8}(빼|탈출|막혀|막힌)|카\s?잼|\bcar ?jam\b|\bparking\b|\bhey!? move\b/i},
   wool:{what:'a thick knitted wool rope snake with an orange dragon head, striped in many colours, creeps out of a tall yarn coil along a white track shaped like a 6 toward a small orange cat; tapping small knitted arrow blocks whose arrow path is clear sends them to wooden holders where they turn into numbered bobbins and unravel stitches of their colour from the snake; a round red FAIL badge when the head reaches the cat; a second scene is a sandy island wrapped in rings of the same rope',re:/털실|뜨개|실타래|실뭉치|니트|양털|울\s?크러시|\bwool\b|\byarn\b|\bknit|\bunravel/i},
   pin:{what:'pull pins in the right order so treasure falls and lava or water is kept away from a character',re:/(?<![가-힣])핀|용암|\bpins?\b|\blava\b/i},
+  snow:{what:'seen from high above, a blue cannon at the bottom of a walled gray stone road in the snow fires small squads of blue soldiers; ahead a narrow corridor with a blue x20 gate runs between two snowy rooms that end in slanted yellow x99 and x999 gates, both rooms packed with snow that the squads dig trenches through, the right one a maze of low cross walls; a vast red horde fills the yard beyond the gates and pours down the corridor; blue soldiers burst out of the x99 gate in a wide half circle; it ends on a gray "Defeat in Battle" card with a cracked silver shield over crossed swords',re:/눈\s?(성|밭)|설원|요새|[x×]\s?999|\bsnow\b|\bfort(ress)?\b|defeat in battle/i},
   cliff:{what:'seen from behind and above, a tiny dark cannon on a sand platform over a dark chasm fires small blue soldiers up at a yellow x99 gate standing between two gold crates marked 10 and 300 that carry bundles of launcher tubes; beyond the gate a winding path climbs a cliff to a plateau packed solid with red soldiers; breaking the 10 crate shows Level UP and gives a blue multi-tube launcher; an armoured spiked boss with a lance and an HP bar drops onto the path and walks down it',re:/절벽|벼랑|낭떠러지|협곡|고원|\bcliffs?\b|\bchasm\b|\bravine\b|\bplateau\b/i},
   cannon:{what:'seen from high above, a small cannon at the bottom of a sand road fires tiny blue soldiers; shots that pass two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate; shooting gold boxes marked 10 and 300 swaps the cannon for a six-barrel gun and then a giant gatling, before an armored red boss with a mace walks down to smash it',re:/대포|개틀링|기관총|총\s?(쏘|쏴|쏜)|\bcannons?\b|\bgatling\b|\bminiguns?\b/i},
   army:{what:'a small blue archer squad at the bottom of a stone bridge at night auto-shoots arrows, grows by walking into a column of blue +1 boxes, shoots down a gate with a counter (300) to free yellow +99 boxes, and holds off a huge red army and an armored boss; then picks x7 or -5 gates on a bright bridge',re:/\+\s?99|궁수|화살|탑\s?로드|top\s?lords?|(문|성문).{0,8}(부수|부숴|깨)|\barchers?\b|\barrows?\b/i},
@@ -27,6 +28,7 @@ const WORLD={
  carjam:/駐車|停车|停車|bãi đỗ|đỗ xe|จอดรถ|\bparkir\b|paradahan|موقف|جراج/i,
  wool:/毛糸|編み物|毛线|毛線|针织|針織|编织|編織|sợi len|cuộn len|\blen\b|ไหมพรม|ถักไหม|\bbenang\b|\bwol\b|\brajut|estambre|\blana\b|صوف|تريكو|خيوط/i,
  pin:/ピン|溶岩|插销|插銷|岩浆|岩漿|rút chốt|dung nham|หมุด|ลาวา|دبوس|دبابيس|حمم/i,
+ snow:/雪の?(砦|城)|雪地|雪原|堡垒|堡壘|要塞|pháo đài|tuyết|หิมะ|ป้อม|\bsalju\b|\bniyebe\b|\bkuta\b|قلعة الثلج|قلعة التلج|حصن/i,
  cliff:/崖|悬崖|懸崖|峡谷|峽谷|vách núi|vực thẳm|หน้าผา|เหว|\btebing\b|\bjurang\b|\bbangin\b|جرف|هاوية/i,
  cannon:/大砲|大炮|ガトリング|加特林|機槍|机枪|đại bác|súng máy|ปืนใหญ่|ปืนกล|\bmeriam\b|senapan mesin|\bkanyon\b|مدفع|رشاش/i,
  army:/弓兵|弓箭|射手|cung thủ|ธนู|\bpemanah\b|mamamana|رماة|سهام/i,
@@ -85,8 +87,8 @@ async function askAI(text,link,images,lang){
   const a=JSON.parse(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
   return{game:Object.hasOwn(GAMES,a.game)?a.game:null,same:a.same===true,summary:String(a.summary||'').slice(0,160)}}
 
-// The cannon ads (a straight lane, a x99 gate) are one game (/p/shooter): each ad opens its own map there (cannon.2 is the second map). A new ad of that kind gets a line in GAMES above and one here.
-const PLAY={cannon:['shooter','cannon'],cliff:['shooter','cannon.2']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
+// The cannon ads (a straight lane, a x99 gate) are one game (/p/shooter): each ad opens its own map there (cannon.2 is the second map, cannon.3 the third). A new ad of that kind gets a line in GAMES above and one here.
+const PLAY={cannon:['shooter','cannon'],cliff:['shooter','cannon.2'],snow:['shooter','cannon.3']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
 async function match({text,images,lang}){
   const url=findLink(text),words=text.replace(url||'','').trim(),link=url?await readLink(url):null;
   const pics=link?.image?[link.image,...images]:images,base={url,linkSeen:link?link.ok:null,summary:'',context:{text:words,linkText:link?.text||'',images:pics}};

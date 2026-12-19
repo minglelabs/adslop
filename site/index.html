@@ -422,6 +422,38 @@ function cliffPic(c){
  for(const[x,y]of[[180,392],[174,404],[186,404],[168,416],[180,416],[192,416]])man(x,y,'#2f7df0','#9fd0ff');
  c.fillStyle='#e8762c';c.fillRect(166,440,6,18);c.fillRect(188,440,6,18);c.fillStyle='#39424c';box(c,170,428,20,34,6,'#39424c')}
 
+/* ---------- Cannon shooter, third map (/p/shooter?m=cannon.3): the snow fort. This only draws its picture. ---------- */
+function snowPic(c){
+ c.fillStyle='#f3f5fa';c.fillRect(0,0,W,H);
+ const poly=(col,...p)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.fill()};
+ // the yard beyond the gates, the stone road, and the two snowy rooms beside the corridor
+ poly('#a59aa1',0,0,W,0,W,120,278,160,284,300,322,H,38,H,70,300,78,165,0,125);
+ poly('#bfb6bc',70,300,284,300,322,H,38,H);poly('#978b91',120,330,240,330,262,H,98,H);
+ poly('#fff',78,172,142,203,142,274,72,274);poly('#fff',211,203,283,172,288,296,211,296);
+ const man=(x,y,col,hi)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,4.6,0,7);c.fill();c.fillStyle=hi;c.beginPath();c.arc(x-1.2,y-1.4,1.7,0,7);c.fill()};
+ // the horde fills the yard down to the yellow gates and pours into the corridor; blue rows from the x20 gate hold it
+ const edge=x=>x<82?125+(x/82)*36:x<142?166+(x-82)*.47:x<211?212:x<278?194-(x-211)*.47:163-(x-278)*.5;
+ for(let y=4,r=0;y<216;y+=9,r++)for(let x=4+(r%2)*4.5;x<W;x+=9)if(y<edge(x)-6)man(x,y,'#d2141e','#ff5a5e');
+ for(let y=220,r=0;y<246;y+=8,r++)for(let x=152+(r%2)*4;x<204;x+=8)man(x,y,'#1f78f0','#8cc4ff');
+ c.fillStyle='rgba(255,255,255,.8)';for(let x=150;x<206;x+=11){c.beginPath();c.arc(x,214+(x%3)*2,5,0,7);c.fill()}
+ // walls: the road's long walls, the yard's slanted ones, the corridor, brick fronts and the cross walls in the rooms
+ const W1='#62636d',W2='#4b4c54';
+ poly(W1,26,H,38,H,70,300,78,165,68,160,58,300);poly(W1,334,H,322,H,284,300,278,160,290,155,298,300);
+ poly(W1,0,112,0,125,78,165,70,152);poly(W1,W,107,W,120,278,160,288,148);
+ c.fillStyle=W1;c.fillRect(141,200,6,104);c.fillRect(206,200,6,104);
+ c.fillStyle=W2;c.fillRect(70,262,44,13);c.fillRect(246,284,44,13);
+ c.fillStyle='#686a74';c.fillRect(100,226,42,5);c.fillRect(211,216,46,5);c.fillRect(240,239,46,5);c.fillRect(211,262,48,5);
+ for(const[x,y]of[[96,224],[255,214],[236,237],[257,260]])c.fillRect(x,y,9,9);
+ // the snow's cut face in the two gaps the squads enter by
+ c.fillStyle='#dfe6f0';c.fillRect(115,266,26,9);c.fillRect(212,288,33,9);
+ // the gates
+ const banner=(x0,y0,x1,y1,t)=>{poly('#ffc812',x0,y0-17,x1,y1-17,x1,y1,x0,y0);poly('#d98f00',x0,y0-4,x1,y1-4,x1,y1,x0,y0);c.save();c.translate((x0+x1)/2,(y0+y1)/2-10);c.rotate(Math.atan2(y1-y0,x1-x0));label(c,t,0,0,17,'#fff','#141414');c.restore();c.fillStyle='#8a5a36';c.fillRect(x0-3,y0-20,5,22);c.fillRect(x1-2,y1-20,5,22)};
+ banner(88,180,142,206,'×99');banner(212,206,276,178,'×999');
+ box(c,147,250,59,26,3,'#2a9de8');c.strokeStyle='#9bdcff';c.lineWidth=2.5;c.strokeRect(148.5,251.5,56,23);label(c,'×20',176.5,264,18,'#fff','#0c3f9e');
+ // squads on the road and the cannon
+ for(const[x,y]of[[172,300],[181,300],[172,309],[181,309],[172,330],[181,330],[172,339],[181,339]])man(x,y,'#1f78f0','#8cc4ff');
+ box(c,166,358,20,26,5,'#3a6fe0');c.fillStyle='#2a4fae';c.fillRect(160,364,7,18);c.fillRect(185,364,7,18);box(c,171,346,10,30,4,'#c4d5e6')}
+
 /* ---------- Zombie bridge (runs in its own frame at /p/bridge). This only draws its card. ---------- */
 function bridgePic(c){
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fb2e6');g.addColorStop(1,'#d3def2');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -497,7 +529,7 @@ function carjamPic(c){
  c.fillStyle='#fff';c.strokeStyle='#13232f';c.lineWidth=3;c.beginPath();c.roundRect(170,136,150,44,22);c.fill();c.stroke();label(c,'HEY! MOVE!',245,158,20,'#13232f','#fff')}
 /* ---------- The cannon shooter (3D, runs in its own frame at /p/shooter): the lane defense ads with x99 gates are one game, each ad a map of it.
    Its card shows a strip of each map's picture; when an attached ad matches one map, that map's own picture is shown and the game opens on it. ---------- */
-function shooterPic(c){const P=[cannonPic,cliffPic],n=P.length,w=W/n,lean=26;
+function shooterPic(c){const P=[cannonPic,cliffPic,snowPic],n=P.length,w=W/n,lean=26;
  P.forEach((pic,i)=>{c.save();c.beginPath();c.moveTo(i*w+(i?lean:0),0);c.lineTo((i+1)*w+(i<n-1?lean:0),0);c.lineTo((i+1)*w-(i<n-1?lean:0),900);c.lineTo(i*w-(i?lean:0),900);c.clip();c.translate((i+.5)*w-W/2,0);pic(c);c.restore()});
  c.strokeStyle='#fff';c.lineWidth=4;for(let i=1;i<n;i++){c.beginPath();c.moveTo(i*w+lean,0);c.lineTo(i*w-lean,900);c.stroke()}}
 /* ---------- Archer squad (3D, runs in its own frame at /p/army). This only draws its card. ---------- */
@@ -531,7 +563,7 @@ const GAMES={
  bridge:{url:'/p/bridge',name:tr('bridgeName'),ad:tr('bridgeAd'),hint:tr('bridgeHint'),pic:bridgePic,crop:150,tall:60},
  net:{url:'/p/net',name:tr('netName'),ad:tr('netAd'),hint:tr('netHint'),pic:netPic,crop:200,tall:110},
  army:{url:'/p/army',name:tr('armyName'),ad:tr('armyAd'),hint:tr('armyHint'),pic:armyPic,crop:150,tall:60},
- shooter:{url:'/p/shooter',name:tr('shooterName'),ad:tr('shooterAd'),hint:tr('shooterHint'),pic:shooterPic,pics:{cannon:cannonPic,'cannon.2':cliffPic},crop:150,tall:60},
+ shooter:{url:'/p/shooter',name:tr('shooterName'),ad:tr('shooterAd'),hint:tr('shooterHint'),pic:shooterPic,pics:{cannon:cannonPic,'cannon.2':cliffPic,'cannon.3':snowPic},crop:150,tall:60},
  castle:{url:'/p/castle',name:tr('castleName'),ad:tr('castleAd'),hint:tr('castleHint'),pic:castlePic,crop:150,tall:60},
  horde:{url:'/p/horde',name:tr('hordeName'),ad:tr('hordeAd'),hint:tr('hordeHint'),pic:hordePic,crop:150,tall:60},
  pin:{C:Pin,name:tr('pinName'),ad:tr('pinAd'),crop:120,tall:85},
