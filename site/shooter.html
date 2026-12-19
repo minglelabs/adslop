@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cannon Army Rush</title>
-<meta name="claude:search" content="Portrait 3D lane defense with a map picker. A cannon at the bottom of a straight road fires tiny blue soldiers by itself and is steered by dragging left and right. Sand road map: shots through two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate, and gold boxes marked 10 and 300 give a six-barrel gun and a giant gatling. Cliff road map: shots through a yellow x99 gate push up a winding cliff path against a red army until an armoured boss drops in. Multilingual.">
+<meta name="claude:search" content="Portrait 3D lane defense with a map picker. A cannon at the bottom of a straight road fires tiny blue soldiers by itself and is steered by dragging left and right. Sand road map: shots through two x20 gates become wide blue rows that hold a line against a red horde behind an x99 gate, and gold boxes marked 10 and 300 give a six-barrel gun and a giant gatling. Cliff road map: shots through a yellow x99 gate push up a winding cliff path against a red army until an armoured boss drops in. Snow fort map: a cannon on a walled stone road in the snow fires squads at a blue x20 gate in a corridor and into two snow-packed side rooms, where they dig their way to yellow x99 and x999 gates, while a huge red horde presses in from the yard beyond. Multilingual.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1730;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -43,12 +43,22 @@ canvas.gray{filter:grayscale(1) brightness(.75)}
 .map::after{content:"";position:absolute;left:50%;bottom:34%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#2f6fe0;border:2px solid #fff;box-shadow:0 -46px 0 5px #ff2418}
 .map.sand{background:linear-gradient(#202d3c,#2c3a49)}.map.sand::before{background:#cfae88}
 .map.cliff{background:linear-gradient(#c0101b 26%,#7d848c 26%,#1c2a3a 62%)}.map.cliff::before{background:#d3b28b}
+.map.snow{background:linear-gradient(#d81e1e 30%,#f1f4f9 30%)}.map.snow::before{background:#b4aeb1}
 .map i{position:absolute;top:6px;inset-inline-start:9px;font-style:normal;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .map b{position:absolute;left:0;right:0;bottom:0;padding:7px 4px;background:rgba(10,16,30,.72);font-size:14px;text-align:center}
 #pickX{display:none;border:0;border-radius:14px;min-height:48px;min-width:210px;margin-top:8px;font:inherit;font-size:17px;background:#fff;box-shadow:0 5px 0 #b8c4cc;color:#13232f;cursor:pointer}
 #pick.over #pickX{display:block}
 html:lang(th),html:lang(th) body{line-height:1.45}
 html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-spacing:0;padding:10px 26px}
+/* The snow fort map (cannon mode) is lost on its ad's card: a steel band across the screen, a cracked shield over crossed swords, pale letters under it. */
+#fortB{display:none;position:relative;width:100vw;height:62px;margin:46px -24px 34px;background:linear-gradient(#bcc4d2,#98a1b2 55%,#8a93a5);border-top:3px solid #dfe4ec;border-bottom:3px solid #6b7485;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+#fortB::before,#fortB::after{content:"«";position:absolute;top:50%;left:9%;transform:translateY(-54%);font:900 54px/1 system-ui,sans-serif;color:rgba(235,240,247,.55)}
+#fortB::after{content:"»";left:auto;right:9%}
+#fortB svg{position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 5px rgba(0,0,0,.4))}
+[data-mode=cannon] #end.fort.lose{background:rgba(30,34,42,.4)}
+[data-mode=cannon] #end.fort.lose #fortB{display:block}
+[data-mode=cannon] #end.fort.lose #badge{display:none}
+[data-mode=cannon] #end.fort.lose #endH{font-size:30px;letter-spacing:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#d9f1ff;text-shadow:0 2px 0 #1f3550,2px 0 0 #1f3550,-2px 0 0 #1f3550,0 -2px 0 #1f3550,0 4px 6px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -67,17 +77,17 @@ html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-sp
    The first keys belong to the whole game. A mode's own keys start with its key: cannonName, cannonAd (the line under its name in the picker),
    cannonMap1.. (one per map), cannonTip, then whatever its end screen says. */
 const I18N={
-en:{title:"Cannon Army Rush",pick:"Pick a mode and a map",menu:"Modes and maps",back:"Back to the game",start:"Tap to start",win:"Victory",lose:"Defeat",retry:"Try again",next:"Next level",restart:"Start over",again:"Play again",cannonName:"Cannon",cannonAd:"“Shoot the box for a bigger gun!”",cannonMap1:"Sand road",cannonMap2:"Cliff road",cannonTip:"Drag left and right to aim, the cannon fires by itself",cannonWin:"You took down the boss and broke through the ×99 gate.",cannonLose:"Feed the ×20 gates in the middle to hold the line, and break the 300 box fast to get the big gun.",cannonWin2:"You brought down the boss and took the plateau.",cannonLose2:"Break the 10 box first to level up, then keep firing through the ×99 gate when the boss comes down.",cannonLevelUp:"Level UP"},
-ko:{title:"대포 부대 돌파",pick:"모드와 맵을 골라요",menu:"모드·맵",back:"하던 판으로",start:"탭해서 시작",win:"승리",lose:"패배",retry:"다시 하기",next:"다음 판",restart:"처음부터",again:"한 번 더",cannonName:"대포",cannonAd:"“상자 쏘면 총이 바뀜!”",cannonMap1:"모랫길",cannonMap2:"절벽길",cannonTip:"끌어서 좌우로 조준하면 대포가 알아서 쏴요",cannonWin:"보스를 쓰러뜨리고 ×99 문을 돌파했어요.",cannonLose:"가운데 ×20 문으로 쏴서 줄을 버티고, 300 상자를 빨리 깨서 큰 총을 얻어보세요.",cannonWin2:"보스를 쓰러뜨리고 고원을 차지했어요.",cannonLose2:"10 상자부터 깨서 레벨업하고, 보스가 내려오면 ×99 문으로 계속 쏴서 막아보세요.",cannonLevelUp:"레벨 업!"},
-ja:{title:"大砲部隊の突破",pick:"モードとマップを選ぼう",menu:"モード・マップ",back:"ゲームに戻る",start:"タップでスタート",win:"勝利",lose:"敗北",retry:"もう一度",next:"次へ",restart:"最初から",again:"もう一回遊ぶ",cannonName:"大砲",cannonAd:"“箱を撃つと銃が変わる！”",cannonMap1:"砂の道",cannonMap2:"崖の道",cannonTip:"左右にドラッグして狙う、発射は自動",cannonWin:"ボスを倒して×99ゲートを突破した。",cannonLose:"真ん中の×20ゲートに撃って戦線を保ち、300の箱を早く壊して大きな銃を手に入れよう。",cannonWin2:"ボスを倒して高台を占領した。",cannonLose2:"まず10の箱を壊してレベルアップし、ボスが下りてきたら×99ゲートに撃ち続けて止めよう。",cannonLevelUp:"レベルアップ！"},
-'zh-Hans':{title:"大炮军团突围",pick:"选择模式和地图",menu:"模式和地图",back:"回到游戏",start:"点击开始",win:"胜利",lose:"失败",retry:"再来一次",next:"下一关",restart:"从头开始",again:"再玩一次",cannonName:"大炮",cannonAd:"“打箱子换大枪！”",cannonMap1:"沙路",cannonMap2:"悬崖路",cannonTip:"左右拖动瞄准，大炮自动发射",cannonWin:"你击倒了首领，冲破了 ×99 大门。",cannonLose:"朝中间的 ×20 门射击守住战线，再尽快打破 300 箱子拿到大机枪。",cannonWin2:"你击倒了首领，占领了高地。",cannonLose2:"先打破 10 箱子升级，首领下来时持续朝 ×99 门射击挡住它。",cannonLevelUp:"升级！"},
-'zh-Hant':{title:"大砲軍團突圍",pick:"選擇模式和地圖",menu:"模式和地圖",back:"回到遊戲",start:"點擊開始",win:"勝利",lose:"失敗",retry:"再來一次",next:"下一關",restart:"從頭開始",again:"再玩一次",cannonName:"大砲",cannonAd:"“打箱子換大槍！”",cannonMap1:"沙路",cannonMap2:"懸崖路",cannonTip:"左右拖曳瞄準，大砲自動發射",cannonWin:"你擊倒了首領，衝破了 ×99 大門。",cannonLose:"朝中間的 ×20 門射擊守住戰線，再盡快打破 300 箱子拿到大機槍。",cannonWin2:"你擊倒了首領，占領了高地。",cannonLose2:"先打破 10 箱子升級，首領下來時持續朝 ×99 門射擊擋住它。",cannonLevelUp:"升級！"},
-vi:{title:"Đại bác xông trận",pick:"Chọn chế độ và bản đồ",menu:"Chế độ và bản đồ",back:"Quay lại trò chơi",start:"Chạm để bắt đầu",win:"Chiến thắng",lose:"Thất bại",retry:"Chơi lại",next:"Màn tiếp",restart:"Chơi lại từ đầu",again:"Chơi lần nữa",cannonName:"Đại bác",cannonAd:"“Bắn hộp để đổi súng to!”",cannonMap1:"Đường cát",cannonMap2:"Đường vách núi",cannonTip:"Kéo sang trái phải để ngắm, đại bác tự bắn",cannonWin:"Bạn đã hạ trùm và phá cổng ×99.",cannonLose:"Bắn qua các cổng ×20 ở giữa để giữ chiến tuyến, và phá nhanh hộp 300 để lấy súng lớn.",cannonWin2:"Bạn đã hạ trùm và chiếm được cao nguyên.",cannonLose2:"Phá hộp 10 trước để lên cấp, rồi khi trùm đi xuống hãy bắn liên tục qua cổng ×99 để chặn nó.",cannonLevelUp:"Lên cấp!"},
-th:{title:"ปืนใหญ่ฝ่าด่าน",pick:"เลือกโหมดและแผนที่",menu:"โหมดและแผนที่",back:"กลับไปเล่นต่อ",start:"แตะเพื่อเริ่ม",win:"ชนะ",lose:"แพ้",retry:"เล่นอีกครั้ง",next:"ด่านต่อไป",restart:"เริ่มใหม่ตั้งแต่ต้น",again:"เล่นอีกรอบ",cannonName:"ปืนใหญ่",cannonAd:"“ยิงกล่องเพื่อเปลี่ยนปืนให้ใหญ่ขึ้น!”",cannonMap1:"ถนนทราย",cannonMap2:"ทางหน้าผา",cannonTip:"ลากซ้ายขวาเพื่อเล็ง ปืนใหญ่ยิงเอง",cannonWin:"คุณล้มบอสและฝ่าประตู ×99 ได้แล้ว",cannonLose:"ยิงผ่านประตู ×20 ตรงกลางเพื่อยันแนวรบไว้ แล้วรีบทำลายกล่อง 300 เพื่อรับปืนใหญ่ยักษ์",cannonWin2:"คุณล้มบอสและยึดที่ราบสูงได้แล้ว",cannonLose2:"ทำลายกล่อง 10 ก่อนเพื่ออัปเลเวล แล้วพอบอสเดินลงมาให้ยิงผ่านประตู ×99 ต่อเนื่องเพื่อสกัดไว้",cannonLevelUp:"เลเวลอัป!"},
-id:{title:"Meriam Pasukan Menerobos",pick:"Pilih mode dan peta",menu:"Mode dan peta",back:"Kembali ke permainan",start:"Ketuk untuk mulai",win:"Menang",lose:"Kalah",retry:"Coba lagi",next:"Level berikutnya",restart:"Ulang dari awal",again:"Main lagi",cannonName:"Meriam",cannonAd:"“Tembak kotaknya, senjata jadi besar!”",cannonMap1:"Jalan pasir",cannonMap2:"Jalan tebing",cannonTip:"Geser kiri-kanan untuk membidik, meriam menembak sendiri",cannonWin:"Kamu menumbangkan bos dan menembus gerbang ×99.",cannonLose:"Tembak lewat gerbang ×20 di tengah untuk menahan garis, lalu cepat hancurkan kotak 300 untuk mendapat senapan besar.",cannonWin2:"Kamu menumbangkan bos dan merebut dataran tinggi.",cannonLose2:"Hancurkan kotak 10 dulu untuk naik level, lalu saat bos turun terus tembak lewat gerbang ×99 untuk menahannya.",cannonLevelUp:"Naik Level!"},
-tl:{title:"Sugod, Hukbong Kanyon",pick:"Pumili ng mode at mapa",menu:"Mga mode at mapa",back:"Bumalik sa laro",start:"I-tap para magsimula",win:"Panalo",lose:"Talo",retry:"Subukan ulit",next:"Susunod na level",restart:"Ulitin sa simula",again:"Maglaro ulit",cannonName:"Kanyon",cannonAd:"“Barilin ang kahon para lumaki ang baril!”",cannonMap1:"Daang buhangin",cannonMap2:"Daang bangin",cannonTip:"I-drag pakaliwa't pakanan para umasinta, kusang pumuputok ang kanyon",cannonWin:"Napabagsak mo ang boss at nalusutan ang ×99 na gate.",cannonLose:"Paputukan ang mga ×20 na gate sa gitna para mapanatili ang linya, at basagin agad ang kahong 300 para makuha ang malaking baril.",cannonWin2:"Napabagsak mo ang boss at nasakop ang talampas.",cannonLose2:"Basagin muna ang kahong 10 para mag-level up, tapos kapag bumaba ang boss, tuloy-tuloy na paputukan ang ×99 na gate para mapigilan ito.",cannonLevelUp:"Level Up!"},
-ar:{title:"اقتحام جيش المدفع",pick:"اختر الوضع والخريطة",menu:"الأوضاع والخرائط",back:"العودة إلى اللعبة",start:"اضغط للبدء",win:"انتصار",lose:"هزيمة",retry:"حاول مجددًا",next:"المستوى التالي",restart:"من البداية",again:"العب مرة أخرى",cannonName:"المدفع",cannonAd:"“أطلق على الصندوق لتحصل على سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمينًا ويسارًا للتصويب، والمدفع يطلق تلقائيًا",cannonWin:"أسقطت الزعيم واخترقت بوابة ‎×99‎.",cannonLose:"صوّب على بوابات ‎×20‎ في الوسط لتصمد في الخط، واكسر صندوق 300 بسرعة لتحصل على المدفع الكبير.",cannonWin2:"أسقطت الزعيم واستوليت على الهضبة.",cannonLose2:"اكسر صندوق 10 أولًا لترتقي بالمستوى، ثم واصل الإطلاق عبر بوابة ‎×99‎ عندما ينزل الزعيم لتوقفه.",cannonLevelUp:"ترقية!"},
-arz:{title:"اقتحام جيش المدفع",pick:"اختار الوضع والخريطة",menu:"الأوضاع والخرايط",back:"ارجع للعبة",start:"دوس عشان تبدأ",win:"كسبت",lose:"خسرت",retry:"جرّب تاني",next:"المستوى اللي بعده",restart:"من الأول",again:"العب تاني",cannonName:"المدفع",cannonAd:"“اضرب الصندوق عشان تاخد سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمين وشمال عشان تنشّن، والمدفع بيضرب لوحده",cannonWin:"وقّعت الزعيم وعدّيت بوابة ‎×99‎.",cannonLose:"اضرب على بوابات ‎×20‎ اللي في النص عشان تمسك الخط، واكسر صندوق 300 بسرعة عشان تاخد المدفع الكبير.",cannonWin2:"وقّعت الزعيم وخدت الهضبة.",cannonLose2:"اكسر صندوق 10 الأول عشان تعلّي المستوى، وبعدين لما الزعيم ينزل فضّل اضرب من بوابة ‎×99‎ عشان توقفه.",cannonLevelUp:"ليفل أب!"}};
+en:{title:"Cannon Army Rush",pick:"Pick a mode and a map",menu:"Modes and maps",back:"Back to the game",start:"Tap to start",win:"Victory",lose:"Defeat",retry:"Try again",next:"Next level",restart:"Start over",again:"Play again",cannonName:"Cannon",cannonAd:"“Shoot the box for a bigger gun!”",cannonMap1:"Sand road",cannonMap2:"Cliff road",cannonTip:"Drag left and right to aim, the cannon fires by itself",cannonWin:"You took down the boss and broke through the ×99 gate.",cannonLose:"Feed the ×20 gates in the middle to hold the line, and break the 300 box fast to get the big gun.",cannonWin2:"You brought down the boss and took the plateau.",cannonLose2:"Break the 10 box first to level up, then keep firing through the ×99 gate when the boss comes down.",cannonLevelUp:"Level UP",cannonMap3:"Snow fort",cannonWin3:"Your troops poured through the ×999 gate and swept the red horde away.",cannonLose3:"Hold the middle with ×20, dig through the snow on the left to open ×99, and keep digging toward ×999 whenever the horde is pushed back.",cannonLoseH3:"Defeat in Battle"},
+ko:{title:"대포 부대 돌파",pick:"모드와 맵을 골라요",menu:"모드·맵",back:"하던 판으로",start:"탭해서 시작",win:"승리",lose:"패배",retry:"다시 하기",next:"다음 판",restart:"처음부터",again:"한 번 더",cannonName:"대포",cannonAd:"“상자 쏘면 총이 바뀜!”",cannonMap1:"모랫길",cannonMap2:"절벽길",cannonTip:"끌어서 좌우로 조준하면 대포가 알아서 쏴요",cannonWin:"보스를 쓰러뜨리고 ×99 문을 돌파했어요.",cannonLose:"가운데 ×20 문으로 쏴서 줄을 버티고, 300 상자를 빨리 깨서 큰 총을 얻어보세요.",cannonWin2:"보스를 쓰러뜨리고 고원을 차지했어요.",cannonLose2:"10 상자부터 깨서 레벨업하고, 보스가 내려오면 ×99 문으로 계속 쏴서 막아보세요.",cannonLevelUp:"레벨 업!",cannonMap3:"눈 성",cannonWin3:"×999 문을 뚫고 붉은 군단을 쓸어버렸어요.",cannonLose3:"가운데 ×20으로 버티다가 왼쪽 눈을 파서 ×99를 열고, 군단이 밀려난 틈에 오른쪽 ×999 길을 파보세요.",cannonLoseH3:"전투 패배"},
+ja:{title:"大砲部隊の突破",pick:"モードとマップを選ぼう",menu:"モード・マップ",back:"ゲームに戻る",start:"タップでスタート",win:"勝利",lose:"敗北",retry:"もう一度",next:"次へ",restart:"最初から",again:"もう一回遊ぶ",cannonName:"大砲",cannonAd:"“箱を撃つと銃が変わる！”",cannonMap1:"砂の道",cannonMap2:"崖の道",cannonTip:"左右にドラッグして狙う、発射は自動",cannonWin:"ボスを倒して×99ゲートを突破した。",cannonLose:"真ん中の×20ゲートに撃って戦線を保ち、300の箱を早く壊して大きな銃を手に入れよう。",cannonWin2:"ボスを倒して高台を占領した。",cannonLose2:"まず10の箱を壊してレベルアップし、ボスが下りてきたら×99ゲートに撃ち続けて止めよう。",cannonLevelUp:"レベルアップ！",cannonMap3:"雪の砦",cannonWin3:"×999ゲートを突破して赤い軍団を一掃した。",cannonLose3:"真ん中の×20で持ちこたえ、左の雪を掘って×99を開き、軍団が押し戻されている間に右の×999への道を掘り進めよう。",cannonLoseH3:"戦闘に敗北"},
+'zh-Hans':{title:"大炮军团突围",pick:"选择模式和地图",menu:"模式和地图",back:"回到游戏",start:"点击开始",win:"胜利",lose:"失败",retry:"再来一次",next:"下一关",restart:"从头开始",again:"再玩一次",cannonName:"大炮",cannonAd:"“打箱子换大枪！”",cannonMap1:"沙路",cannonMap2:"悬崖路",cannonTip:"左右拖动瞄准，大炮自动发射",cannonWin:"你击倒了首领，冲破了 ×99 大门。",cannonLose:"朝中间的 ×20 门射击守住战线，再尽快打破 300 箱子拿到大机枪。",cannonWin2:"你击倒了首领，占领了高地。",cannonLose2:"先打破 10 箱子升级，首领下来时持续朝 ×99 门射击挡住它。",cannonLevelUp:"升级！",cannonMap3:"雪地堡垒",cannonWin3:"你的士兵冲出 ×999 大门，把红色军团一扫而空。",cannonLose3:"先用中间的 ×20 顶住，挖开左边的积雪打开 ×99，再趁军团被逼退时挖通右边通往 ×999 的路。",cannonLoseH3:"战斗失败"},
+'zh-Hant':{title:"大砲軍團突圍",pick:"選擇模式和地圖",menu:"模式和地圖",back:"回到遊戲",start:"點擊開始",win:"勝利",lose:"失敗",retry:"再來一次",next:"下一關",restart:"從頭開始",again:"再玩一次",cannonName:"大砲",cannonAd:"“打箱子換大槍！”",cannonMap1:"沙路",cannonMap2:"懸崖路",cannonTip:"左右拖曳瞄準，大砲自動發射",cannonWin:"你擊倒了首領，衝破了 ×99 大門。",cannonLose:"朝中間的 ×20 門射擊守住戰線，再盡快打破 300 箱子拿到大機槍。",cannonWin2:"你擊倒了首領，占領了高地。",cannonLose2:"先打破 10 箱子升級，首領下來時持續朝 ×99 門射擊擋住它。",cannonLevelUp:"升級！",cannonMap3:"雪地堡壘",cannonWin3:"你的士兵衝出 ×999 大門，把紅色軍團一掃而空。",cannonLose3:"先用中間的 ×20 頂住，挖開左邊的積雪打開 ×99，再趁軍團被逼退時挖通右邊通往 ×999 的路。",cannonLoseH3:"戰鬥失敗"},
+vi:{title:"Đại bác xông trận",pick:"Chọn chế độ và bản đồ",menu:"Chế độ và bản đồ",back:"Quay lại trò chơi",start:"Chạm để bắt đầu",win:"Chiến thắng",lose:"Thất bại",retry:"Chơi lại",next:"Màn tiếp",restart:"Chơi lại từ đầu",again:"Chơi lần nữa",cannonName:"Đại bác",cannonAd:"“Bắn hộp để đổi súng to!”",cannonMap1:"Đường cát",cannonMap2:"Đường vách núi",cannonTip:"Kéo sang trái phải để ngắm, đại bác tự bắn",cannonWin:"Bạn đã hạ trùm và phá cổng ×99.",cannonLose:"Bắn qua các cổng ×20 ở giữa để giữ chiến tuyến, và phá nhanh hộp 300 để lấy súng lớn.",cannonWin2:"Bạn đã hạ trùm và chiếm được cao nguyên.",cannonLose2:"Phá hộp 10 trước để lên cấp, rồi khi trùm đi xuống hãy bắn liên tục qua cổng ×99 để chặn nó.",cannonLevelUp:"Lên cấp!",cannonMap3:"Pháo đài tuyết",cannonWin3:"Quân của bạn tràn qua cổng ×999 và quét sạch bầy quân đỏ.",cannonLose3:"Giữ lối giữa bằng cổng ×20, đào tuyết bên trái để mở cổng ×99, rồi tranh thủ lúc quân đỏ bị đẩy lùi để đào đường tới cổng ×999.",cannonLoseH3:"Thua trận"},
+th:{title:"ปืนใหญ่ฝ่าด่าน",pick:"เลือกโหมดและแผนที่",menu:"โหมดและแผนที่",back:"กลับไปเล่นต่อ",start:"แตะเพื่อเริ่ม",win:"ชนะ",lose:"แพ้",retry:"เล่นอีกครั้ง",next:"ด่านต่อไป",restart:"เริ่มใหม่ตั้งแต่ต้น",again:"เล่นอีกรอบ",cannonName:"ปืนใหญ่",cannonAd:"“ยิงกล่องเพื่อเปลี่ยนปืนให้ใหญ่ขึ้น!”",cannonMap1:"ถนนทราย",cannonMap2:"ทางหน้าผา",cannonTip:"ลากซ้ายขวาเพื่อเล็ง ปืนใหญ่ยิงเอง",cannonWin:"คุณล้มบอสและฝ่าประตู ×99 ได้แล้ว",cannonLose:"ยิงผ่านประตู ×20 ตรงกลางเพื่อยันแนวรบไว้ แล้วรีบทำลายกล่อง 300 เพื่อรับปืนใหญ่ยักษ์",cannonWin2:"คุณล้มบอสและยึดที่ราบสูงได้แล้ว",cannonLose2:"ทำลายกล่อง 10 ก่อนเพื่ออัปเลเวล แล้วพอบอสเดินลงมาให้ยิงผ่านประตู ×99 ต่อเนื่องเพื่อสกัดไว้",cannonLevelUp:"เลเวลอัป!",cannonMap3:"ป้อมหิมะ",cannonWin3:"ทหารของคุณทะลักผ่านประตู ×999 และกวาดกองทัพแดงจนเกลี้ยง",cannonLose3:"ยันตรงกลางด้วยประตู ×20 ขุดหิมะด้านซ้ายเพื่อเปิดประตู ×99 แล้วรีบขุดทางไปประตู ×999 ตอนที่กองทัพแดงถูกดันกลับ",cannonLoseH3:"พ่ายศึก"},
+id:{title:"Meriam Pasukan Menerobos",pick:"Pilih mode dan peta",menu:"Mode dan peta",back:"Kembali ke permainan",start:"Ketuk untuk mulai",win:"Menang",lose:"Kalah",retry:"Coba lagi",next:"Level berikutnya",restart:"Ulang dari awal",again:"Main lagi",cannonName:"Meriam",cannonAd:"“Tembak kotaknya, senjata jadi besar!”",cannonMap1:"Jalan pasir",cannonMap2:"Jalan tebing",cannonTip:"Geser kiri-kanan untuk membidik, meriam menembak sendiri",cannonWin:"Kamu menumbangkan bos dan menembus gerbang ×99.",cannonLose:"Tembak lewat gerbang ×20 di tengah untuk menahan garis, lalu cepat hancurkan kotak 300 untuk mendapat senapan besar.",cannonWin2:"Kamu menumbangkan bos dan merebut dataran tinggi.",cannonLose2:"Hancurkan kotak 10 dulu untuk naik level, lalu saat bos turun terus tembak lewat gerbang ×99 untuk menahannya.",cannonLevelUp:"Naik Level!",cannonMap3:"Benteng salju",cannonWin3:"Pasukanmu menyerbu lewat gerbang ×999 dan menyapu habis gerombolan merah.",cannonLose3:"Tahan bagian tengah dengan ×20, gali salju di kiri untuk membuka ×99, lalu terus gali jalan ke ×999 selagi gerombolan terdorong mundur.",cannonLoseH3:"Kalah Bertempur"},
+tl:{title:"Sugod, Hukbong Kanyon",pick:"Pumili ng mode at mapa",menu:"Mga mode at mapa",back:"Bumalik sa laro",start:"I-tap para magsimula",win:"Panalo",lose:"Talo",retry:"Subukan ulit",next:"Susunod na level",restart:"Ulitin sa simula",again:"Maglaro ulit",cannonName:"Kanyon",cannonAd:"“Barilin ang kahon para lumaki ang baril!”",cannonMap1:"Daang buhangin",cannonMap2:"Daang bangin",cannonTip:"I-drag pakaliwa't pakanan para umasinta, kusang pumuputok ang kanyon",cannonWin:"Napabagsak mo ang boss at nalusutan ang ×99 na gate.",cannonLose:"Paputukan ang mga ×20 na gate sa gitna para mapanatili ang linya, at basagin agad ang kahong 300 para makuha ang malaking baril.",cannonWin2:"Napabagsak mo ang boss at nasakop ang talampas.",cannonLose2:"Basagin muna ang kahong 10 para mag-level up, tapos kapag bumaba ang boss, tuloy-tuloy na paputukan ang ×99 na gate para mapigilan ito.",cannonLevelUp:"Level Up!",cannonMap3:"Kutang niyebe",cannonWin3:"Bumuhos ang mga sundalo mo sa ×999 na gate at nilipol ang pulang hukbo.",cannonLose3:"Pigilan ang gitna gamit ang ×20, hukayin ang niyebe sa kaliwa para mabuksan ang ×99, at ituloy ang paghukay papunta sa ×999 habang napapaatras ang hukbo.",cannonLoseH3:"Talo sa Labanan"},
+ar:{title:"اقتحام جيش المدفع",pick:"اختر الوضع والخريطة",menu:"الأوضاع والخرائط",back:"العودة إلى اللعبة",start:"اضغط للبدء",win:"انتصار",lose:"هزيمة",retry:"حاول مجددًا",next:"المستوى التالي",restart:"من البداية",again:"العب مرة أخرى",cannonName:"المدفع",cannonAd:"“أطلق على الصندوق لتحصل على سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمينًا ويسارًا للتصويب، والمدفع يطلق تلقائيًا",cannonWin:"أسقطت الزعيم واخترقت بوابة ‎×99‎.",cannonLose:"صوّب على بوابات ‎×20‎ في الوسط لتصمد في الخط، واكسر صندوق 300 بسرعة لتحصل على المدفع الكبير.",cannonWin2:"أسقطت الزعيم واستوليت على الهضبة.",cannonLose2:"اكسر صندوق 10 أولًا لترتقي بالمستوى، ثم واصل الإطلاق عبر بوابة ‎×99‎ عندما ينزل الزعيم لتوقفه.",cannonLevelUp:"ترقية!",cannonMap3:"قلعة الثلج",cannonWin3:"اندفع جنودك عبر بوابة ‎×999‎ واكتسحوا الحشد الأحمر.",cannonLose3:"اصمد في الوسط ببوابة ‎×20‎، واحفر الثلج على اليسار لتفتح ‎×99‎، ثم واصل الحفر نحو ‎×999‎ كلما تراجع الحشد.",cannonLoseH3:"هزيمة في المعركة"},
+arz:{title:"اقتحام جيش المدفع",pick:"اختار الوضع والخريطة",menu:"الأوضاع والخرايط",back:"ارجع للعبة",start:"دوس عشان تبدأ",win:"كسبت",lose:"خسرت",retry:"جرّب تاني",next:"المستوى اللي بعده",restart:"من الأول",again:"العب تاني",cannonName:"المدفع",cannonAd:"“اضرب الصندوق عشان تاخد سلاح أكبر!”",cannonMap1:"طريق الرمل",cannonMap2:"طريق الجرف",cannonTip:"اسحب يمين وشمال عشان تنشّن، والمدفع بيضرب لوحده",cannonWin:"وقّعت الزعيم وعدّيت بوابة ‎×99‎.",cannonLose:"اضرب على بوابات ‎×20‎ اللي في النص عشان تمسك الخط، واكسر صندوق 300 بسرعة عشان تاخد المدفع الكبير.",cannonWin2:"وقّعت الزعيم وخدت الهضبة.",cannonLose2:"اكسر صندوق 10 الأول عشان تعلّي المستوى، وبعدين لما الزعيم ينزل فضّل اضرب من بوابة ‎×99‎ عشان توقفه.",cannonLevelUp:"ليفل أب!",cannonMap3:"قلعة التلج",cannonWin3:"عساكرك عدّوا من بوابة ‎×999‎ وكنسوا الجيش الأحمر.",cannonLose3:"امسك النص ببوابة ‎×20‎، واحفر التلج اللي على الشمال عشان تفتح ‎×99‎، وكمّل احفر السكة لـ‎×999‎ كل ما الجيش يرجع لورا.",cannonLoseH3:"خسرت المعركة"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -89,9 +99,9 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 
 /* Cannon mode. Distances are in road units: the cannon stands at z=0 and shoots toward -z. */
 const CANNON=(()=>{
-const Z1=-4,Z2=-7.9,Z99=-16,ZFAR=-32, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor
- PEN=2.3,LANE=2.7,BOXZ=-4.3,            // half width between the gate posts; the gold boxes start this far from the middle; their front face
- PER=13,FULL=100,HOLD=6,LINE=.78;       // blue shots per unit of depth; most the field holds; blue needed to stand still; how far the small guns can push
+const Z1=-4.6,Z2=-9.4,Z99=-19.6,ZFAR=-64, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor (the ad's proportions, the sand is 11.44 wide)
+ PEN=2.35,LANE=2.8,BOXZ=-4.85,          // half width between the gate posts; the gold boxes start this far from the middle; their front face
+ PER=10.5,FULL=100,HOLD=6,LINE=.78;     // blue shots per unit of depth; most the field holds; blue needed to stand still; how far the small guns can push
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const VOLLEY=[[[0,0]],
  [[-.5,0],[0,0],[.5,0],[-.5,.5],[0,.5],[.5,.5]],
@@ -116,7 +126,7 @@ class Cannon{
   this.x+=clamp(clamp(this.tx,-4.6,4.6)-this.x,-18*dt,18*dt);
   if((this.cool-=dt)<=0){this.cool+=this.gun?.32:.28;const v=VOLLEY[this.gun];for(const[a,b]of v)this.shots.push({x:this.x+a,z:-1.2+b,in:0});this.ev.push({k:'shot',n:v.length})}
   const lz=this.lineZ();let through=0;
-  for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],ax=Math.abs(s.x);s.z-=12*dt;let gone=false;
+  for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],ax=Math.abs(s.x);s.z-=14*dt;let gone=false;
    if(this.c<=1&&s.z<=lz+.4){this.stock+=s.in?.5:.08;gone=true}                    // ran straight into the red line
    else if(ax>=LANE){const k=s.x<0?'L':'R';
     if(this.box[k]>0){if(s.z<=BOXZ){gone=true;this.box[k]--;this.ev.push({k:'hit',side:k,x:s.x,left:this.box[k]});
@@ -129,12 +139,12 @@ class Cannon{
   this.flow+=(through/dt-this.flow)*Math.min(1,dt*1.6);this.pen+=(Math.min(1,this.flow/14+(this.flow>.5?.35:0))-this.pen)*Math.min(1,dt*3);
   if((this.rowT-=dt)<=0&&this.pend>=.05){this.rows.push({z:Z2-.4,n:this.pend});this.pend=0;this.rowT=.34}
   const bz=this.backZ();
-  for(let i=this.rows.length-1;i>=0;i--){const r=this.rows[i];r.z-=4*dt;if(r.z<=bz||this.c<0){this.stock+=r.n;this.rows.splice(i,1)}}
+  for(let i=this.rows.length-1;i>=0;i--){const r=this.rows[i];r.z-=5*dt;if(r.z<=bz||this.c<0){this.stock+=r.n;this.rows.splice(i,1)}}
   /* The line. Red presses harder as time passes and the closer blue stands to the x99 gate. */
   const b=this.boss;
-  if(!b&&(this.t>=38||(this.gun===2&&this.c<=1&&this.c>=.97))){this.boss={z:-27,hp:360,max:360,on:false};this.ev.push({k:'boss'})}
+  if(!b&&(this.t>=38||(this.gun===2&&this.c<=1&&this.c>=.97))){this.boss={z:Z99-8.4,hp:360,max:360,on:false};this.ev.push({k:'boss'})}
   let need=Math.min(2+.33*this.t,18)*(.4+.6*clamp(this.c,0,1))+(this.c>LINE+.02?22:0),bossNeed=0;
-  if(b&&b.hp>0){if(!b.on){b.z+=3*dt;if(b.z>=this.lineZ()-.8){b.on=true;this.ev.push({k:'bossOn'})}}
+  if(b&&b.hp>0){if(!b.on){b.z+=3.6*dt;if(b.z>=this.lineZ()-.8){b.on=true;this.ev.push({k:'bossOn'})}}
    if(b.on){b.z=this.lineZ()-.5;bossNeed=25;need+=25}}
   if(this.c>1&&!(b&&b.hp<=0))this.c=Math.max(this.c-.16*dt,this.stock>0?1:-9);
   else{
@@ -222,18 +232,92 @@ const BOT=g=>{if(g.gun===0&&!g.up)return g.box.L?-3.2:0;
  BOT.gate=BOT.gate?g.S<Math.max(g.f,0)*CAP+2.5:g.S<3||g.f<.5&&g.S<6;return BOT.gate?0:3.2};
 return{ZG,BOXZ,GW,BX,CAP,HOLD,BOSS_T,F0,clamp,VOLLEY,COOL,Cliff,BOT}})();
 
+
+/* Cannon mode, third map: the snow fort. The cannon stands at z=0 on a walled stone road and fires squads straight north (-z); dragging slides it left and right.
+   Ahead the road splits in three. Middle: a corridor with a blue x20 gate, where each squad becomes a block that holds the red horde at the corridor's mouth.
+   Left: a room that ends in a yellow x99 gate. Right: a longer room with three cross walls that ends in a yellow x999 gate.
+   Both rooms are packed with snow. Squads that enter one join a pack that digs a trench along the room's way, faster the bigger it is,
+   and when the trench reaches the yellow gate the whole pack walks out through it.
+   x99 clears the ground in front of the fort for a while, x999 sweeps the horde away. Red pushes harder as time goes on, and if its stream reaches the cannon the battle is lost. */
+const SNOW=(()=>{
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner faces of the corridor walls; the corridor's middle
+ ZS=-2.2,ZN=-7.6,ZG=-3.4,HOLD=-7.2,        // corridor: south end, north end (its mouth), the x20 gate, where blue stands when it holds
+ X0=-.15,XMAX=3.7,SP=3.4,RATE=.5,          // the cannon's first spot and reach; squads run this fast and leave this often
+ SCAP=4,RB=.52,                            // blocks the corridor holds; how deep one block stands
+ E0=.25,E2=.0012,VR=1.2,VB=1,              // red eats this many blocks a second, plus E2 times the seconds played squared; red's and blue's walking speed in the corridor
+ W99=6,EP0=5,EP1=.12,PFULL=60,PCAP=72,RMAX=6.2,   // blocks one squad is worth after x99; what red eats on open ground; the stock that fills the half circle of radius RMAX
+ CH=.1,LOSE=-.75;                          // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game
+// A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
+// and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
+const mk=(x0,x1,z0,pts,gate,cost)=>{const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const at=d=>{d=clamp(d,0,len[len.length-1]);let i=1;while(i<pts.length-1&&len[i]<d)i++;const a=pts[i-1],b=pts[i],l=len[i]-len[i-1],k=(d-len[i-1])/l;return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,tx:(b[0]-a[0])/l,tz:(b[1]-a[1])/l}};
+ return{x0,x1,z0,pts,len,at,cost,gate:len[gate],end:len[len.length-1]}};
+const ROOM={
+ L:mk(-2.55,-1.55,-3.4,[[-2.05,-3.4],[-2.05,-4.95],[-3.75,-4.95],[-3.75,-6.9],[-2.85,-8.3],[-2.55,-9.5]],4,()=>1.9),
+ R:mk(1.2,2.5,-2.3,[[1.85,-2.3],[1.85,-3.5],[3.8,-3.5],[3.8,-4.65],[1.9,-4.65],[1.9,-5.9],[3.8,-5.9],[3.8,-7.2],[2.83,-8.35],[2.55,-9.5]],8,d=>3+.58*d)};
+class Snow{
+ constructor(){
+  this.t=0;this.state='play';this.ev=[];this.end=0;
+  this.x=X0;this.tx=X0;this.cool=.45;
+  this.shots=[];                     // squads on the open road {x,z}
+  this.blocks=[];                    // x20 blocks walking up the corridor {z}
+  this.S=0;this.f=ZN-1.1;            // blocks holding the corridor; where red's front is (z)
+  this.P=0;this.R=0;                 // blue on the open ground beyond the gates, in blocks; the radius it holds
+  this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
+ update(dt){
+  if(this.state==='flood'){this.t+=dt;this.R+=14*dt;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
+  if(this.state==='overrun'){this.t+=dt;this.f=Math.min(1.4,this.f+VR*dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
+  if(this.state!=='play')return;
+  this.t+=dt;
+  this.x+=clamp(clamp(this.tx,-XMAX,XMAX)-this.x,-13*dt,13*dt);
+  if((this.cool-=dt)<=0){this.cool+=RATE;this.shots.push({x:this.x,z:-.9});this.ev.push({k:'shot'})}
+  const open=this.R>.6;                       // blue holds the ground outside, so the corridor is clear
+  for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i];s.z-=SP*dt;let gone=true;
+   if(s.x>CL+.12&&s.x<CR-.12){                 // the corridor line: through the x20 gate, unless red already stands in front of it
+    if(!open&&this.f>ZG-.4){if(s.z<=this.f+.15){this.S=Math.min(SCAP,this.S+.06);this.ev.push({k:'clash',x:s.x,z:s.z})}else gone=false}
+    else if(s.z<=ZG){this.blocks.push({z:ZG});this.ev.push({k:'gate',x:s.x})}else gone=false}
+   else if(s.x>=CL-.3&&s.x<=CR+.3){if(s.z<=ZS+.15)this.ev.push({k:'puff',x:s.x,z:ZS+.15});else gone=false}   // the corridor walls' end posts
+   else{const k=s.x<0?'L':'R',r=ROOM[k];
+    if(s.x>=r.x0&&s.x<=r.x1){if(s.z<=r.z0)this.room[k].walk.push({d:0,ox:s.x-r.pts[0][0]});else gone=false}
+    else if(s.z<=r.z0+.1)this.ev.push({k:'puff',x:s.x,z:r.z0+.1});else gone=false}
+   if(gone)this.shots.splice(i,1)}
+  // the rooms: squads walk in along the trench and join the pack at its head, the pack digs on, and at the yellow gate it walks out
+  for(const k of['L','R']){const r=ROOM[k],m=this.room[k],dig=m.d<r.gate;
+   for(let i=m.walk.length-1;i>=0;i--){const w=m.walk[i];w.d+=3*dt;if(w.d>=m.d-Math.min(m.n,40)*.03){m.walk.splice(i,1);m.n++;if(dig){m.e+=1;this.ev.push({k:'dig',side:k})}}}
+   if(dig&&m.n>0){m.e+=CH*m.n*dt;const c=r.cost(m.d),step=Math.min(m.e/c,2.2*dt,r.gate-m.d);m.d+=step;m.e-=step*c}
+   if(m.n>0&&m.d>=r.gate-1e-6){
+    if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=3.8;this.R=Math.max(this.R,1.5);return}
+    this.P=Math.min(PCAP,this.P+m.n*W99);this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
+  // blocks from the x20 gate walk up to the back of the blue that holds the corridor, or out onto the open ground
+  for(let i=this.blocks.length-1;i>=0;i--){const b=this.blocks[i];b.z-=2.4*dt;
+   if(open){if(b.z<=ZN){this.blocks.splice(i,1);this.P=Math.min(PCAP,this.P+1)}}
+   else if(b.z<=Math.max(this.f,HOLD)+this.S*RB+.05){this.blocks.splice(i,1);this.S=Math.min(SCAP,this.S+1);this.ev.push({k:'join'})}}
+  // the front
+  if(this.P>0)this.P=Math.max(0,this.P-(EP0+EP1*this.t)*dt);
+  const Rt=this.P>0?Math.max(1.2,RMAX*Math.sqrt(Math.min(1,this.P/(PFULL*.35)))):0;   // the half circle stays wide until the stock is nearly gone
+  this.R+=clamp(Rt-this.R,-2.6*dt,this.R<1?6*dt:1.7*dt);
+  if(this.R>.6)this.f=Math.max(ZN-.3,this.f-4*dt);
+  else{this.S=Math.max(0,this.S-(E0+E2*this.t*this.t)*dt);      // a full block pushes red back to the mouth, less than one only slows it
+   this.f=this.S>=1?(this.f<HOLD?Math.min(HOLD,this.f+VR*dt):Math.max(HOLD,this.f-VB*dt)):this.f+VR*(1-this.S)*dt}
+  if(this.f>=LOSE){this.state='overrun';this.end=1.5;this.ev.push({k:'overrun'})}}}
+/* Plays by itself: stocks the corridor, opens the x99 room while that stock lasts, then works on the x999 room and goes back to x99 whenever the open ground runs low. */
+const BOT=g=>{const L=g.room.L,xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0],eat=EP0+EP1*g.t;
+ if(!L.out){const have=g.S+g.blocks.length+g.shots.filter(s=>s.x>CL&&s.x<CR).length;BOT.mid=BOT.mid?have<4:have<1.4&&g.f>HOLD-.6;return BOT.mid?CX:xl}
+ const have=g.P+W99*(L.walk.length+L.n+g.shots.filter(s=>s.x<CL-.3).length);BOT.left=BOT.left?have<eat*7:have<eat*3.2;return BOT.left?xl:xr};
+return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,HOLD,X0,XMAX,SCAP,RB,RMAX,PFULL,LOSE,ROOM,Snow,BOT}})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 /* One game, many modes. This first part is shared by every mode: the page, one renderer, one loop, the sounds, dragging, the picker and the end screen.
-   A mode is a rule set in #logic (CANNON, with CLIFF for its second map) and a MODES.<key>() function below that builds its scene the first time the mode is picked.
+   A mode is a rule set in #logic (CANNON, with CLIFF and SNOW for its second and third maps) and a MODES.<key>() function below that builds its scene the first time the mode is picked.
    To add a mode: put its rules in #logic, add MODES.<key>, a line in MENU, and its strings (<key>Name, <key>Ad, <key>Map1.., <key>Tip) in all 11 languages.
    To add a map to a mode: add it to the mode's own levels, to its line in MENU, and a <key>MapN string. */
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);const cv=renderer.domElement;
-// the picker's rows: a mode's key and the look of each of its map tiles (sand or cliff in the style sheet)
-const MENU=[{k:'cannon',maps:['sand','cliff']}];
+// the picker's rows: a mode's key and the look of each of its map tiles (sand, cliff or snow in the style sheet)
+const MENU=[{k:'cannon',maps:['sand','cliff','snow']}];
 const MODES={},made={};
 let cur=null,curKey='',curMap=0,playing=false,started=false,drag=null,endN=0;const keys=new Set();
 // ?m=cannon opens that mode behind "tap to start"; ?m=cannon.2 or #2 opens its second map; #demo plays by itself (for previews)
@@ -294,123 +378,178 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(loop)}
 
-/* ---------- Cannon mode: the cannon on the sand road. Scene and effects for the rules in CANNON. ---------- */
+/* ---------- Cannon mode: the cannon on the sand road. Scene and effects for the rules in CANNON.
+   Everything is drawn to match the ad it comes from: the same camera (45 degrees down, a long lens), the same proportions and the same colours.
+   All shapes are boxes, cylinders and canvas textures made here. ---------- */
 MODES.cannon=()=>{
 const{Z1,Z2,Z99,ZFAR,BOXZ,clamp,Cannon,BOT}=CANNON;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x202d3c);
-const camera=new THREE.PerspectiveCamera(37,1,1,160);
-scene.add(new THREE.HemisphereLight(0xffffff,0x8d7c68,.66));
-const sun=new THREE.DirectionalLight(0xfff1dc,.62);sun.position.set(-9,24,7);sun.target.position.set(0,0,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-12,right:12,top:26,bottom:-20,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
-
-const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
+const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o}),F=(color,o={})=>new THREE.MeshBasicMaterial({color,...o});
 function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const scene=new THREE.Scene();
+// dark teal water all around, a little lighter in the middle of the picture
+scene.background=ctex(64,128,(t,w,h)=>{const g=t.createRadialGradient(w/2,h*.42,2,w/2,h*.5,h*.66);g.addColorStop(0,'#223747');g.addColorStop(.55,'#1b303e');g.addColorStop(1,'#12212c');t.fillStyle=g;t.fillRect(0,0,w,h)});
+/* The ad is a 4:5 video: the lens is long (25 degrees top to bottom) and looks 45 degrees down from behind the cannon.
+   A taller phone keeps what the ad shows from side to side and sees more road above and below. */
+const PITCH=44.8*Math.PI/180,DIST=56.9,HALF=.1747;   // HALF = tan of half the angle the ad sees from side to side
+const camera=new THREE.PerspectiveCamera(24.6,1,10,240);
+const resize=a=>{camera.fov=2*Math.atan(HALF/Math.min(a,.8))*180/Math.PI};
+scene.add(new THREE.HemisphereLight(0xffffff,0xb7a591,.74));
+const sun=new THREE.DirectionalLight(0xfff4e2,.42);sun.position.set(-21,24,6);sun.target.position.set(0,0,-10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:30,bottom:-26,near:1,far:80});sun.shadow.bias=-.0012;sun.shadow.radius=3;scene.add(sun,sun.target);
 function box(w,h,d,x,y,z,mat,par=scene,cast=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m}
 function cyl(r1,r2,len,seg,mat,par,cast=true){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg),mat);m.castShadow=cast;par.add(m);return m}
+function flat(w,d,x,y,z,mat,par=scene){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);par.add(m);return m}
 
-/* ---- the road: sand, grass edges, stone walls, dark water around ---- */
-const sandT=ctex(256,256,(t,w,h)=>{t.fillStyle='#cfae88';t.fillRect(0,0,w,h);for(let i=0;i<900;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,240,210':'150,115,70'},${rnd(.04,.13)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,3))}});
+/* ---- the road: pale sand between two grass strips and dark stone walls, standing in the water ---- */
+const SW=5.72,CW=2.6,WALL=6.34,CWALL=3.12,BOT_Z=22;   // half width of the sand; of the red corridor's sand; where the walls stand
+const sandT=ctex(256,256,(t,w,h)=>{t.fillStyle='#d6b899';t.fillRect(0,0,w,h);
+ for(let i=0;i<70;i++){const x=rnd(0,w),y=rnd(0,h),r=rnd(18,60),g=t.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,Math.random()<.5?'rgba(226,200,172,.22)':'rgba(190,156,124,.18)');g.addColorStop(1,'rgba(210,180,150,0)');t.fillStyle=g;for(const dx of[-w,0,w])for(const dy of[-h,0,h])t.fillRect(x+dx-r,y+dy-r,r*2,r*2)}
+ for(let i=0;i<500;i++){t.fillStyle=`rgba(${Math.random()<.5?'240,220,196':'170,138,106'},${rnd(.05,.16)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,3),rnd(1,2))}});
 sandT.wrapS=sandT.wrapT=THREE.RepeatWrapping;
-const stoneT=ctex(128,64,(t,w,h)=>{t.fillStyle='#858c94';t.fillRect(0,0,w,h);t.strokeStyle='rgba(50,56,64,.6)';t.lineWidth=3;t.strokeRect(1,1,w-2,h-2);t.fillStyle='rgba(255,255,255,.12)';t.fillRect(4,4,w-8,10)});
+const stoneT=ctex(64,64,(t,w,h)=>{t.fillStyle='#737b8b';t.fillRect(0,0,w,h);t.fillStyle='rgba(255,255,255,.1)';t.fillRect(3,3,w-6,h/3);t.strokeStyle='#596272';t.lineWidth=3;t.strokeRect(0,0,w,h)});
 stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;
-const SANDM=L(0xffffff,{map:sandT}),GRASS=L(0x7f9f45),EARTH=L(0x59626c),STONE=L(0xffffff,{map:stoneT}),STONE2=L(0x8a9199);
-const BOT_Z=9.5;
-function slab(x0,x1,z0,z1){const w=x1-x0,d=z0-z1,cx=(x0+x1)/2,cz=(z0+z1)/2;                  // z0 is the near edge
- box(w+1.5,.5,d,cx,-.25,cz,GRASS);box(w+1.3,5,d-.1,cx,-3,cz,EARTH);
- const s=new THREE.Mesh(new THREE.PlaneGeometry(w,d),SANDM.clone());s.material.map=sandT.clone();s.material.map.needsUpdate=true;s.material.map.repeat.set(w/6,d/6);s.rotation.x=-Math.PI/2;s.position.set(cx,.02,cz);s.receiveShadow=true;scene.add(s)}
-slab(-5.72,5.72,BOT_Z,Z99);slab(-2.35,2.35,Z99,ZFAR);
-function wall(x0,z0,x1,z1,h=.8,t=.5){const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),m=STONE.clone();m.map=stoneT.clone();m.map.needsUpdate=true;m.map.repeat.set(Math.max(1,Math.round(len/1.1)),1);
- const b=box(dx?len+t:t,h,dz?len:t,(x0+x1)/2,h/2,(z0+z1)/2,m,scene,true);return b}
-wall(-6.35,BOT_Z,-6.35,Z99);wall(6.35,BOT_Z,6.35,Z99);wall(-2.95,Z99,-2.95,ZFAR);wall(2.95,Z99,2.95,ZFAR);
-wall(-6.35,Z99,-2.95,Z99);wall(2.95,Z99,6.35,Z99);wall(-2.5,Z1,-2.5,Z2,.8,.4);wall(2.5,Z1,2.5,Z2,.8,.4);wall(-6.35,Z2,-2.5,Z2,.8,.4);
-// faint rocks in the water on the right
-for(const[x,z,s]of[[10.2,-11,3.4],[9,-16,2.6],[11.5,-6,2.4]]){const r=new THREE.Mesh(new THREE.ConeGeometry(s,s*1.4,5),L(0x2c3a49));r.position.set(x,-3.2,z);r.rotation.y=x;scene.add(r)}
+const SIDE=L(0x56606f),GRASS=L(0x6d8a3a),UNDER=L(0x2a3a49);
+function sand(x0,x1,z0,z1){const w=x1-x0,d=z0-z1,m=L(0xffffff,{map:sandT.clone()});m.map.needsUpdate=true;m.map.repeat.set(w/9,d/9);const s=flat(w,d,(x0+x1)/2,.02,(z0+z1)/2,m);s.receiveShadow=true}
+sand(-SW,SW,BOT_Z,Z99);sand(-CW,CW,Z99,ZFAR);
+box(WALL*2,.4,BOT_Z-Z99,0,-.2,(BOT_Z+Z99)/2,GRASS);box(CWALL*2,.4,Z99-ZFAR,0,-.2,(Z99+ZFAR)/2,GRASS);
+box(.5,.4,BOT_Z-Z99,-SW-.25,-.19,(BOT_Z+Z99)/2,L(0x425c28));box(.4,.4,Z99-ZFAR,-CW-.2,-.19,(Z99+ZFAR)/2,L(0x425c28));box(WALL*2+.3,7,BOT_Z-Z99,0,-3.95,(BOT_Z+Z99)/2,UNDER);box(CWALL*2+.3,7,Z99-ZFAR,0,-3.95,(Z99+ZFAR)/2,UNDER);
+// a wall is a row of stone blocks: lighter on top, darker on the sides
+function wall(x0,z0,x1,z1,h=.72,t=.46){const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),top=L(0xffffff,{map:stoneT.clone()});top.map.needsUpdate=true;const n=Math.max(1,Math.round(len/.95));top.map.repeat.set(dx?n:1,dx?1:n);
+ return box(dx?len+t:t,h,dz?len:t,(x0+x1)/2,h/2,(z0+z1)/2,[SIDE,SIDE,top,SIDE,SIDE,SIDE],scene,true)}
+wall(-WALL,BOT_Z,-WALL,Z99);wall(WALL,BOT_Z,WALL,Z99);wall(-CWALL,Z99,-CWALL,ZFAR);wall(CWALL,Z99,CWALL,ZFAR);
+const PW=2.68;   // the pen between the two x20 gates: its side walls stand this far from the middle
+wall(-PW,Z1,-PW,Z2,.72,.42);wall(PW,Z1,PW,Z2,.72,.42);wall(-WALL,Z2,-PW,Z2,.72,.42);wall(WALL-.9,Z2,WALL,Z2,.72,.42);
+// gray rock falling away into the water beside the red corridor
+{const ROCK=new THREE.MeshLambertMaterial({color:0x475564,flatShading:true});
+ for(const[x,y,z,w,d,tilt,yaw]of[[5.3,-1.7,Z99-9,5,17,-.62,.05],[7.9,-4.1,Z99-3,5,13,-.95,-.12],[6.2,-3.3,Z99-19,4.4,12,-.8,.1],[9.6,-6,Z99+4,4.6,9,-1.05,-.2]]){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.5,d),ROCK);m.position.set(x,y,z);m.rotation.set(0,yaw,tilt);scene.add(m)}}
 
-/* ---- gates: a stone beam on two posts with the number on top; it turns bright blue the first time soldiers pass ---- */
-function gateTex(text,lit,wide){return ctex(wide?1200:512,128,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);if(lit){g.addColorStop(0,'#8be4ff');g.addColorStop(1,'#2a9df0')}else{g.addColorStop(0,'#aab0b6');g.addColorStop(1,'#858c94')}
- t.fillStyle=g;t.fillRect(0,0,w,h);t.strokeStyle=lit?'rgba(255,255,255,.9)':'rgba(70,76,84,.8)';t.lineWidth=8;t.strokeRect(4,4,w-8,h-8);
- t.font=`900 ${wide?112:92}px system-ui,sans-serif`;t.textAlign='center';t.textBaseline='middle';t.lineWidth=12;t.strokeStyle=lit?'#1565b8':'#4a5058';t.strokeText(text,w/2,h/2+4);t.fillStyle='#fff';t.fillText(text,w/2,h/2+4)})}
-const gates=[];
-function gate(i,text,z,w){const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
- for(const s of[-1,1])box(.45,1.4,.6,s*(w/2-.05),.7,0,STONE2,g,true);
- const beam=box(w+.3,.42,1.05,0,1.5,0,STONE2,g,true);
- const top=new THREE.Mesh(new THREE.PlaneGeometry(w+.3,1.05),new THREE.MeshBasicMaterial({map:gateTex(text,false,w>8)}));top.rotation.x=-Math.PI/2;top.position.set(0,1.72,0);g.add(top);
- const glow=new THREE.Mesh(new THREE.PlaneGeometry(w-.6,1.3),new THREE.MeshBasicMaterial({color:0x58c8ff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));glow.position.set(0,.66,0);g.add(glow);
- gates[i]={g,top,beam,glow,text,lit:false,flash:0}}
-gate(0,'×20',Z1,5.4);gate(1,'×20',Z2,5.4);gate(2,'×99',Z99,12.4);
-function lightGate(i,on){const G=gates[i];if(G.lit===on)return;G.lit=on;G.top.material.map=gateTex(on?G.text.replace('×','x'):G.text,on,i===2);G.top.material.needsUpdate=true;G.beam.material=on?L(0x49b6f5,{emissive:0x1a6fb5}):STONE2;G.glow.material.opacity=on?.42:0;if(on)G.flash=1}
+/* ---- gates: a stone board with the number on its face; the first soldiers through turn it bright cyan ---- */
+const FONT='"Arial Black","Arial Rounded MT Bold","Segoe UI Black",system-ui,sans-serif';
+function words(t,parts,cx,cy,stroke,lw){   // parts: [text, size]; drawn side by side around cx, white with a dark outline and a short shadow; '×' is drawn by hand so it is as heavy as the digits
+ t.textBaseline='middle';t.textAlign='left';t.lineJoin=t.lineCap='round';let w=0;const ws=parts.map(([s,px])=>{t.font=`900 ${px}px ${FONT}`;const m=s==='×'?px*.62:t.measureText(s).width;w+=m;return m});
+ for(const pass of[0,1,2]){let x=cx-w/2;parts.forEach(([s,px],i)=>{t.font=`900 ${px}px ${FONT}`;const y=cy+(parts[0][1]-px)*.18,dy=pass?0:lw*.45;t.strokeStyle=pass===0?'rgba(0,0,0,.45)':pass===1?stroke:'#fff';
+  if(s==='×'){const r=px*.2,mx=x+ws[i]*.45,my=y+px*.06+dy;t.lineWidth=pass===2?px*.2:px*.2+lw;t.beginPath();t.moveTo(mx-r,my-r);t.lineTo(mx+r,my+r);t.moveTo(mx+r,my-r);t.lineTo(mx-r,my+r);t.stroke()}
+  else if(pass<2){t.lineWidth=lw;t.strokeText(s,x,y+dy)}else{t.fillStyle='#fff';t.fillText(s,x,y)}x+=ws[i]})}}
+function gateTex(num,lit,w){const cw=Math.round(w*120),ch=150;return ctex(cw,ch,t=>{const g=t.createLinearGradient(0,0,0,ch);
+ if(lit){g.addColorStop(0,'#74dcff');g.addColorStop(.5,'#35bdf4');g.addColorStop(1,'#1c9be4')}else{g.addColorStop(0,'#a2a4a4');g.addColorStop(1,'#8c8e8f')}
+ t.fillStyle=g;t.fillRect(0,0,cw,ch);if(lit){t.fillStyle='rgba(255,255,255,.55)';t.fillRect(0,0,cw,12);t.strokeStyle='rgba(255,255,255,.6)';t.lineWidth=6;t.strokeRect(3,3,cw-6,ch-6)}else{t.fillStyle='rgba(255,255,255,.18)';t.fillRect(0,0,cw,8)}
+ words(t,[['×',lit?96:88],[num,lit?124:116]],cw/2,ch/2+4,lit?'#173d6e':'#2b2d31',lit?17:16)})}
+const glowT=ctex(64,64,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');t.fillStyle=g;t.fillRect(0,0,w,h)});
+const gates=[],GH=.42,GD=1.25;
+function gate(i,num,z,w){const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);
+ const side=L(0x6a727f),front=F(0x7c7f82),face=F(0xffffff,{map:gateTex(num,false,w)}),board=box(w,GH,GD,0,GH/2,0,[side,side,face,side,front,side],g,true);
+ const posts=[-1,1].map(s=>box(.36,GH+.22,GD+.1,s*(w/2+.08),(GH+.22)/2,0,L(0x666e7b),g,true));
+ const glow=flat(w+.6,2.6,0,.05,0,F(0x7fdcff,{map:glowT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),g);
+ gates[i]={g,board,face,front,side,posts,glow,num,w,lit:false,flash:0}}
+gate(0,'20',Z1,PW*2-.4);gate(1,'20',Z2,PW*2-.4);gate(2,'99',Z99,WALL*2-.5);
+function lightGate(i,on){const G=gates[i];if(G.lit===on)return;G.lit=on;G.face.map=gateTex(G.num,on,G.w);G.face.needsUpdate=true;G.front.color.set(on?0x1f93dc:0x7c7f82);G.side.color.set(on?0x2f9fe0:0x6a727f);
+ for(const p of G.posts)p.material.color.set(on?0x39aee8:0x666e7b);G.board.scale.y=on?1.9:1;G.board.position.y=GH/2*(on?1.9:1);G.glow.material.opacity=on?.07:0;if(on)G.flash=1}
+// the pale strip of light across the road where the multiplied soldiers step out of the upper gate
+const strip=flat(SW*2,1.5,0,.045,Z2-.75,F(0xffe9f2,{map:glowT,transparent:true,opacity:0,depthWrite:false}));
 
-/* ---- gold boxes with a gun on top and a counter in front ---- */
-const GOLD=0xf4b532,GOLD2=0xd99418,BLUE=0x2f7df6,BLUE2=0x1c56c9;
-function numTex(n){return ctex(256,128,(t,w,h)=>{t.font='900 104px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineWidth=16;t.strokeStyle='#7a4a08';t.strokeText(n,w/2,h/2+6);t.fillStyle='#fff';t.fillText(n,w/2,h/2+6)})}
-function hexTex(blue,base,hole){return ctex(256,256,(t,w)=>{t.fillStyle=base;t.beginPath();t.arc(128,128,126,0,TAU);t.fill();t.strokeStyle='rgba(255,255,255,.5)';t.lineWidth=5;t.stroke();
- let k=0;const cell=(x,y)=>{const on=k++<blue;t.beginPath();for(let a=0;a<6;a++)t.lineTo(x+21*Math.cos(a*TAU/6),y+21*Math.sin(a*TAU/6));t.closePath();t.fillStyle=on?'#3d8bff':hole;t.fill();t.lineWidth=4;t.strokeStyle=on?'#bfe0ff':'rgba(255,240,180,.75)';t.stroke()};
- cell(128,128);for(let a=0;a<6;a++)cell(128+46*Math.cos(a*TAU/6+.52),128+46*Math.sin(a*TAU/6+.52));for(let a=0;a<12;a++)cell(128+(a%2?92:80)*Math.cos(a*TAU/12),128+(a%2?92:80)*Math.sin(a*TAU/12))})}
+/* ---- gold boxes: a flat gold stand with its number in front and the gun you get standing on it ---- */
+const GOLD=0xf2ae30,GOLD2=0xc97f14,GOLD3=0xffd669,BLUE=0x2f86f6,BLUE2=0x1b55c4,BLUE3=0x6cb8ff;
+const goldTop=ctex(128,128,(t,w,h)=>{const g=t.createLinearGradient(0,0,w,h);g.addColorStop(0,'#ffd76a');g.addColorStop(.5,'#f6b233');g.addColorStop(1,'#e9952a');t.fillStyle=g;t.fillRect(0,0,w,h);t.strokeStyle='#ffe69a';t.lineWidth=8;t.strokeRect(4,4,w-8,h-8);t.strokeStyle='rgba(180,100,10,.55)';t.lineWidth=3;t.strokeRect(11,11,w-22,h-22)});
+function numTex(n){return ctex(256,128,(t,w,h)=>words(t,[[String(n),100]],w/2,h/2+2,'#3a2306',17))}
+const TUBE=new THREE.CylinderGeometry(.235,.235,1,12),BORE=new THREE.CircleGeometry(.165,12),RIM=new THREE.RingGeometry(.165,.235,12);
+// one barrel lying along z with its mouth at +z; returns the materials to recolour
+const P=(color,emissive)=>new THREE.MeshPhongMaterial({color,emissive,specular:0xfff2c0,shininess:45});
+function tube(par,x,y,len,r=1){const m=P(0xe59a1f,0x221000),rim=F(0xffd56b),bore=F(0x6b3a08),c=new THREE.Mesh(TUBE,m);c.scale.set(r,len,r);c.rotation.x=Math.PI/2;c.position.set(x,y,0);c.castShadow=true;par.add(c);
+ const a=new THREE.Mesh(RIM,rim),b=new THREE.Mesh(BORE,bore);a.scale.setScalar(r);b.scale.setScalar(r);a.position.set(x,y,len/2+.005);b.position.set(x,y,len/2+.004);par.add(a,b);return{m,rim,bore}}
+function paint(T,blue){T.m.color.set(blue?BLUE:0xe59a1f);T.m.emissive.set(blue?0x0a2a66:0x221000);T.m.specular.set(blue?0xcfe6ff:0xfff2c0);T.rim.color.set(blue?BLUE3:0xffd56b);T.bore.color.set(blue?0x123a8c:0x6b3a08)}
+// the big gatling: nineteen barrels packed in a drum with a band around it, on a cradle
+const HEX19=[[0,0],...[0,1,2,3,4,5].map(i=>[.5*Math.cos(i*TAU/6),.5*Math.sin(i*TAU/6)]),...[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{const r=i%2?.866:1,a=i*TAU/12;return[r*Math.cos(a),r*Math.sin(a)]})];
+function drum(par,blue){const g=new THREE.Group();par.add(g);const tubes=HEX19.map(([x,y])=>tube(g,x,y,1.7)),shell=P(blue?BLUE2:0xc27a12,blue?0x06204f:0x2e1700),pitM=F(blue?0x0f3a8c:0x8a4f0a),
+ band=cyl(1.3,1.3,.6,24,shell,g);band.rotation.x=Math.PI/2;band.position.z=-.35;const back=cyl(1.12,.8,.35,20,shell,g);back.rotation.x=Math.PI/2;back.position.z=-.95;
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.3,.09,6,24),L(blue?BLUE3:GOLD3));ring.position.z=.02;g.add(ring);const pit=new THREE.Mesh(new THREE.CircleGeometry(1.24,24),pitM);pit.position.z=.5;g.add(pit);
+ if(blue)for(const T of tubes)paint(T,true);return{g,tubes,shell,ring,pitM}}
 const boxes={};
-function goldBox(side,x,n){const g=new THREE.Group();g.position.set(x,0,-5.65);scene.add(g);
- box(2.75,.9,2.7,0,.45,0,L(GOLD),g,true);box(2.95,.16,2.9,0,.08,0,L(GOLD2),g);
- const lab=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.15),new THREE.MeshBasicMaterial({map:numTex(n),transparent:true,depthTest:false}));lab.rotation.x=-1.0;lab.position.set(0,1.0,1.0);lab.renderOrder=5;g.add(lab);
- const gun=new THREE.Group();gun.position.set(0,.95,-.45);g.add(gun);const parts=[];
- if(side==='L'){gun.rotation.set(-.5,.5,0);for(const[i,[a,b]]of[[-.5,0],[0,0],[.5,0],[-.25,.42],[.25,.42],[0,.84]].entries()){const m=L(GOLD),c=cyl(.25,.25,1.7,10,m,gun);c.rotation.x=Math.PI/2;c.position.set(a,.3+b,0);
-   const h=new THREE.Mesh(new THREE.CircleGeometry(.16,10),L(0x8a5a10));h.position.set(a,.3+b,.86);gun.add(h);parts.push(m)}}
- else{gun.rotation.set(-.62,-.35,0);const m=L(GOLD),d=cyl(1.4,1.4,1.25,20,m,gun);d.rotation.x=Math.PI/2;d.position.set(0,1.05,0);
-  const f=new THREE.Mesh(new THREE.CircleGeometry(1.36,24),new THREE.MeshBasicMaterial({map:hexTex(0,'#f7c043','#b0700f')}));f.position.set(0,1.05,.64);gun.add(f);
-  const back=cyl(.7,.9,.5,14,L(GOLD2),gun);back.rotation.x=Math.PI/2;back.position.set(0,1.05,-.8);parts.push(m,f)}
- boxes[side]={g,lab,gun,parts,n,max:n,blue:0,punch:0}}
+function goldBox(side,x,n){const R=side==='R',w=R?2.9:2.65,g=new THREE.Group();g.position.set(x,0,BOXZ-1.4);scene.add(g);
+ box(w,.32,2.8,0,.16,0,[L(GOLD2),L(GOLD2),F(0xffffff,{map:goldTop}),L(GOLD2),F(0xf0a52c),L(GOLD2)],g,true);
+ const lab=flat(R?2.3:2,R?1.15:1,0,.5,1.0,F(0xffffff,{map:numTex(n),transparent:true,depthTest:false}),g);lab.rotation.x=-.95;lab.renderOrder=5;
+ const gun=new THREE.Group();g.add(gun);let tubes,shell=null,ring=null,pitM=null;
+ if(R){gun.position.set(.05,1.75,-.55);gun.rotation.set(-.68,-.55,0);gun.scale.setScalar(1.16);({tubes,shell,ring,pitM}=drum(gun,false));
+  for(const s of[-1,1])box(.3,1.3,.9,s*1.15,.75,-.55,L(GOLD2),g,true);box(2.3,.3,1.6,0,.45,-.45,L(GOLD),g,true)}
+ else{gun.position.set(-.15,.66,-.35);gun.rotation.set(-.6,.72,0);tubes=[[-.5,0],[0,0],[.5,0],[-.25,.43],[.25,.43],[0,.86]].map(([a,b])=>tube(gun,a,b,1.8,1.04));
+  box(1.5,1.1,.26,0,.38,-.96,P(0xe59a1f,0x221000),gun,true)}
+ boxes[side]={g,lab,gun,tubes,shell,ring,pitM,n,max:n,blue:0,punch:0}}
 function setBox(side,left){const B=boxes[side];if(B.n===left)return;B.n=left;B.lab.material.map=numTex(left);B.lab.material.needsUpdate=true;B.punch=1;
- if(side==='L'){const k=Math.floor((1-left/B.max)*6);for(let i=0;i<6;i++)B.parts[i].color.set(i<k?BLUE:GOLD)}
- else{const k=Math.floor((1-left/B.max)*19);if(k!==B.blue){B.blue=k;B.parts[1].material.map=hexTex(k,'#f7c043','#b0700f');B.parts[1].material.needsUpdate=true;B.parts[0].color.set(GOLD).lerp(new THREE.Color(BLUE),k/19*.8)}}}
+ const k=Math.min(B.tubes.length,Math.floor((1-left/B.max)*B.tubes.length*(side==='R'?2.2:1.2)));
+ if(k!==B.blue){for(let i=B.blue;i<k;i++)paint(B.tubes[B.tubes.length-1-i],true);B.blue=k;if(B.shell&&k>=B.tubes.length){B.shell.color.set(BLUE2);B.shell.emissive.set(0x06204f);B.ring.material.color.set(BLUE3);B.pitM.color.set(0x0f3a8c)}}}
 
-/* ---- the cannon: one barrel on red wheels, then the six-barrel gun, then the big gatling ---- */
+/* ---- the cannon: a small barrel on red wheels, then the blue six-barrel gun, then the big blue gatling ---- */
 const cannon=new THREE.Group();scene.add(cannon);const guns=[];
-{const a=new THREE.Group();const br=cyl(.3,.36,1.6,12,L(0xa9c9ea),a);br.rotation.x=Math.PI/2;br.position.set(0,.55,-.35);const ring=cyl(.38,.38,.18,12,L(0x6f8fb5),a);ring.rotation.x=Math.PI/2;ring.position.set(0,.55,-1.05);
- for(const s of[-1,1]){const w=cyl(.44,.44,.2,14,L(0xd6402f),a);w.rotation.z=Math.PI/2;w.position.set(s*.52,.44,.1);const hb=cyl(.14,.14,.24,8,L(0x7a1f16),a);hb.rotation.z=Math.PI/2;hb.position.set(s*.52,.44,.1)}
- box(.7,.3,.9,0,.3,.2,L(0x5b6570),a,true);guns.push(a)}
-{const a=new THREE.Group();box(1.5,.5,.9,0,.3,.75,L(BLUE2),a,true);const bd=cyl(.8,.86,.9,16,L(BLUE),a);bd.rotation.x=Math.PI/2;bd.position.set(0,.85,.55);
- for(let i=0;i<6;i++){const an=i*TAU/6+.52,c=cyl(.27,.27,1.7,10,L(0x3f8cff),a);c.rotation.x=Math.PI/2;c.position.set(Math.cos(an)*.5,.85+Math.sin(an)*.5,-.55);const tip=cyl(.3,.3,.16,10,L(BLUE2),a);tip.rotation.x=Math.PI/2;tip.position.set(Math.cos(an)*.5,.85+Math.sin(an)*.5,-1.38)}
- const mid=cyl(.24,.24,1.7,10,L(BLUE),a);mid.rotation.x=Math.PI/2;mid.position.set(0,.85,-.55);guns.push(a)}
-{const a=new THREE.Group();box(2.2,.9,1.3,0,.5,.75,L(BLUE),a,true);box(2.5,.3,.6,0,.25,1.25,L(BLUE2),a,true);
- const d=cyl(1.15,1.15,1.7,22,L(0x3f8cff),a);d.rotation.x=Math.PI/2;d.position.set(0,1.0,-.45);
- const f=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshBasicMaterial({map:hexTex(19,'#2f7df6','#1c56c9')}));f.rotation.y=Math.PI;f.position.set(0,1.0,-1.31);a.add(f);
- const r=cyl(1.22,1.22,.25,22,L(BLUE2),a);r.rotation.x=Math.PI/2;r.position.set(0,1.0,.2);
- for(let i=0;i<12;i++){const an=i*TAU/12,c=cyl(.2,.2,1.75,8,L(i%2?0x5fa2ff:BLUE2),a);c.rotation.x=Math.PI/2;c.position.set(Math.cos(an)*1.1,1+Math.sin(an)*1.1,-.5)}guns.push(a)}
+{const a=new THREE.Group(),SIL=L(0xb7bdcb,{emissive:0x14171e}),RED=L(0xd9502c),DRK=L(0x6a2015);
+ const tilt=new THREE.Group();tilt.position.set(0,.62,.25);tilt.rotation.x=.22;a.add(tilt);
+ const br=cyl(.33,.25,1.7,14,SIL,tilt);br.rotation.x=Math.PI/2;br.position.z=-.55;const mz=cyl(.31,.31,.3,14,L(0x4f86dc),tilt);mz.rotation.x=Math.PI/2;mz.position.z=-1.22;
+ const hole=new THREE.Mesh(new THREE.CircleGeometry(.2,12),F(0x1e2430));hole.rotation.y=Math.PI;hole.position.z=-1.475;tilt.add(hole);
+ const bk=new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),SIL);bk.position.z=.32;bk.castShadow=true;tilt.add(bk);
+ for(const s of[-1,1]){box(.24,.36,1.1,s*.5,.36,.2,DRK,a,true);for(const z of[-.2,.6]){const w=cyl(.36,.36,.24,14,RED,a);w.rotation.z=Math.PI/2;w.position.set(s*.72,.36,z);const hb=cyl(.15,.15,.24,8,DRK,a);hb.rotation.z=Math.PI/2;hb.position.set(s*.72,.36,z)}}
+ box(.8,.2,1.3,0,.28,.2,DRK,a,true);a.scale.setScalar(.8);guns.push(a)}
+{const a=new THREE.Group(),B1=L(BLUE,{emissive:0x061c48}),B2=L(BLUE2,{emissive:0x04122e}),B3=L(BLUE3,{emissive:0x12356a});
+ const base=cyl(1.15,1.25,.55,6,B2,a);base.position.set(0,.28,.75);base.rotation.y=TAU/12;const hub=cyl(.6,.7,.3,12,B1,a);hub.position.set(0,.68,.8);const cap=cyl(.3,.3,.12,12,B3,a);cap.position.set(0,.86,.8);
+ box(2.1,.7,.8,0,.6,.1,B1,a,true);
+ // six thick barrels side by side like knuckles, the middle ones a little higher and longer
+ for(let i=0;i<6;i++){const u=i-2.5,arc=1-Math.abs(u)/2.5,len=1.3+arc*.3,t=new THREE.Group();t.position.set(u*.37,.72+arc*.3,-.05);t.rotation.x=.3;a.add(t);
+  const c=cyl(.22,.25,len,10,B1,t);c.rotation.x=Math.PI/2;c.position.z=-len/2;const tip=cyl(.26,.26,.2,10,B3,t);tip.rotation.x=Math.PI/2;tip.position.z=-len+.02;const col=cyl(.27,.27,.16,10,B2,t);col.rotation.x=Math.PI/2;col.position.z=-len*.45}
+ a.scale.setScalar(.9);guns.push(a)}
+{const a=new THREE.Group(),B1=L(BLUE,{emissive:0x061c48}),B2=L(BLUE2,{emissive:0x04122e}),B3=L(BLUE3,{emissive:0x12356a});
+ box(2.6,.5,2.2,0,.25,.45,B2,a,true);for(const s of[-1,1])box(.34,1.5,1.2,s*1.3,.95,.35,B1,a,true);
+ const d=new THREE.Group();d.position.set(0,1.55,.1);d.rotation.set(.42,Math.PI,0);a.add(d);drum(d,true);
+ const hub=cyl(.5,.5,.2,14,B3,d);hub.rotation.x=Math.PI/2;hub.position.z=-1.16;const cap=cyl(.86,.86,.12,20,B1,d);cap.rotation.x=Math.PI/2;cap.position.z=-1.1;a.scale.setScalar(.86);guns.push(a)}
 for(const a of guns)cannon.add(a);
 let shownGun=-1,gunPop=0,recoil=0,broken=0;
 function showGun(k){if(shownGun===k)return;shownGun=k;guns.forEach((a,i)=>a.visible=i===k);gunPop=1}
 
-/* ---- soldiers: one small figure per team, drawn thousands of times ---- */
-function figure(body,head,floor,face){const pl=new THREE.PlaneGeometry(.3,.3);pl.rotateX(-Math.PI/2);const parts=[[pl,floor,0,.035,0],[new THREE.BoxGeometry(.2,.24,.16),body,0,.17,0],[new THREE.BoxGeometry(.15,.14,.15),head,0,.36,0]],pos=[],nor=[],col=[];
- for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);if(face)q.rotateY(Math.PI);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
+/* ---- soldiers: one tiny round figure per team, drawn thousands of times and packed tight ---- */
+function figure(body,head,cap){const fl=new THREE.PlaneGeometry(.31,.31);fl.rotateX(-Math.PI/2);
+ const parts=[[fl,body,.03],[new THREE.CylinderGeometry(.12,.14,.22,6),body,.14],[new THREE.IcosahedronGeometry(.135,0),head,.31],[new THREE.IcosahedronGeometry(.075,0),cap,.4]],pos=[],nor=[],col=[];
+ for(const[g,c,y]of parts){const q=g.index?g.toNonIndexed():g;q.translate(0,y,0);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
-const CROWD=3700,kMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const S=.27,NB=3400,NR=4700,kMat=new THREE.MeshLambertMaterial({vertexColors:true});
 function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
-const blueI=inst(figure(0x2458e6,0x4f86ff,0x1a40b8,false),kMat,CROWD),redI=inst(figure(0xd41f1f,0xea4c3d,0xa01414,true),kMat,CROWD);
-const dustI=inst(new THREE.IcosahedronGeometry(.3,0),new THREE.MeshLambertMaterial({color:0xd8d2cc,transparent:true,opacity:.9}),170);
-const setI=(I,n,x,y,z,s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=s;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
+const blueI=inst(figure(0x2057dc,0x3a80ff,0x7cb4ff),kMat,NB),redI=inst(figure(0xa30e16,0xd41a20,0xf2493f),kMat,NR);
+const dustI=inst(new THREE.IcosahedronGeometry(.2,0),new THREE.MeshLambertMaterial({color:0xc4bdbb,emissive:0x141212,flatShading:true}),520);
+const trailI=inst(new THREE.BoxGeometry(.2,.04,1),F(0xffffff,{transparent:true,opacity:.4,depthWrite:false}),260);
+const smokeI=inst(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshLambertMaterial({color:0xfff4e4,emissive:0x55504a,transparent:true,opacity:.92}),60);
+const setI=(I,n,x,y,z,s,sz=s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=sz;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
+// the far end of the red corridor is one long carpet of red heads, the same colours as the figures
+const FARZ=Z99-15,carpetT=ctex(128,128,(t,w,h)=>{t.fillStyle='#a30e16';t.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=c*16+8+(r%2)*0+rnd(-2,2),y=r*16+8+rnd(-2,2);t.fillStyle='#d41a20';t.beginPath();t.arc(x,y-1,6.4,0,TAU);t.fill();t.fillStyle='#f2493f';t.beginPath();t.arc(x,y-3,2.6,0,TAU);t.fill()}});
+carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;carpetT.repeat.set(CW*2/(8*S),(FARZ-ZFAR)/(8*S));
+const carpet=flat(CW*2-.1,FARZ-ZFAR,0,.3,(FARZ+ZFAR)/2,F(0xffffff,{map:carpetT}));
 
-/* ---- the boss: a red armored giant with a silver helmet and a spiked mace ---- */
+/* ---- the boss: a red armoured knight with a silver helmet, a spiked round shield and a striped drill lance ---- */
 const boss=new THREE.Group();scene.add(boss);boss.visible=false;let bossArm,bossBar,bossBarT=-1;
-{const R=L(0xc8262a),D=L(0x7d1518),S=L(0xb9c2cc),K=L(0x6d737b);
- for(const s of[-1,1]){box(.55,1,.6,s*.42,.5,0,D,boss,true);const sh=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),R);sh.position.set(s*1.05,2.35,0);sh.castShadow=true;boss.add(sh);
-  for(const[a,b]of[[0,.6],[s*.45,.35],[0,.2]]){const sp=new THREE.Mesh(new THREE.ConeGeometry(.14,.5,6),S);sp.position.set(s*1.05+a*.6,2.35+b,a?0:.0);sp.rotation.z=-a*1.2;boss.add(sp)}}
- box(1.7,1.5,1.05,0,1.75,0,R,boss,true);box(1.3,.35,1.1,0,1.15,0,K,boss);box(.9,.9,.2,0,1.9,.56,S,boss);
- const hd=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),S);hd.position.set(0,2.95,.05);hd.castShadow=true;boss.add(hd);box(.6,.12,.2,0,2.95,.45,L(0x22262b),boss);
- for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,6),S);h.position.set(s*.42,3.35,0);h.rotation.z=-s*.5;boss.add(h)}
- const la=box(.45,1.3,.5,-1.15,1.6,.1,D,boss,true);la.rotation.x=-.2;
+{const R=L(0xb81c22,{emissive:0x140203}),D=L(0x33373f),S=L(0xaab2bd),K=L(0x6f767f),R2=L(0x8a1117);
+ for(const s of[-1,1]){box(.5,1,.6,s*.42,.5,0,D,boss,true);box(.56,.4,.66,s*.42,.75,.03,R,boss);box(.6,.22,.8,s*.42,.11,.08,K,boss);
+  const sh=new THREE.Mesh(new THREE.SphereGeometry(.56,10,8),R);sh.position.set(s*1.05,2.4,0);sh.castShadow=true;boss.add(sh);
+  for(const[a,b]of[[0,.62],[s*.5,.38],[-s*.3,.42]]){const sp=new THREE.Mesh(new THREE.ConeGeometry(.13,.5,6),S);sp.position.set(s*1.05+a*.7,2.4+b,0);sp.rotation.z=-a*1.3;boss.add(sp)}}
+ box(1.7,1.5,1.05,0,1.8,0,R,boss,true);box(1.34,.34,1.1,0,1.18,0,D,boss);box(1,.95,.2,0,1.95,.56,R2,boss);box(.34,.34,.24,0,2.05,.58,K,boss);
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(.52,12,10),S);hd.position.set(0,3.02,.05);hd.castShadow=true;boss.add(hd);box(.7,.1,.2,0,3.06,.47,L(0x1c2026),boss);for(const x of[-.2,0,.2])box(.07,.3,.2,x,2.84,.45,L(0x1c2026),boss);
+ const pl=new THREE.Mesh(new THREE.ConeGeometry(.17,.75,6),R);pl.position.set(0,3.7,-.1);boss.add(pl);box(1.5,1.7,.12,0,1.75,-.62,R2,boss);
+ // left arm with the shield
+ const la=new THREE.Group();la.position.set(-1.15,2.25,.1);la.rotation.set(-.9,0,.15);boss.add(la);box(.45,1.2,.5,0,-.5,0,D,la,true);
+ const shd=new THREE.Group();shd.position.set(-.1,-1.05,.3);shd.rotation.x=1.25;la.add(shd);const disc=cyl(.88,.88,.16,18,R,shd);const rim=new THREE.Mesh(new THREE.TorusGeometry(.88,.09,6,18),S);rim.rotation.x=Math.PI/2;shd.add(rim);
+ for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.15,.45,6),S),a=i?i*TAU/4:0,r=i?.5:0;sp.position.set(Math.cos(a)*r,.26,Math.sin(a)*r);shd.add(sp)}
+ // right arm with the lance
  bossArm=new THREE.Group();bossArm.position.set(1.15,2.3,0);boss.add(bossArm);box(.45,1.2,.5,0,-.5,.1,D,bossArm,true);
- const hl=cyl(.09,.09,2.4,8,K,bossArm);hl.position.set(0,-1,1.0);hl.rotation.x=Math.PI/2;
- const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1),K);ball.position.set(0,-1,2.3);ball.castShadow=true;bossArm.add(ball);
- for(let i=0;i<10;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.12,.45,5),S),a=i*2.4,b=Math.acos(1-2*(i+.5)/10),v=new THREE.Vector3(Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a));sp.position.copy(v).multiplyScalar(.62).add(ball.position);sp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);bossArm.add(sp)}
- const c=document.createElement('canvas');c.width=256;c.height=40;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(3.6,.56,1);bossBar.position.set(0,4.5,-.6);bossBar.renderOrder=6;boss.add(bossBar);box(1.5,1.6,.12,0,1.7,-.6,L(0x5d0f12),boss);const pl=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,6),R);pl.position.set(0,3.6,-.1);boss.add(pl);boss.scale.setScalar(1.55)}
-function bossDraw(f){f=Math.max(0,Math.round(f*50)/50);if(f===bossBarT)return;bossBarT=f;const c=bossBar.material.map.image,t=c.getContext('2d');t.clearRect(0,0,256,40);t.fillStyle='#2a0d0d';t.fillRect(0,0,256,40);t.fillStyle='#5a1a1a';t.fillRect(5,5,246,30);
- const g=t.createLinearGradient(0,0,246,0);g.addColorStop(0,'#e3261f');g.addColorStop(.75,'#f0531f');g.addColorStop(1,'#ffd23c');t.fillStyle=g;t.fillRect(5,5,246*f,30);bossBar.material.map.needsUpdate=true}
+ const lanceT=ctex(64,64,(t,w,h)=>{for(let i=0;i<8;i++){t.fillStyle=i%2?'#c41f27':'#b9c1cc';t.fillRect(0,i*8,w,8)}});
+ const lance=new THREE.Mesh(new THREE.ConeGeometry(.42,3,12),L(0xffffff,{map:lanceT}));lance.rotation.x=Math.PI/2;lance.position.set(0,-1,1.9);lance.castShadow=true;bossArm.add(lance);
+ const guard=cyl(.6,.6,.16,14,K,bossArm);guard.rotation.x=Math.PI/2;guard.position.set(0,-1,.42);
+ const c=document.createElement('canvas');c.width=256;c.height=44;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(3.2,.55,1);bossBar.position.set(0,4.7,-.6);bossBar.renderOrder=6;boss.add(bossBar);boss.scale.setScalar(1.18)}
+function bossDraw(f){f=Math.max(0,Math.round(f*50)/50);if(f===bossBarT)return;bossBarT=f;const c=bossBar.material.map.image,t=c.getContext('2d');t.clearRect(0,0,256,44);t.fillStyle='#0c0c0e';t.beginPath();t.roundRect?t.roundRect(0,0,256,44,10):t.rect(0,0,256,44);t.fill();
+ const g=t.createLinearGradient(0,0,246,0);g.addColorStop(0,'#ff2a1c');g.addColorStop(.7,'#f0431c');g.addColorStop(1,'#ffc233');t.fillStyle=g;t.fillRect(7,7,242*f,30);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(7,7,242*f,9);bossBar.material.map.needsUpdate=true}
 
-/* ---- little flying chips and puffs ---- */
-const PN=600,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
+/* ---- little flying chips and sparks, and round puffs of smoke ---- */
+const PN=700,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
 const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
-const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.34,vertexColors:true}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
+const dotT=ctex(32,32,(t,w)=>{t.fillStyle='#fff';t.beginPath();t.arc(w/2,w/2,w/2-2,0,TAU);t.fill()});
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.4,vertexColors:true,map:dotT,alphaTest:.5}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
 function burst(x,y,z,color,n,sp=3,up=5){pc.set(color);for(let i=0;i<n;i++){const k=pi++%PN,v=pv[k];ppos[k*3]=x+rnd(-.3,.3);ppos[k*3+1]=y;ppos[k*3+2]=z+rnd(-.3,.3);pcol[k*3]=pc.r;pcol[k*3+1]=pc.g;pcol[k*3+2]=pc.b;v.x=rnd(-sp,sp);v.y=rnd(up*.4,up);v.z=rnd(-sp,sp);v.life=rnd(.35,.8)}}
 function stepPts(dt){for(let k=0;k<PN;k++){const v=pv[k];if(v.life<=0)continue;v.life-=dt;v.y-=15*dt;ppos[k*3]+=v.x*dt;ppos[k*3+1]+=v.y*dt;ppos[k*3+2]+=v.z*dt;if(v.life<=0||ppos[k*3+1]<0){v.life=0;ppos[k*3+1]=-99}}pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+const smoke=Array.from({length:60},()=>({x:0,y:0,z:0,r:0,t:1,d:1}));let si=0;
+function puff(x,y,z,n,r=1,sp=1){for(let i=0;i<n;i++){const s=smoke[si++%60];s.x=x+rnd(-sp,sp);s.y=y+rnd(0,sp*.8);s.z=z+rnd(-sp,sp);s.r=r*rnd(.6,1.2);s.t=0;s.d=rnd(.35,.6)}}
 
 /* ---- sound: every sound is made here from sine waves and noise ---- */
 const BUF={},play=(n,v,rate,at)=>playBuf(BUF[n],v,rate,at);
@@ -423,34 +562,34 @@ sounds(()=>{
  BUF.ting=mkBuf(.22,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1568*t)*.5+Math.sin(TAU*2349*t)*.25)*Math.min(1,t/.003)*Math.exp(-t*16)}});
  // thud: bodies meeting on the line
  BUF.thud=mkBuf(.1,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.16*(n-lp);ph+=TAU*(120-50*t/.1)/sr;a[i]=(Math.sin(ph)*.6+lp*.8)*Math.min(1,t/.002)*Math.exp(-t*30)}});
- // boom: the boss's steps and the mace
+ // boom: the boss's steps and the lance
  BUF.boom=mkBuf(.5,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*7)}})});
 
 let game;
-
+const BX={L:-4.13,R:4.42};
 function build(){game=new Cannon();BOT.c=0;for(let i=0;i<3;i++)lightGate(i,false);
- for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',-4.1,10);goldBox('R',4.1,300);
- showGun(0);gunPop=0;broken=0;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.visible=false;boss.rotation.set(0,0,0);boss.position.y=0;bossBarT=-1;
- clock=0;camX=0;shake=0;built(0)}
+ for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',BX.L,10);goldBox('R',BX.R,300);
+ showGun(0);gunPop=0;broken=0;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.visible=false;boss.rotation.set(0,0,0);boss.position.set(0,0,0);bossBarT=-1;
+ for(const s of smoke)s.t=1;strip.material.opacity=0;clock=0;camX=0;shake=0;built(0)}
 function finish(win){showEnd({win,text:tr(win?'cannonWin':'cannonLose'),main:tr(win?'again':'retry')});if(!win)cv.classList.add('gray')}
 
 /* ---- one frame: step the game, play what happened, draw the crowds ---- */
 let clock=0,camX=0,shake=0,gateT=0,clinkT=0,fightT=0,stepT=0,puffT=0;
-const S=.3,COLS=39,X0=-(COLS-1)/2*S;
+const COLS=41,X0=-(COLS-1)/2*S,MUZ=[1.9,2.1,2.3];
 function frame(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')||keys.has('D')?1:0)-(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')?1:0);if(d)g.tx=clamp(g.tx+d*10*dt,-4.6,4.6)}
   g.update(dt)}
  gateT-=dt;clinkT-=dt;puffT-=dt;
  for(const e of g.ev){
-  if(e.k==='shot'){recoil=1;play('pop',g.gun===2?.34:g.gun?.28:.22,g.gun===2?.72:g.gun?.9:1.2);if(g.gun===2)play('pop',.2,.55)}
+  if(e.k==='shot'){recoil=1;play('pop',g.gun===2?.34:g.gun?.28:.22,g.gun===2?.72:g.gun?.9:1.2);if(g.gun===2)play('pop',.2,.55);burst(g.x,1,-MUZ[g.gun],0xffffff,g.gun?4:2,1.2,1.5)}
   else if(e.k==='lit'){lightGate(e.i,true);tune([1047,1319,1568],'triangle',.07,.06,.18)}
-  else if(e.k==='gate'){gates[e.i].flash=Math.max(gates[e.i].flash,.5);if(gateT<=0){gateT=.09;play('ting',.07,e.i?1.12:.94)}burst(e.x,.5,e.i?Z2:Z1,0x9fe0ff,1,1.5,3)}
-  else if(e.k==='hit'){setBox(e.side,e.left);burst(e.x,1.1,BOXZ+.2,GOLD,2,3,5);if(clinkT<=0){clinkT=.045;play('clink',.16,rnd(.9,1.15))}}
-  else if(e.k==='unlock'){const B=boxes[e.side];burst(B.g.position.x,1.2,B.g.position.z,GOLD,60,6,9);burst(B.g.position.x,1.2,B.g.position.z,0x7fc0ff,30,5,8);scene.remove(B.g);showGun(e.gun);shake=.25;tune([523,659,784,1047,1319],'triangle',.1,.07,.22);noise(.16,.25,500)}
+  else if(e.k==='gate'){gates[e.i].flash=Math.max(gates[e.i].flash,.5);if(gateT<=0){gateT=.09;play('ting',.07,e.i?1.12:.94)}burst(e.x,.6,e.i?Z2:Z1,0xbdefff,1,1.5,3)}
+  else if(e.k==='hit'){setBox(e.side,e.left);burst(e.x,1.1,BOXZ+.2,GOLD3,2,3.5,6);if(Math.random()<.5)burst(e.x,1.1,BOXZ+.2,0x8a5a14,1,4,5);if(Math.random()<(e.side==='R'?.3:.6))puff(e.x,.9,BOXZ-.5,1,.9,.5);if(clinkT<=0){clinkT=.045;play('clink',.16,rnd(.9,1.15))}}
+  else if(e.k==='unlock'){const B=boxes[e.side],bx=B.g.position.x,bz=B.g.position.z;burst(bx,1.2,bz,GOLD3,70,6,10);burst(bx,1.2,bz,0x7fc0ff,30,5,8);puff(bx,.8,bz,12,1.7,1.3);scene.remove(B.g);showGun(e.gun);shake=.25;tune([523,659,784,1047,1319],'triangle',.1,.07,.22);noise(.16,.25,500)}
   else if(e.k==='puff'){burst(e.x,.4,e.z,0xd9d2c8,2,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
-  else if(e.k==='boss'){boss.visible=true;boss.rotation.set(-.3,0,0);boss.position.y=0;bossDraw(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='boss'){boss.visible=true;boss.rotation.set(-.3,0,0);boss.position.y=0;bossDraw(1);puff(0,1,g.boss.z,8,1.6,1.4);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5);}
-  else if(e.k==='bossDead'){burst(0,2,e.z,0xd92a2a,70,6,9);burst(0,2.5,e.z,0xcfd6de,40,5,9);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
+  else if(e.k==='bossDead'){burst(0,2,e.z,0xd92a2a,70,6,9);burst(0,2.5,e.z,0xcfd6de,40,5,9);puff(0,1.5,e.z,10,1.8,1.5);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
   else if(e.k==='flood'){lightGate(2,true);tune([523,659,784,1047,1319,1568],'triangle',.1,.09,.25)}
   else if(e.k==='smash'){shake=.2}
   else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
@@ -459,186 +598,263 @@ function frame(dt){const g=game;clock+=dt;
  const b=g.boss,bossUp=b&&b.hp>0,bossOn=bossUp&&b.on,lz=g.lineZ(),flood=g.state==='flood'||g.state==='win';
  // the cannon
  showGun(g.gun);gunPop=Math.max(0,gunPop-dt*3);recoil=Math.max(0,recoil-dt*9);
- if(!broken){cannon.position.set(g.x,0,recoil*.16);cannon.scale.setScalar(1+gunPop*.35)}
+ if(!broken){cannon.position.set(g.x,0,recoil*.18);cannon.scale.setScalar(1+gunPop*.35)}
  // gates and boxes settle after a flash or a hit
- for(const G of gates){G.flash=Math.max(0,G.flash-dt*2.5);if(G.lit)G.glow.material.opacity=.38+G.flash*.4+.06*Math.sin(clock*6)}
- for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.g.scale.setScalar(1+B.punch*.05);B.gun.position.z=-.45-B.punch*.08}
+ for(const G of gates){G.flash=Math.max(0,G.flash-dt*2.5);if(G.lit)G.glow.material.opacity=.06+G.flash*.3+.02*Math.sin(clock*6)}
+ strip.material.opacity+=((g.rows.length&&g.state==='play'?.62:0)-strip.material.opacity)*Math.min(1,dt*6);
+ for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.g.scale.setScalar(1+B.punch*.05);B.gun.position.y=(k==='R'?1.75:.66)+B.punch*.1}
  // where the two crowds meet, column by column
- const wave=x=>.3*Math.sin(x*1.3+clock*1.1)+.18*Math.sin(x*2.9-clock*1.7)+(bossOn?2.6*Math.exp(-x*x/5):0);
- const open=(x,z)=>{const ax=Math.abs(x);if(z<Z99-.3)return ax<2.3;if(z<Z2-.35)return true;if(z<Z1+.35){if(ax<2.2)return true;return x>2.75&&!g.box.R&&z<Z1-.35}return true};
- const bA=blueI,rA=redI;let bn=0,rn=0,dn=0;
+ const wave=x=>.34*Math.sin(x*1.3+clock*1.1)+.2*Math.sin(x*2.9-clock*1.7)+.12*Math.sin(x*5.3+clock*2.3)+(bossOn?2.8*Math.exp(-x*x/5):0);
+ const open=(x,z)=>{const ax=Math.abs(x);if(Math.abs(z-Z99)<.78)return false;if(z<Z99)return ax<CW-.05;if(z<Z2-.4)return true;if(z<Z1+.4){if(ax<PW-.3)return Math.abs(z-Z2)>.78&&Math.abs(z-Z1)>.78;return x>PW+.3&&!g.box.R&&z<Z1-.4}return ax>PW+.3||z>Z1+.78};
+ const bA=blueI,rA=redI;let bn=0,rn=0,dn=0,tn=0;
  const front=g.c<=1||flood,back=flood?Z2-.5:g.backZ(),blueOn=front&&(g.stock>.5||flood);
  for(let i=0;i<COLS;i++){const x=X0+i*S,w=wave(x),zl=lz+w;
-  // red: from the line back to the far end
-  for(let k=0;rn<CROWD;k++){const z=zl-.22-k*S;if(z<ZFAR+.3)break;if(z>BOT_Z)continue;if(!open(x,z))continue;const h=hash(i,k);setI(rA,rn++,x+(h-.5)*.1,Math.abs(Math.sin(clock*7+h*40))*.05,z+(hash(k,i)-.5)*.1,1.1)}
+  // red: from the line back to where the carpet starts
+  for(let k=0;rn<NR;k++){const z=zl-.2-k*S;if(z<FARZ)break;if(z>BOT_Z)continue;if(!open(x,z))continue;const h=hash(i,k);setI(rA,rn++,x+(k&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*7+h*40))*.05,z+(hash(k,i)-.5)*.14,.95+h*.25)}
   // blue: from the line toward the upper gate, as deep as the stock allows
-  if(blueOn)for(let k=0;bn<CROWD-1000;k++){const z=zl+.3+k*S;if(z>back+.15*Math.sin(x*2+clock))break;if(z<ZFAR||!open(x,z))continue;const h=hash(i+7,k);setI(bA,bn++,x+(h-.5)*.1,Math.abs(Math.sin(clock*8+h*40))*.06,z+(hash(k,i+3)-.5)*.1,1.1)}
-  // dust where they clash
-  if(blueOn&&!flood&&dn<166&&open(x,zl)){const h=hash(i,Math.floor(clock*6)),h2=hash(i+50,Math.floor(clock*5)),h3=hash(i+90,Math.floor(clock*4));setI(dustI,dn++,x,.32+h*.2,zl+.05+(h-.5)*.3,.6+h2*.8);setI(dustI,dn++,x+.12,.3,zl-.3+(h2-.5)*.4,.5+h*.7);setI(dustI,dn++,x-.1,.3,zl+.32+(h3-.5)*.3,.4+h3*.6);if(i%2)setI(dustI,dn++,x,.34,zl-.62+(h3-.5)*.3,.3+h2*.5)}}
- // blue rows on their way up
- for(const r of g.rows){const lines=clamp(Math.round(r.n/3),2,4);for(let l=0;l<lines;l++)for(let i=0;i<COLS&&bn<CROWD-300;i++){const x=X0+i*S,h=hash(i,l+Math.floor(r.n*9));setI(bA,bn++,x+(h-.5)*.1,Math.abs(Math.sin(clock*14+h*30))*.09,r.z+l*S+.08*Math.sin(x*3+clock*5),1.1)}}
+  if(blueOn)for(let k=0;bn<NB-900;k++){const z=zl+.28+k*S;if(z>back+.22*Math.sin(x*2+clock)+.14*Math.sin(x*4.7-clock*.7))break;if(z<ZFAR||!open(x,z))continue;const h=hash(i+7,k);setI(bA,bn++,x+(k&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*8+h*40))*.06,z+(hash(k,i+3)-.5)*.14,.95+h*.25)}
+  // white dust where they clash, in ragged clumps
+  if(blueOn&&!flood&&dn<500){const q=Math.floor(clock*5),cl=.5+.5*Math.sin(x*1.9+hash(i,Math.floor(clock*1.7))*2+clock*.6);
+   for(let j=0;j<5;j++){const h=hash(i+j*17,q+j),h2=hash(i+50+j,q+3);if(h2>.35+cl*.55)continue;setI(dustI,dn++,x+(h-.5)*.3,.28+h*.22,zl+.1-j*.17+(h2-.5)*.5,.45+h*.75*(.4+cl))}}}
+ // blue rows on their way up from the upper gate
+ for(const r of g.rows){const lines=clamp(Math.round(2.4+r.n*.9),3,5);for(let l=0;l<lines;l++)for(let i=0;i<COLS&&bn<NB-500;i++){const x=X0+i*S,h=hash(i,l+Math.floor(r.n*9));setI(bA,bn++,x+(l&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*14+h*30))*.09,r.z+l*S+.1*Math.sin(x*3+clock*5),.95+h*.25)}}
  // the pen between the two gates, filling while the cannon feeds it
- if(g.pen>.02){const sc=clock*4.5,sh=Math.floor(sc/S),fr=sc%S;for(let i=0;i<15;i++)for(let k=0;k<13&&bn<CROWD-80;k++){const x=-2.1+i*S,z=Z1-.45-k*S-fr+S;if(z<Z2+.4||z<lz+.4)continue;const h=hash(i,k+sh);if(h>g.pen)continue;setI(bA,bn++,x+(hash(k+sh,i)-.5)*.1,Math.abs(Math.sin(clock*14+h*30))*.08,z,1.1)}}
- // soldiers in the air
- for(const s of g.shots){if(bn>=CROWD)break;if(s.in)continue;setI(bA,bn++,s.x,.25+Math.abs(Math.sin(s.z*2.2))*.25,s.z,1.25)}
- bA.count=bn;rA.count=rn;dustI.count=dn;bA.instanceMatrix.needsUpdate=rA.instanceMatrix.needsUpdate=dustI.instanceMatrix.needsUpdate=true;
+ if(g.pen>.02){const sc=clock*4.5,sh=Math.floor(sc/S),fr=sc%S,n=Math.floor((PW*2-.7)/S);for(let i=0;i<n;i++)for(let k=0;k<18&&bn<NB-260;k++){const x=-(n-1)/2*S+i*S,z=Z1-.5-k*S-fr+S;if(z<Z2+.45||z<lz+.4)continue;const h=hash(i,k+sh);if(h>g.pen*1.15)continue;setI(bA,bn++,x+(hash(k+sh,i)-.5)*.12,Math.abs(Math.sin(clock*14+h*30))*.08,z,.95+h*.25)}}
+ // soldiers in the air, each with a pale streak behind
+ for(const s of g.shots){if(bn>=NB)break;if(s.in)continue;const y=.3+Math.abs(Math.sin(s.z*2.2))*.25;setI(bA,bn++,s.x,y,s.z,1.3);if(tn<260)setI(trailI,tn++,s.x,y+.25,s.z+.62,1,1)}
+ bA.count=bn;rA.count=rn;dustI.count=dn;trailI.count=tn;bA.instanceMatrix.needsUpdate=rA.instanceMatrix.needsUpdate=dustI.instanceMatrix.needsUpdate=trailI.instanceMatrix.needsUpdate=true;
+ carpetT.offset.y=(clock*.25)%1;carpet.visible=!flood;
+ // smoke puffs swell and fade
+ let sn=0;for(const s of smoke){if(s.t>=1)continue;s.t=Math.min(1,s.t+dt/s.d);s.y+=dt*1.2;const k=s.t<.25?s.t/.25:1-(s.t-.25)/.75;setI(smokeI,sn++,s.x,s.y,s.z,s.r*(.4+.9*s.t)*Math.max(.02,Math.sqrt(k)))}smokeI.count=sn;smokeI.instanceMatrix.needsUpdate=true;
  // battle noise while the lines touch
  if(playing&&blueOn&&!flood&&g.state==='play'&&(fightT-=dt)<=0){fightT=rnd(.1,.22);play('thud',.07+(bossOn?.05:0),rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
  // the boss
  if(b){boss.visible=b.hp>0||boss.rotation.x<1.5;
   if(b.hp>0){bossDraw(b.hp/b.max);const smash=g.state==='smash'||g.state==='lose';
-   if(smash){boss.rotation.x=-.15;const k=1-clamp(g.end/1.5,0,1),zt=-3.2;boss.position.z+=(zt-boss.position.z)*Math.min(1,dt*5);boss.position.x+=(g.x*.8-boss.position.x)*Math.min(1,dt*5);
+   if(smash){boss.rotation.x=-.15;const k=1-clamp(g.end/1.5,0,1),zt=-3.6;boss.position.z+=(zt-boss.position.z)*Math.min(1,dt*5);boss.position.x+=(g.x*.8-boss.position.x)*Math.min(1,dt*5);
     bossArm.rotation.x=g.state==='lose'?.9:k<.45?-2.2*(k/.45):-2.2+3.1*Math.min(1,(k-.45)/.12);
-    if(!broken&&k>=.57){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xffc36b,40,7,10);burst(g.x,.6,0,0x5b6570,30,5,8)}}
+    if(!broken&&k>=.57){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x6fb6ff,60,7,9);burst(g.x,.6,0,0xffc36b,40,7,10);burst(g.x,.6,0,0x5b6570,30,5,8);puff(g.x,.6,0,8,1.4,1.2)}}
    else{boss.rotation.x=-.3;boss.position.set(0,Math.abs(Math.sin(clock*4))*.12,b.z);bossArm.rotation.x=b.on?-1.1+1.5*Math.max(0,Math.sin(clock*5)):-.3+.3*Math.sin(clock*4);
     if((stepT-=dt)<=0){stepT=.52;if(playing&&g.state==='play'){play('boom',b.on?.3:.2,b.on?1.1:1.3);shake=Math.max(shake,b.on?.12:.07)}}}}
   else if(boss.rotation.x<1.5){boss.rotation.x=Math.min(1.5,boss.rotation.x+dt*3.5);boss.position.y=0}}
  // overrun without the boss: the red crowd breaks the cannon
- if((g.state==='smash'||g.state==='lose')&&!broken&&!(b&&b.hp>0)&&g.end<.9){broken=1;shake=.5;play('boom',.8,.8);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xffc36b,40,7,10)}
+ if((g.state==='smash'||g.state==='lose')&&!broken&&!(b&&b.hp>0)&&g.end<.9){broken=1;shake=.5;play('boom',.8,.8);noise(.3,.4,300);burst(g.x,.6,0,0x6fb6ff,60,7,9);burst(g.x,.6,0,0xffc36b,40,7,10);puff(g.x,.6,0,8,1.4,1.2)}
  if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.25,(broken-1)*.4);cannon.scale.setScalar(Math.max(.75,1-(broken-1)*.3))}
  stepPts(dt);
- // camera: high above and a little behind the cannon, like the ad
- camX+=(g.x*.22-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.5;
- camera.position.set(camX+rnd(-sh,sh),30,10+rnd(-sh,sh));camera.lookAt(camX,0,-7.6-clamp((.8-camera.aspect)/.34,0,1)*4);   // tall phones look a little further up so the cannon sits low
+ // camera: behind and above like the ad, sliding sideways with the cannon; a tall phone moves it forward so the cannon sits low on the screen
+ camX+=(g.x*.46-camX)*Math.min(1,dt*4);shake=Math.max(0,shake-dt);const sh=shake*.6,zl=-9.1-clamp((.8-camera.aspect)/.34,0,1)*4.2;
+ camera.position.set(camX+rnd(-sh,sh),DIST*Math.sin(PITCH),zl+DIST*Math.cos(PITCH)+rnd(-sh,sh));camera.lookAt(camX,0,zl);
 }
-return{scene,camera,build,frame,resize:a=>{camera.fov=a<.8?Math.min(52,2*Math.atan(.299/a)*180/Math.PI):41},grab:()=>game.x,
- steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*(innerWidth<innerHeight*.8?14:17/Math.max(.8,innerWidth/innerHeight)*.8),-4.6,4.6)},again:()=>build()}};
+return{scene,camera,build,frame,resize,grab:()=>game.x,
+ steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*22*Math.max(1,camera.aspect/.8),-4.6,4.6)},again:()=>build()}};
 
 /* ---------- Cannon mode, second map: the cliff road. Scene, effects and sounds for the rules in CLIFF.
-   Everything is built from boxes, cylinders and canvas textures made here. ---------- */
+   Everything is built from boxes, cylinders and canvas textures made here. The camera, the sizes and the colours were measured from the ad's frames. ---------- */
 const cliffRoad=()=>{
 const{ZG,BOXZ,GW,BX,CAP,clamp,Cliff,BOT}=CLIFF;
 const smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x1c2a3a);
-const camera=new THREE.PerspectiveCamera(44,1,1,260);
-scene.add(new THREE.HemisphereLight(0xffffff,0x8d7c68,.62));
-const sun=new THREE.DirectionalLight(0xfff1dc,.66);sun.position.set(-15,22,3);sun.target.position.set(0,0,-13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-20,right:20,top:24,bottom:-24,near:1,far:90});sun.shadow.bias=-.002;scene.add(sun,sun.target);
-// The ad is a 4:5 video shot from behind and above the cannon. A taller phone keeps the same camera, sees more above and below, and trims the sides a little.
-const HF=Math.tan(21.8*Math.PI/180)*.8;
-const resize=a=>{const hf=a<.8?HF/(1+.38*clamp((.8-a)/.3,0,1)):HF;camera.fov=2*Math.atan(Math.min(Math.tan(27*Math.PI/180),hf/Math.min(a,.8)))*180/Math.PI};
+const CHASM=0x253847;
+const scene=new THREE.Scene();scene.background=new THREE.Color(CHASM);
+const camera=new THREE.PerspectiveCamera(42,1,2,480);
+scene.add(new THREE.HemisphereLight(0xffffff,0xa59c92,.64));
+const sun=new THREE.DirectionalLight(0xfff2dc,.42);sun.position.set(-13,26,9);sun.target.position.set(0,0,-8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-17,right:17,top:30,bottom:-26,near:1,far:90});sun.shadow.bias=-.002;scene.add(sun,sun.target);
+/* The ad is a 4:5 video shot from high behind the cannon: 20.3 up, 23.4 behind the spot it looks at, 41.7 degrees tall.
+   A taller phone keeps that picture across its width (it trims a twentieth off each side so things are a little bigger) and sees more ground above and below it, more below than above. */
+const CAMY=20.29,CAMZ=16.69,LOOKZ=-6.72,TV=.3803,TH=TV*.8;
+const resize=a=>{const zoom=1+.12*clamp((.8-a)/.3,0,1),full=a<.8?2*TH/a/zoom:2*TV,top=TV/zoom+(full-2*TV/zoom)*.36;camera.fov=2*Math.atan(full/2)*180/Math.PI;camera.setViewOffset(a,1,0,(full/2-top)/full,a,1)};
 
 const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
 function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
 function box(w,h,d,x,y,z,mat,par=scene,cast=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m}
 function cyl(r1,r2,len,seg,mat,par,cast=true){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg),mat);m.castShadow=cast;par.add(m);return m}
+// the rocks must look the same every time, so their random numbers come from a fixed seed
+let seed=20261;const rr=(a,b)=>{seed=seed*16807%2147483647;return a+seed/2147483647*(b-a)};
 
-/* ---- the land: a sand platform, a winding path up from the x99 gate, and the plateau, all standing on tall rock over a dark chasm ---- */
-const sandT=ctex(256,256,(t,w,h)=>{t.fillStyle='#d3b28b';t.fillRect(0,0,w,h);for(let i=0;i<900;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,240,210':'150,115,70'},${rnd(.04,.12)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,3))}});
-sandT.wrapS=sandT.wrapT=THREE.RepeatWrapping;sandT.repeat.set(1/6,1/6);
-const rockT=ctex(512,512,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d5d9dd');g.addColorStop(.025,'#b4bac0');g.addColorStop(.3,'#8f979f');g.addColorStop(.5,'#4a5663');g.addColorStop(.68,'#1c2a3a');g.addColorStop(1,'#1c2a3a');t.fillStyle=g;t.fillRect(0,0,w,h);
- for(let i=0;i<34;i++){const x=rnd(0,w),y0=rnd(0,90);t.strokeStyle=`rgba(${i%3?'40,48,58':'240,243,246'},${rnd(.12,.3)})`;t.lineWidth=rnd(2,5);t.beginPath();t.moveTo(x,y0);t.lineTo(x+rnd(-5,5),rnd(150,h*.6));t.stroke()}
- for(let i=0;i<16;i++){t.fillStyle=`rgba(255,255,255,${rnd(.04,.1)})`;t.fillRect(rnd(0,w),rnd(10,200),rnd(20,60),rnd(30,120))}});
-rockT.wrapS=THREE.RepeatWrapping;
+/* ---- the land: a sand platform with a grass edge and a stone curb, a winding path up from the x99 gate, and the plateau, all standing on rock over a dark chasm ---- */
+const sandT=ctex(256,256,(t,w,h)=>{t.fillStyle='#d3b497';t.fillRect(0,0,w,h);for(let i=0;i<90;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,240,220':'170,135,100'},${rnd(.015,.04)})`;t.beginPath();t.arc(rnd(0,w),rnd(0,h),rnd(8,30),0,7);t.fill()}});
+sandT.wrapS=sandT.wrapT=THREE.RepeatWrapping;sandT.repeat.set(1/7,1/7);
 // the far plateau is a flat picture of a crowd; real little figures stand only on the path and near its mouth
-const crowdT=(floor,body,head)=>{const t=ctex(128,128,(t)=>{t.fillStyle=floor;t.fillRect(0,0,128,128);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*16+8+rnd(-2,2),y=j*16+8+rnd(-2,2);t.fillStyle=body;t.fillRect(x-5,y-3,10,9);t.fillStyle=head;t.fillRect(x-3.5,y-7,7,6)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/1.6,1/1.6);return t};
-const SAND=L(0xffffff,{map:sandT}),GRASS=L(0x86a64b),RIM=L(0xa3a9af),ROCK=L(0xffffff,{map:rockT,side:THREE.DoubleSide}),REDG=L(0xffffff,{map:crowdT('#b30f1a','#d8141f','#ee4038')});
-// a flat top from a list of [x,z] corners, and the rock wall that hangs under an edge
+const crowdT=(floor,body,head)=>{const t=ctex(128,128,(t)=>{t.fillStyle=body;t.fillRect(0,0,128,128);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*16+8+rnd(-2,2),y=j*16+8+rnd(-2,2);t.fillStyle=floor;t.fillRect(x-5,y+3,10,4);t.fillStyle=head;t.fillRect(x-3.5,y-6,7,6)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/1.6,1/1.6);return t};
+const RED=['#b3122a','#d61a2e','#e5323f'],BLU=['#2350c4','#2f68da','#5e93f5'];
+const SAND=L(0xffffff,{map:sandT}),GRASS=L(0x7f8f4c),CURB=L(0x737c89),REDG=new THREE.MeshBasicMaterial({map:crowdT(...RED)});
+// a flat top from a list of [x,z] corners
 function flat(pts,mat,y){const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;scene.add(m);return m}
-function skirt(pts,closed,y=0,H=30){const pos=[],uv=[];let d=0;const n=pts.length;for(let i=0;i<(closed?n:n-1);i++){const[ax,az]=pts[i],[bx,bz]=pts[(i+1)%n],l=Math.hypot(bx-ax,bz-az),u0=d/14,u1=(d+l)/14;
-  pos.push(ax,y,az,bx,y,bz,bx,y-H,bz,ax,y,az,bx,y-H,bz,ax,y-H,az);uv.push(u0,1,u1,1,u1,0,u0,1,u1,0,u0,0);d+=l}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();scene.add(new THREE.Mesh(g,ROCK))}
-const PX=4.6,PZ=16,PB=ZG-2.4,rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
-flat(rect(-PX,PX,PZ,PB),SAND,0);flat(rect(-PX-.2,PX+.2,PZ,PB-.2),GRASS,-.02);flat(rect(-PX-.5,PX+.5,PZ,PB-.5),RIM,-.04);skirt(rect(-PX-.5,PX+.5,PZ,PB-.5),true,-.04);
-// the path: s=0 at the gate, s=1 where it opens onto the plateau. It gets wider toward the top.
-const HW=1.65,curve=new THREE.CatmullRomCurve3([[0,0],[-.15,-1.8],[-.9,-3.9],[-2.1,-5.9],[-3.5,-7.8],[-4.15,-9.5],[-3.5,-11.1],[-2,-12.4],[-.5,-13.5],[.5,-14.6],[.73,-15.6]].map(([x,z])=>new THREE.Vector3(x,0,ZG+z)),false,'catmullrom',.5),PLEN=curve.getLength(),_p=new THREE.Vector3(),_t=new THREE.Vector3();
-const hw=s=>HW+.95*smooth(.78,1,s);
+/* Rock is painted, not lit: every wall is cut into upright slabs that lean out toward the bottom, light gray where they face the camera or the left,
+   dark slate where they face right, and all of them fade into the colour of the chasm further down, as in the ad. */
+const rk={p:[],c:[]},cT=new THREE.Color(),cM=new THREE.Color(),cCh=new THREE.Color(CHASM),LIT=new THREE.Color(0x8e8d95),DRK=new THREE.Color(0x1e2633);
+function quad(a,b,c,d,ca,cb,cc,cd){for(const[v,k]of[[a,ca],[b,cb],[c,cc],[a,ca],[c,cc],[d,cd]]){rk.p.push(v[0],v[1],v[2]);rk.c.push(k.r,k.g,k.b)}}
+function rock(pts,o={}){const{y=0,D=17,lean=.2,w0=1.1,w1=2.6,flip=1,lip=.26,ledge=[.22,.6],crack=1,fade=[1,6,2.4,3]}=o;
+ // cut the outline into runs at its sharp corners, then walk each run in slabs of a random width
+ const runs=[[pts[0]]];for(let i=1;i<pts.length;i++){const r=runs[runs.length-1];r.push(pts[i]);if(i<pts.length-1){const[ax,az]=pts[i-1],[bx,bz]=pts[i],[cx,cz]=pts[i+1],a1=Math.atan2(bz-az,bx-ax),a2=Math.atan2(cz-bz,cx-bx);if(Math.abs(Math.atan2(Math.sin(a2-a1),Math.cos(a2-a1)))>.3)runs.push([pts[i]])}}
+ for(const r of runs){const cum=[0];for(let i=1;i<r.length;i++)cum.push(cum[i-1]+Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[i-1][1]));const len=cum[cum.length-1];if(len<.05)continue;
+  const pt=d=>{let i=1;while(i<r.length-1&&cum[i]<d)i++;const u=(d-cum[i-1])/(cum[i]-cum[i-1]||1);return[r[i-1][0]+(r[i][0]-r[i-1][0])*u,r[i-1][1]+(r[i][1]-r[i-1][1])*u]};
+  let d=0;while(d<len-.01){let w=Math.min(len-d,rr(w0,w1));if(len-d-w<w0*.6)w=len-d;
+   const[x0,z0]=pt(d),[x1,z1]=pt(d+w),cl=Math.hypot(x1-x0,z1-z0)||1,tx=(x1-x0)/cl,tz=(z1-z0)/cl,nx=tz*flip,nz=-tx*flip,lit=smooth(.12,.62,nx*-.8+nz*.6);
+   // the pale stone lip along the top edge
+   if(lip){const c=LIT.clone().multiplyScalar(1.22);quad([x0-nx*lip,y+.015,z0-nz*lip],[x1-nx*lip,y+.015,z1-nz*lip],[x1+nx*.06,y+.015,z1+nz*.06],[x0+nx*.06,y+.015,z0+nz*.06],c,c,c,c)}
+   const out=rr(-.02,.3),sh=rr(.78,1.1),top=cT.copy(DRK).lerp(LIT,lit).multiplyScalar(sh).clone(),f0=fade[0]+fade[2]*lit,f1=fade[1]+fade[3]*lit,
+    at=(x,z,t,o)=>[x+nx*(o+lean*t),y-t,z+nz*(o+lean*t)],col=t=>top.clone().lerp(cCh,smooth(f0,f1,t)),
+    face=(t0,t1,o)=>{const n=3;for(let k=0;k<n;k++){const a=t0+(t1-t0)*k/n,b=t0+(t1-t0)*(k+1)/n;quad(at(x0,z0,a,o),at(x1,z1,a,o),at(x1,z1,b,o),at(x0,z0,b,o),col(a),col(a),col(b),col(b))}};
+   // a brighter band under the lip, then the face; half of the slabs step out lower down and show a ledge
+   const b=top.clone().multiplyScalar(1.14);quad(at(x0,z0,0,out),at(x1,z1,0,out),at(x1,z1,.3,out),at(x0,z0,.3,out),b,b,col(.3),col(.3));
+   if(ledge&&rr(0,1)<.55){const tl=rr(1.2,5.2),st=rr(ledge[0],ledge[1]),lc=col(tl).multiplyScalar(1.22);face(.3,tl,out);quad(at(x0,z0,tl,out),at(x1,z1,tl,out),at(x1,z1,tl,out+st),at(x0,z0,tl,out+st),lc,lc,lc,lc);face(tl,D,out+st)}
+   else face(.3,D,out);
+   // a dark crack where two slabs meet
+   if(crack){const k0=top.clone().multiplyScalar(.5),k1=col(f1),e=.1;quad(at(x0,z0,0,out+.02),at(x0+tx*e,z0+tz*e,0,out+.02),at(x0+tx*e,z0+tz*e,f1,out+.02),at(x0,z0,f1,out+.02),k0,k0,k1,k1)}
+   d+=w}}}
+const rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]];
+// the platform: sand from x=SX0 to SX1 (the gate is not in its middle: the right crate is the bigger one), grass around it, a low stone curb around that
+const SX0=-4.2,SX1=5.0,PZ=30,PB=-7.6,GR=.26,CW=.2,CH=.2,OX0=SX0-GR-CW,OX1=SX1+GR+CW;
+flat(rect(SX0-GR,SX1+GR,PZ,PB),GRASS,-.012);flat(rect(SX0,SX1,PZ,BOXZ-.02),SAND,0);
+box(CW,CH+.1,PZ-PB+CW,OX0+CW/2,CH/2-.05,(PZ+PB-CW)/2,CURB,scene,true);box(CW,CH+.1,PZ-PB+CW,OX1-CW/2,CH/2-.05,(PZ+PB-CW)/2,CURB,scene,true);
+rock(rect(OX0,OX1,PZ,PB-CW),{flip:-1,lip:0,lean:.1,w0:2.5,w1:5,ledge:0,D:9,fade:[.3,3,.5,2.5]});
+// the path: s=0 at the gate, s=1 where it opens onto the plateau. It is narrowest near the top.
+const curve=new THREE.CatmullRomCurve3([[0,0],[.06,-1.4],[.03,-2.75],[-.45,-3.8],[-1.03,-4.62],[-1.84,-5.58],[-2.84,-6.64],[-3.59,-7.47],[-4.12,-8.3],[-4.45,-9.2],[-4.47,-9.95],[-4.26,-10.72],[-3.85,-11.35],[-3.2,-11.98],[-2.45,-12.5],[-1.6,-13.05]].map(([x,z])=>new THREE.Vector3(x,0,ZG+z)),false,'catmullrom',.5),PLEN=curve.getLength(),_p=new THREE.Vector3(),_t=new THREE.Vector3();
+const hw=s=>1.73-.33*smooth(.12,.4,s)+.1*smooth(.4,.62,s)-.34*smooth(.66,1,s);
 // the spot s along the path and w to its left; past either end the path runs on straight
 function at(s,w=0){const u=clamp(s,0,1);curve.getPointAt(u,_p);curve.getTangentAt(u,_t);if(s!==u)_p.addScaledVector(_t,(s-u)*PLEN);return{x:_p.x+_t.z*w,z:_p.z-_t.x*w,tx:_t.x,tz:_t.z}}
-function edge(k,extra,s0,s1,n=80){const a=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n,p=at(s,k*(hw(s)+extra));a.push([p.x,p.z])}return a}
-function strip(extra,s0,s1,mat,y){const a=edge(1,extra,s0,s1),b=edge(-1,extra,s0,s1),pos=[],uv=[],put=p=>{pos.push(p[0],y,p[1]);uv.push(p[0],-p[1])};
- for(let i=0;i<a.length-1;i++)for(const p of[a[i],b[i],b[i+1],a[i],b[i+1],a[i+1]])put(p);
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m)}
-strip(0,-.02,1.06,SAND,.012);strip(.1,.13,1.02,GRASS,-.01);strip(.26,.13,1.02,RIM,-.02);skirt(edge(1,.26,.13,1.01),false,-.02);skirt(edge(-1,.26,.13,1.01),false,-.02);
-const L1=at(1,hw(1)+.26),R1=at(1,-hw(1)-.26),MOUTH=at(1),
- PLAT=[[-45,ZG-26.5],[-15,ZG-26.5],[-5.84,ZG-24.1],[L1.x,L1.z],[R1.x,R1.z],[4.88,ZG-24.1],[17.5,ZG-36.4],[45,ZG-58],[45,-140],[-45,-140]];
-flat(PLAT,REDG,0);skirt(PLAT.slice(0,8),false);
+function edge(k,extra,s0,s1,n=90){const a=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n,p=at(s,k*(hw(s)+extra));a.push([p.x,p.z])}return a}
+// a band along the path between two distances from its edge, lying flat at height y; with h it also gets two upright sides and becomes the curb
+function strip(e0,e1,s0,s1,mat,y,k){const pos=[],uv=[],put=(p,yy)=>{pos.push(p[0],yy,p[1]);uv.push(p[0],-p[1])},tri=(...v)=>{for(const[p,yy]of v)put(p,yy)};
+ for(const sd of k?[k]:[0]){const a=sd?edge(sd,e0,s0,s1):edge(1,e0,s0,s1),b=sd?edge(sd,e1,s0,s1):edge(-1,e0,s0,s1);
+  for(let i=0;i<a.length-1;i++){tri([a[i],y],[b[i],y],[b[i+1],y],[a[i],y],[b[i+1],y],[a[i+1],y]);
+   if(sd){tri([a[i],y],[a[i+1],y],[a[i+1],-.05],[a[i],y],[a[i+1],-.05],[a[i],-.05]);tri([b[i],y],[b[i+1],y],[b[i+1],-.05],[b[i],y],[b[i+1],-.05],[b[i],-.05])}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;if(k)m.castShadow=true;scene.add(m)}
+const CURB2=L(0x737c89,{side:THREE.DoubleSide});
+strip(0,0,-.03,1.05,SAND,.012);strip(GR,0,.005,1.0,GRASS,-.004);          // sand over a slightly wider band of grass
+for(const k of[1,-1])strip(GR,GR+CW,.005,1.0,CURB2,CH,k);
+// the back curb of the platform runs from each corner to where the path's own curb starts
+{let SB=0;while(at(SB).z>PB)SB+=.002;const l=at(SB,hw(SB)+GR+CW),r=at(SB,-hw(SB)-GR-CW);box(l.x-OX0,CH+.1,CW,(l.x+OX0)/2,CH/2-.05,PB-CW/2,CURB,scene,true);box(OX1-r.x,CH+.1,CW,(OX1+r.x)/2,CH/2-.05,PB-CW/2,CURB,scene,true);
+ rock(edge(1,GR+CW,SB,1.0),{flip:1,lip:0,w0:1.1,w1:2.4,D:11,fade:[.6,5,1.6,2.5]});rock(edge(-1,GR+CW,SB,1.0),{flip:-1,lip:0,w0:1.1,w1:2.4,D:11,fade:[.6,5,1.6,2.5]})}
+// the plateau: its front edge runs level on the left, juts forward to meet the top of the path, then falls away to the right
+const L1=at(1,hw(1)+GR+CW),R1=at(1,-hw(1)-GR-CW),MOUTH=at(1),
+ PL=[[-90,-43.9],[-14.3,-28.36],[-10.01,-27.48],[-7.7,-26.63],[-5.45,-25.79],[-3.9,-25.52],[-3.38,-24.98],[-2.57,-22.92],[-2.05,-19.98],[L1.x,L1.z]],
+ PR=[[R1.x,R1.z],[1.2,-17.3],[3.31,-18.88],[3.69,-20.54],[4.61,-25.25],[5.03,-26.63],[7.76,-28.66],[11.95,-32.32],[16.3,-35.87],[80,-89.5]],
+ PLAT=[...PL,...PR,[110,-330],[-110,-330]];
+flat(PLAT,REDG,0);rock(PL,{flip:-1,w0:1.6,w1:3.8,D:13,ledge:[.4,1.3]});rock(PR,{flip:-1,w0:1.6,w1:3.8,D:13});
+{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(rk.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(rk.c,3));scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})))}
 const inPlat=(x,z)=>{let c=false;for(let i=0,j=PLAT.length-1;i<PLAT.length;j=i++){const[xi,zi]=PLAT[i],[xj,zj]=PLAT[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
 // when blue wins it spreads over the plateau: the same crowd picture in blue, shown only inside a growing circle around the path's mouth
-const uR={value:new THREE.Vector3(MOUTH.x,MOUTH.z,0)},BLUEG=L(0xffffff,{map:crowdT('#1a40b8','#2458e6','#4f86ff')});
+const uR={value:new THREE.Vector3(MOUTH.x,MOUTH.z,0)},BLUEG=new THREE.MeshBasicMaterial({map:crowdT(...BLU)});
 BLUEG.onBeforeCompile=sh=>{sh.uniforms.uR=uR;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;uniform vec3 uR;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(distance(vW,uR.xy)>uR.z)discard;')};
 flat(PLAT,BLUEG,.005);
 
-/* ---- the x99 gate: a yellow banner between two posts. Shots run through it. ---- */
-const GOLD=0xf4b532,GOLD2=0xd99418,BLUE=0x2f7df6,BLUE2=0x1c56c9;
+/* ---- lettering: the ad's fat white numbers with a dark outline ---- */
+function fat(t,txt,x,y,px,maxw,sx=1){t.save();t.translate(x,y);t.scale(sx,1);x=y=0;t.font='900 '+px+'px "Arial Black","Segoe UI Black",system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';
+ t.strokeStyle='#2e2a2a';t.lineWidth=px*.3;t.strokeText(txt,x,y+px*.07,maxw);t.strokeText(txt,x,y,maxw);t.strokeStyle='#fff';t.lineWidth=px*.06;t.strokeText(txt,x,y,maxw);t.fillStyle='#fff';t.fillText(txt,x,y,maxw);t.restore()}
+
+/* ---- the x99 gate: a yellow banner between two yellow posts. Shots run through it. ---- */
+const GOLD=0xd18418,GOLD2=0x935312,GOLD3=0xf0bd4c,BLUE=0x3d9bf2,BLUE2=0x1f66d6,BLUE3=0x7cc6ff,YEL=0xf7d417;
 const gateG=new THREE.Group();gateG.position.set(0,0,ZG);scene.add(gateG);
-for(const s of[-1,1]){box(.3,1.15,.3,s*(GW+.15),.57,0,L(GOLD),gateG,true);box(.4,.14,.4,s*(GW+.15),1.2,0,L(GOLD2),gateG)}
-const sign=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,.92),new THREE.MeshBasicMaterial({map:ctex(512,134,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffe53a');g.addColorStop(1,'#f4c112');t.fillStyle=g;t.fillRect(0,0,w,h);t.strokeStyle='#c08a00';t.lineWidth=10;t.strokeRect(5,5,w-10,h-10);
- t.font='900 104px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';t.lineWidth=16;t.strokeStyle='#6b4a00';t.strokeText('x99',w/2,h/2+6);t.fillStyle='#fff';t.fillText('x99',w/2,h/2+6)}),side:THREE.DoubleSide}));
-sign.position.set(0,.6,0);sign.rotation.x=-.25;gateG.add(sign);
-const gateGlow=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,1.3),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));gateGlow.rotation.x=-Math.PI/2;gateGlow.position.set(0,.05,-.7);gateG.add(gateGlow);
+for(const s of[-1,1]){box(.26,1.3,.26,s*(GW+.13),.65,0,L(YEL),gateG,true);box(.36,.16,.36,s*(GW+.13),1.36,0,L(0xe2b112),gateG);box(.42,.2,.42,s*(GW+.13),.1,0,L(0x565c66),gateG)}
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,1.12),new THREE.MeshBasicMaterial({map:ctex(512,164,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffe92e');g.addColorStop(.55,'#f9d913');g.addColorStop(1,'#eab90c');t.fillStyle=g;t.fillRect(0,0,w,h);
+ t.fillStyle='rgba(255,255,255,.35)';t.fillRect(0,0,w,10);t.fillStyle='rgba(150,100,0,.35)';t.fillRect(0,h-12,w,12);fat(t,'x99',w/2,h/2+2,132,undefined,1.22)}),side:THREE.DoubleSide}));
+sign.position.set(0,.62,0);sign.rotation.x=-.2;gateG.add(sign);
+const signWhite=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,1.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));signWhite.position.set(0,.62,.02);signWhite.rotation.x=-.2;gateG.add(signWhite);
+const gateGlow=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,1.6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));gateGlow.rotation.x=-Math.PI/2;gateGlow.position.set(0,.05,-.9);gateG.add(gateGlow);
 
-/* ---- launchers are bundles of tubes: 7 on the 10 crate, 19 on the 300 crate. The cannon turns into the one whose crate it breaks. ---- */
-const HOLE=new THREE.MeshBasicMaterial({color:0x4a2c05}),HOLEB=new THREE.MeshBasicMaterial({color:0x123a8c}),tubeG=new THREE.CylinderGeometry(1,1,1,12).rotateX(Math.PI/2),holeG=new THREE.CircleGeometry(.68,12);
-function bundle(n,r,len,color,par){const g=new THREE.Group(),tubes=[],spots=[[0,0]];for(let a=0;a<6;a++)spots.push([2*Math.cos(a*TAU/6),2*Math.sin(a*TAU/6)]);
+/* ---- launchers are bundles of thick-walled tubes: 7 on the 10 crate, 19 in a drum on the 300 crate. The cannon turns into the one whose crate it breaks.
+   A crate's launcher turns blue tube by tube as the crate is shot down. ---- */
+const P=(color,o={})=>new THREE.MeshPhongMaterial({color,specular:0xffe2a0,shininess:36,...o}),HOLE=new THREE.MeshBasicMaterial({color:0x5a3210}),HOLEB=new THREE.MeshBasicMaterial({color:0x12409c}),tubeG=new THREE.CylinderGeometry(1,1,1,14).rotateX(Math.PI/2),holeG=new THREE.CircleGeometry(.62,14),rimG=new THREE.RingGeometry(.6,1,16);
+function bundle(n,r,len,gold,par){const g=new THREE.Group(),tubes=[],spots=[[0,0]];for(let a=0;a<6;a++)spots.push([2*Math.cos(a*TAU/6),2*Math.sin(a*TAU/6)]);
  if(n>7)for(let a=0;a<6;a++)spots.push([4*Math.cos(a*TAU/6),4*Math.sin(a*TAU/6)],[3.46*Math.cos(a*TAU/6+TAU/12),3.46*Math.sin(a*TAU/6+TAU/12)]);
- for(const[x,y]of spots){const m=L(color),t=new THREE.Mesh(tubeG,m);t.scale.set(r,r,len);t.position.set(x*r,y*r,0);t.castShadow=true;g.add(t);const h=new THREE.Mesh(holeG,color===GOLD?HOLE:HOLEB);h.scale.setScalar(r);h.position.set(x*r,y*r,len/2+.01);g.add(h);tubes.push({m,h})}
+ spots.sort((a,b)=>a[1]-b[1]);                                   // lowest first, so the blue starts at the top
+ for(const[x,y]of spots){const m=gold?P(GOLD):L(BLUE),t=new THREE.Mesh(tubeG,m);t.scale.set(r,r,len);t.position.set(x*r,y*r,0);t.castShadow=true;g.add(t);
+  const rm=new THREE.MeshBasicMaterial({color:gold?GOLD3:BLUE3}),rim=new THREE.Mesh(rimG,rm);rim.scale.setScalar(r);rim.position.set(x*r,y*r,len/2+.012);g.add(rim);
+  const h=new THREE.Mesh(holeG,gold?HOLE:HOLEB);h.scale.setScalar(r);h.position.set(x*r,y*r,len/2+.01);g.add(h);tubes.push({m,rm,h})}
  par.add(g);return{g,tubes,n}}
-function numTex(n){return ctex(256,128,(t,w,h)=>{t.font='900 108px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';t.lineWidth=20;t.strokeStyle='#3d2a0a';t.strokeText(n,w/2,h/2+6);t.fillStyle='#fff';t.fillText(n,w/2,h/2+6)})}
+function numTex(n){return ctex(256,128,(t,w,h)=>fat(t,String(n),w/2,h/2,92,(w-30)/1.15,1.15))}
 const boxes={};
-function goldBox(side,x,w,d,n){const g=new THREE.Group();g.position.set(x,0,BOXZ-d/2);scene.add(g);const body=new THREE.Group();g.add(body);
- box(w,1.05,d,0,.52,0,L(GOLD),body,true);box(w+.14,.18,d+.14,0,.09,0,L(GOLD2),body);box(w+.1,.14,d+.1,0,1.05,0,L(GOLD2),body);
- for(const s of[-1,1]){const k=cyl(.2,.2,.1,10,L(GOLD2),body,false);k.rotation.x=Math.PI/2;k.position.set(s*w*.3,.72,d/2+.03)}
- const lab=new THREE.Mesh(new THREE.PlaneGeometry(w*.66,w*.33),new THREE.MeshBasicMaterial({map:numTex(n),transparent:true,depthTest:false}));lab.position.set(0,.3,d/2+.06);lab.rotation.x=-.3;lab.renderOrder=5;g.add(lab);
- const D=side==='L'?bundle(7,.25,1.5,GOLD,g):bundle(19,.235,1.9,GOLD,g);if(side==='R'){const b=cyl(1.0,1.2,.7,16,L(GOLD2),D.g);b.rotation.x=Math.PI/2;b.position.z=-1.2}
- D.g.position.set(0,side==='L'?1.7:2.25,side==='L'?-.1:-.25);D.g.rotation.set(-.55,side==='L'?.6:-.55,0);
- boxes[side]={g,body,lab,D,n,max:n,blue:0,punch:0,red:0,x,home:D.g.position.clone()}}
-function setBox(side,left){const B=boxes[side];if(B.n===left)return;B.n=left;B.lab.material.map.dispose();B.lab.material.map=numTex(left);B.punch=1;B.red=.12;
- const k=Math.floor((1-left/B.max)*B.D.n);for(;B.blue<k;B.blue++){const t=B.D.tubes[B.D.n-1-B.blue];t.m.color.set(0x3f8cff);t.h.material=HOLEB}}
+function goldBox(side,x,w,d,ht,n){const g=new THREE.Group();g.position.set(x,0,BOXZ-d/2);scene.add(g);const body=new THREE.Group();g.add(body);const A=P(0xb97218),B=P(GOLD2),C=P(0xd9992c);
+ box(w,ht,d,0,ht/2,0,A,body,true);box(w+.16,.2,d+.16,0,.1,0,B,body);box(w+.12,.16,d+.12,0,ht-.03,0,C,body);box(w*.84,ht*.52,.08,0,ht*.45,d/2+.02,B,body);
+ for(const s of[-1,1]){const k=cyl(.17,.2,.14,10,C,body,false);k.rotation.x=Math.PI/2;k.position.set(s*w*.36,ht*.82-.1,d/2+.08);if(side==='R'){const c=new THREE.Mesh(new THREE.ConeGeometry(.13,.22,8),A);c.rotation.x=Math.PI/2;c.position.set(s*w*.36,ht*.82-.1,d/2+.24);body.add(c)}}
+ const lab=new THREE.Mesh(new THREE.PlaneGeometry(w*.74,w*.37),new THREE.MeshBasicMaterial({map:numTex(n),transparent:true,depthTest:false}));lab.position.set(0,ht*.36,d/2+.12);lab.rotation.x=-.42;lab.renderOrder=5;g.add(lab);
+ let D,hs=null;
+ if(side==='L'){D=bundle(7,.27,1.8,true,g);D.g.position.set(-.05,ht+.55,-.1);D.g.rotation.set(-.3,.6,0)}
+ else{D=bundle(19,.215,1.7,true,g);hs=P(GOLD2);const b=cyl(1.22,1.28,1.2,22,hs,D.g);b.rotation.x=Math.PI/2;b.position.z=-.9;const cap=new THREE.Mesh(new THREE.SphereGeometry(1.24,20,10,0,TAU,0,Math.PI/2),hs);cap.rotation.x=-Math.PI/2;cap.scale.z=.45;cap.position.z=-1.5;D.g.add(cap);
+  const ring=cyl(1.3,1.3,.14,22,P(GOLD3),D.g);ring.rotation.x=Math.PI/2;ring.position.z=-.32;
+  for(const s of[-1,1])box(.3,1.25,.55,s*1.22,ht+.5,-.35,B,body,true);
+  D.g.position.set(-.05,ht+1.3,.15);D.g.rotation.set(-.3,-.58,0)}
+ boxes[side]={g,body,lab,D,hs,n,max:n,blue:0,punch:0,red:0,x,w,home:D.g.position.clone(),siege:0,quiet:0}}
+function setBox(side,left){const B=boxes[side];if(B.n===left)return;B.n=left;B.lab.material.map.dispose();B.lab.material.map=numTex(left);B.punch=1;B.red=.12;B.siege=Math.min(44,B.siege+1);B.quiet=0;
+ const k=Math.floor((1-left/B.max)*B.D.n);for(;B.blue<k;B.blue++){const t=B.D.tubes[B.D.n-1-B.blue];t.m.color.set(BLUE);t.rm.color.set(BLUE3);t.h.material=HOLEB}
+ if(B.hs&&B.blue>B.D.n*.45)B.hs.userData.blue=1}
 
-/* ---- the cannon: one dark barrel on orange wheels, then the blue seven-tube launcher, then the big nineteen-tube one ---- */
+/* ---- the cannon: one steel barrel on copper wheels, then the blue seven-tube launcher, then the big nineteen-tube one.
+   The launchers are seen from behind: a blue block with its tubes lying along the top and a round badge on the back. ---- */
 const cannon=new THREE.Group();scene.add(cannon);const guns=[];
-{const a=new THREE.Group();const br=cyl(.25,.32,1.4,12,L(0x4c5663),a);br.rotation.x=Math.PI/2;br.position.set(0,.5,-.3);const ring=cyl(.34,.34,.18,12,L(0x2e3640),a);ring.rotation.x=Math.PI/2;ring.position.set(0,.5,-.95);
- for(const s of[-1,1]){const w=cyl(.38,.38,.18,14,L(0xe2702a),a);w.rotation.z=Math.PI/2;w.position.set(s*.45,.38,.12);const hb=cyl(.13,.13,.22,8,L(0x7a3a12),a);hb.rotation.z=Math.PI/2;hb.position.set(s*.45,.38,.12)}
- box(.6,.28,.85,0,.28,.2,L(0x39424c),a,true);a.scale.setScalar(.8);guns.push(a)}
-for(const[n,r,len]of[[7,.19,1.05],[19,.18,1.3]]){const a=new THREE.Group(),w=n>7?2.0:1.3;box(w,.5,1.0,0,.28,.55,L(BLUE2),a,true);const bk=cyl(w*.42,w*.5,.7,16,L(BLUE),a);bk.rotation.x=Math.PI/2;bk.position.set(0,n>7?.95:.7,.5);
- const B=bundle(n,r,len,0x3f8cff,a);B.g.rotation.set(-.12,Math.PI,0);B.g.position.set(0,n>7?1.0:.72,-.4);guns.push(a)}
+{const a=new THREE.Group(),ST=L(0x5d7090),br=cyl(.24,.31,1.35,14,ST,a);br.rotation.x=Math.PI/2;br.position.set(0,.5,-.3);const ring=cyl(.33,.33,.2,14,L(0x39455c),a);ring.rotation.x=Math.PI/2;ring.position.set(0,.5,-.92);
+ const bk=new THREE.Mesh(new THREE.SphereGeometry(.31,12,8),ST);bk.position.set(0,.5,.38);a.add(bk);const band=cyl(.3,.32,.14,14,L(0x8fa3c2),a);band.rotation.x=Math.PI/2;band.position.set(0,.5,0);
+ for(const s of[-1,1]){const w=cyl(.4,.4,.16,16,L(0xc9743a),a);w.rotation.z=Math.PI/2;w.position.set(s*.46,.4,.12);const hb=cyl(.14,.14,.2,8,L(0x6d3713),a);hb.rotation.z=Math.PI/2;hb.position.set(s*.46,.4,.12)}
+ box(.62,.26,.9,0,.27,.2,L(0x8a5a33),a,true);a.scale.setScalar(.76);guns.push(a)}
+const badgeT=ctex(64,64,t=>{t.fillStyle='#2f86ea';t.fillRect(0,0,64,64);t.strokeStyle='#8fd0ff';t.lineWidth=5;t.beginPath();t.arc(32,32,20,0,7);t.stroke();t.lineWidth=6;t.beginPath();t.moveTo(32,19);t.lineTo(32,45);t.moveTo(19,32);t.lineTo(45,32);t.stroke()});
+for(const[n,sc]of[[3,.66],[5,.76]]){const a=new THREE.Group(),A=L(BLUE),B=L(BLUE2),C=L(BLUE3),w=n*.48+.2;
+ box(w,.55,1.3,0,.32,.15,A,a,true);box(w+.12,.16,1.42,0,.08,.15,B,a);box(w*.8,.5,.06,0,.36,.81,new THREE.MeshBasicMaterial({map:badgeT}),a);
+ for(let i=0;i<n+2;i++){const k=cyl(.07,.07,.1,6,C,a,false);k.position.set((i-(n+1)/2)*w/(n+2),.12,.87);k.rotation.x=Math.PI/2}
+ for(let r=0;r<2;r++){const m=n-r;for(let i=0;i<m;i++){const x=(i-(m-1)/2)*.48,y=.76+r*.4,t=cyl(.23,.23,1.45,12,r?C:A,a);t.rotation.x=Math.PI/2;t.position.set(x,y,-.1);
+   const cp=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),r?C:A);cp.position.set(x,y,.62);a.add(cp);const mz=cyl(.26,.26,.12,12,B,a,false);mz.rotation.x=Math.PI/2;mz.position.set(x,y,-.85)}}
+ a.scale.setScalar(sc);guns.push(a)}
 for(const a of guns)cannon.add(a);
 let shownGun=-1,gunPop=0,recoil=0,broken=0;
 function showGun(k){if(shownGun===k)return;shownGun=k;guns.forEach((a,i)=>a.visible=i===k);gunPop=1}
 // the yellow "Level UP" that pops over the cannon
 const lvS=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(512,128,(t,w,h)=>{t.font='italic 900 84px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';t.lineWidth=18;t.strokeStyle='#5a3600';t.strokeText(tr('cannonLevelUp'),w/2,h/2,w-30);t.fillStyle='#ffdc2e';t.fillText(tr('cannonLevelUp'),w/2,h/2,w-30)}),depthTest:false,transparent:true}));lvS.scale.set(4.6,1.15,1);lvS.renderOrder=8;lvS.visible=false;scene.add(lvS);
 
-/* ---- soldiers: one small figure per team, drawn thousands of times ---- */
+/* ---- soldiers: one small figure per team, drawn thousands of times. They are not lit: the shading is painted into the figure, so a crowd stays as bright as in the ad ---- */
 function figure(body,head,floor,face){const pl=new THREE.PlaneGeometry(.31,.31);pl.rotateX(-Math.PI/2);const parts=[[pl,floor,0,.035,0],[new THREE.BoxGeometry(.2,.24,.16),body,0,.17,0],[new THREE.BoxGeometry(.15,.14,.15),head,0,.36,0]],pos=[],nor=[],col=[];
- for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);if(face)q.rotateY(Math.PI);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
+ for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);if(face)q.rotateY(Math.PI);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){const sh=n[i+1]>.5?1.04:Math.abs(n[i])>.5?.8:.9;pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r*sh,k.g*sh,k.b*sh)}}
  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
-const kMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const kMat=new THREE.MeshBasicMaterial({vertexColors:true});
 function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
 const setI=(I,n,x,y,z,s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=s;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
 // every place a soldier can stand: rows across the path, then a patch of the plateau around the path's mouth (d = how far from the mouth)
 const SP=.16,SC=.56,NR=Math.round(PLEN/SP),pathSlots=[],platSlots=[];
-for(let r=0;r<NR;r++){const s=(r+.5)/NR,nc=Math.round((hw(s)*2-.2)/SP);for(let c=0;c<nc;c++){const o=(c-(nc-1)/2)*SP,p=at(s,o);pathSlots.push({x:p.x+(hash(r,c)-.5)*.06,z:p.z+(hash(c,r)-.5)*.06,s,r,o,h:hash(r+3,c+9)})}}
-for(let z=MOUTH.z+1.5;z>MOUTH.z-9;z-=SP)for(let x=MOUTH.x-9;x<=MOUTH.x+9;x+=SP){const d=Math.hypot(x-MOUTH.x,z-MOUTH.z),h=hash(x+1,z+2);if(d>5+h*3.5||!inPlat(x,z)||at(1).tz*(z-MOUTH.z)+at(1).tx*(x-MOUTH.x)<0)continue;platSlots.push({x:x+(hash(x,z)-.5)*.06,z:z+(hash(z,x)-.5)*.06,d,h,b:false})}
-const CROWD=pathSlots.length+platSlots.length+80;
-const blueI=inst(figure(0x2458e6,0x4f86ff,0x1a40b8,false),kMat,CROWD),redI=inst(figure(0xd8141f,0xee4038,0xb30f1a,true),kMat,pathSlots.length),platRedI=inst(figure(0xd8141f,0xee4038,0xb30f1a,true),kMat,platSlots.length);
-const dustI=inst(new THREE.IcosahedronGeometry(.3,0),new THREE.MeshLambertMaterial({color:0xf2f0ec,transparent:true,opacity:.92}),160);
+for(let r=0;r<NR;r++){const s=(r+.5)/NR,nc=Math.round((hw(s)*2-.06)/SP);for(let c=0;c<nc;c++){const o=(c-(nc-1)/2)*SP,p=at(s,o);pathSlots.push({x:p.x+(hash(r,c)-.5)*.06,z:p.z+(hash(c,r)-.5)*.06,s,r,o,h:hash(r+3,c+9)})}}
+for(let z=MOUTH.z+2.5;z>MOUTH.z-10;z-=SP)for(let x=MOUTH.x-9;x<=MOUTH.x+10;x+=SP){const d=Math.hypot(x-MOUTH.x,z-MOUTH.z),h=hash(x+1,z+2);if(d>5.5+h*3.5||!inPlat(x,z)||MOUTH.tz*(z-MOUTH.z)+MOUTH.tx*(x-MOUTH.x)<0)continue;platSlots.push({x:x+(hash(x,z)-.5)*.06,z:z+(hash(z,x)-.5)*.06,d,h,b:false})}
+const CROWD=pathSlots.length+platSlots.length+180;
+const blueI=inst(figure(BLU[1],BLU[2],BLU[0],false),kMat,CROWD),redI=inst(figure(RED[1],RED[2],RED[0],true),kMat,pathSlots.length),platRedI=inst(figure(RED[1],RED[2],RED[0],true),kMat,platSlots.length);
+const dustI=inst(new THREE.IcosahedronGeometry(.3,0),new THREE.MeshBasicMaterial({color:0xf4f4f6,transparent:true,opacity:.92}),230);
 function platReset(){platSlots.forEach((q,i)=>{q.b=false;setI(platRedI,i,q.x,0,q.z,SC)});platRedI.count=platSlots.length;platRedI.instanceMatrix.needsUpdate=true;uR.value.z=0}
 
-/* ---- the boss: a gray armored giant with red plates, spikes and a long lance ---- */
+/* ---- the boss: a round knight in red spiked armour with a silver bucket helmet, a long striped lance in one hand and a dark axe in the other ---- */
 const boss=new THREE.Group();scene.add(boss);boss.visible=false;let bossArm,bossBar,bossBarT=-1;const bossM=[];
-{const mk=c=>{const m=L(c);m.userData.c=c;bossM.push(m);return m},R=mk(0xc8262a),D=mk(0x5b6068),S=mk(0xc3cbd4),K=mk(0x7d848c);
- for(const s of[-1,1]){box(.55,1,.6,s*.42,.5,0,D,boss,true);const sh=new THREE.Mesh(new THREE.SphereGeometry(.58,10,8),S);sh.position.set(s*1.05,2.35,0);sh.castShadow=true;boss.add(sh);
-  for(const[a,b]of[[0,.65],[s*.5,.4],[s*.2,.55]]){const sp=new THREE.Mesh(new THREE.ConeGeometry(.15,.7,6),R);sp.position.set(s*1.05+a*.7,2.4+b,0);sp.rotation.z=-a*1.3;boss.add(sp)}}
- box(1.7,1.5,1.05,0,1.75,0,K,boss,true);box(1.3,.35,1.1,0,1.15,0,D,boss);box(1.0,.9,.2,0,1.9,.56,R,boss);box(1.76,.3,1.1,0,2.3,0,R,boss);
- const hd=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),S);hd.position.set(0,2.95,.05);hd.castShadow=true;boss.add(hd);box(.6,.14,.2,0,2.95,.45,L(0x22262b),boss);
- for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.13,.7,6),R);h.position.set(s*.42,3.4,0);h.rotation.z=-s*.5;boss.add(h)}
- const la=box(.45,1.3,.5,-1.15,1.6,.1,D,boss,true);la.rotation.x=-.2;
- bossArm=new THREE.Group();bossArm.position.set(1.15,2.3,0);boss.add(bossArm);box(.45,1.2,.5,0,-.5,.1,D,bossArm,true);
- const hl=cyl(.08,.08,4.6,8,D,bossArm);hl.position.set(0,-1,.9);hl.rotation.x=Math.PI/2;
- const tip=new THREE.Mesh(new THREE.ConeGeometry(.24,1.3,8),S);tip.position.set(0,-1,3.8);tip.rotation.x=Math.PI/2;tip.castShadow=true;bossArm.add(tip);const gd=cyl(.3,.3,.14,10,R,bossArm);gd.position.set(0,-1,3.1);gd.rotation.x=Math.PI/2;
- const c=document.createElement('canvas');c.width=256;c.height=56;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(3.4,.74,1);bossBar.position.set(0,4.5,-.4);bossBar.renderOrder=6;boss.add(bossBar);
- box(1.5,1.6,.12,0,1.7,-.6,mk(0x8d1418),boss);boss.scale.setScalar(.85)}
-function bossDraw(hp,max){hp=Math.ceil(hp);if(hp===bossBarT)return;bossBarT=hp;const c=bossBar.material.map.image,t=c.getContext('2d'),f=hp/max;t.clearRect(0,0,256,56);t.fillStyle='#16181c';t.fillRect(0,8,256,40);t.fillStyle='#4a1414';t.fillRect(5,13,246,30);
- t.fillStyle='#e8252a';t.fillRect(5,13,246*f,30);t.font='900 34px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineWidth=7;t.strokeStyle='#16181c';t.strokeText(hp,128,29);t.fillStyle='#fff';t.fillText(hp,128,29);bossBar.material.map.needsUpdate=true}
+{const mk=c=>{const m=L(c);m.userData.c=c;bossM.push(m);return m},R=mk(0xd0222c),R2=mk(0x8f1420),S=mk(0xd5dbe3),S2=mk(0x8d96a3),K=mk(0x3b4049),ball=(r,x,y,z,m,par=boss)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o},
+  spike=(x,y,z,m,par=boss,len=.5)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(.14,len,7),m);o.position.set(x,y,z);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,y-1.35,z).normalize());par.add(o);return o};
+ for(const s of[-1,1]){const lg=cyl(.27,.3,.7,10,S2,boss);lg.position.set(s*.45,.35,0);box(.5,.26,.72,s*.45,.13,.1,S,boss,true)}
+ ball(1.02,0,1.35,0,R).scale.set(1,.92,.95);const belt=cyl(1.04,1.04,.2,18,S,boss,false);belt.position.set(0,1.05,0);const pl=ball(.62,0,1.45,.62,R2);pl.scale.set(1,1,.5);
+ for(let a=0;a<9;a++){const an=a/9*TAU;spike(Math.cos(an)*1.12,1.35+Math.sin(an*2)*.28,Math.sin(an)*1.07,K)}spike(0,1.5,1.2,K);
+ for(const s of[-1,1]){const sh=ball(.56,s*1.12,2.05,0,R);for(const[a,b,c]of[[s*.5,.42,0],[s*.2,.55,.25],[s*.25,.2,-.45]])spike(s*1.12+a,2.05+b,c,K,boss,.45).quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(a,b,c).normalize())}
+ // the helmet: a bucket with a dark slit, two eye holes and a spike on top
+ const hd=cyl(.52,.5,.62,16,S,boss);hd.position.set(0,2.62,.05);ball(.52,0,2.92,.05,S).scale.set(1,.55,1);box(.74,.1,.12,0,2.68,.5,K,boss);for(const s of[-1,1])box(.14,.2,.1,s*.2,2.68,.53,K,boss);box(.1,.3,.1,0,2.5,.54,S2,boss);
+ const tp=new THREE.Mesh(new THREE.ConeGeometry(.12,.5,7),S);tp.position.set(0,3.4,.05);boss.add(tp);
+ // left hand: the axe
+ const la=box(.4,1.1,.45,-1.3,1.45,.2,S2,boss,true);la.rotation.x=-.3;const ax=new THREE.Group();ax.position.set(-1.35,1.1,.6);ax.rotation.set(.5,0,.5);boss.add(ax);const sh=cyl(.07,.07,2.6,8,K,ax);sh.position.y=.6;box(.9,.75,.1,.3,1.7,0,K,ax,true);box(.3,.55,.11,.82,1.7,0,S2,ax);
+ // right arm with the lance: it swings down from the shoulder for the strike
+ bossArm=new THREE.Group();bossArm.position.set(1.25,2.1,0);boss.add(bossArm);box(.42,1.15,.46,0,-.5,.1,S2,bossArm,true);
+ const stripe=ctex(32,128,t=>{for(let i=0;i<8;i++){t.fillStyle=i%2?'#f2f2f2':'#d0222c';t.fillRect(0,i*16,32,16)}}),hl=cyl(.1,.13,3.3,10,new THREE.MeshLambertMaterial({map:stripe}),bossArm);hl.position.set(0,-1,.6);hl.rotation.x=Math.PI/2;
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.26,1.4,10),S);tip.position.set(0,-1,2.95);tip.rotation.x=Math.PI/2;tip.castShadow=true;bossArm.add(tip);const gd=cyl(.34,.34,.16,12,S2,bossArm);gd.position.set(0,-1,2.2);gd.rotation.x=Math.PI/2;
+ const c=document.createElement('canvas');c.width=256;c.height=56;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(2.3,.5,1);bossBar.position.set(0,4.4,-.4);bossBar.renderOrder=6;boss.add(bossBar);
+ boss.scale.setScalar(1.1)}
+function bossDraw(hp,max){hp=Math.ceil(hp);if(hp===bossBarT)return;bossBarT=hp;const c=bossBar.material.map.image,t=c.getContext('2d'),f=hp/max,rr2=(x,y,w,h,r)=>{t.beginPath();t.moveTo(x+r,y);t.arcTo(x+w,y,x+w,y+h,r);t.arcTo(x+w,y+h,x,y+h,r);t.arcTo(x,y+h,x,y,r);t.arcTo(x,y,x+w,y,r);t.fill()};
+ t.clearRect(0,0,256,56);t.fillStyle='#14161a';rr2(0,10,256,36,12);if(f>0){t.fillStyle='#e8252a';rr2(5,15,Math.max(14,246*f),26,8);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(10,17,Math.max(4,236*f),7)}
+ fat(t,String(hp),128,28,32);bossBar.material.map.needsUpdate=true}
 
-/* ---- little flying chips and puffs ---- */
-const PN=700,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
+/* ---- little flying chips and puffs; a dust ring and smoke for the boss's landing ---- */
+const PN=900,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
 const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
-const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.34,vertexColors:true}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.34,vertexColors:true,alphaTest:.5,transparent:true,map:ctex(32,32,t=>{t.fillStyle='#fff';t.beginPath();t.arc(16,16,15,0,TAU);t.fill()})}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
 function burst(x,y,z,color,n,sp=3,up=5){pc.set(color);for(let i=0;i<n;i++){const k=pi++%PN,v=pv[k];ppos[k*3]=x+rnd(-.3,.3);ppos[k*3+1]=y;ppos[k*3+2]=z+rnd(-.3,.3);pcol[k*3]=pc.r;pcol[k*3+1]=pc.g;pcol[k*3+2]=pc.b;v.x=rnd(-sp,sp);v.y=rnd(up*.4,up);v.z=rnd(-sp,sp);v.life=rnd(.35,.8)}}
 function stepPts(dt){for(let k=0;k<PN;k++){const v=pv[k];if(v.life<=0)continue;v.life-=dt;v.y-=15*dt;ppos[k*3]+=v.x*dt;ppos[k*3+1]+=v.y*dt;ppos[k*3+2]+=v.z*dt;if(v.life<=0||ppos[k*3+1]<0){v.life=0;ppos[k*3+1]=-99}}pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+const puffT2=ctex(64,64,t=>{const g=t.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.6,'rgba(235,235,238,.6)');g.addColorStop(1,'rgba(235,235,238,0)');t.fillStyle=g;t.fillRect(0,0,64,64)}),
+ smoke=Array.from({length:28},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT2,transparent:true,depthWrite:false,opacity:0}));s.visible=false;s.userData={vx:0,vy:0,vz:0,life:0,max:1,size:1};scene.add(s);return s}),
+ ringM=new THREE.Mesh(new THREE.RingGeometry(.6,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xd9d3cc,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));ringM.visible=false;scene.add(ringM);let ringT=0,si=0;
+function puff(x,y,z,vx,vy,vz,size,life){const s=smoke[si++%smoke.length],u=s.userData;s.position.set(x,y,z);u.vx=vx;u.vy=vy;u.vz=vz;u.life=u.max=life;u.size=size;s.visible=true}
+function slamFx(x,z){ringM.position.set(x,.55,z);ringT=1;ringM.visible=true;for(let a=0;a<16;a++){const an=a/16*TAU+rnd(-.2,.2);puff(x+Math.cos(an)*1.5,.6,z+Math.sin(an)*1.5,Math.cos(an)*rnd(3,5.5),rnd(.6,1.8),Math.sin(an)*rnd(3,5.5),rnd(2.4,4),rnd(1.1,1.8))}}
+function stepFx(dt){if(ringT>0){ringT-=dt*1.1;const k=1-Math.max(0,ringT);ringM.scale.setScalar(1.5+k*7);ringM.material.opacity=Math.max(0,ringT)*.5;if(ringT<=0)ringM.visible=false}
+ for(const s of smoke){const u=s.userData;if(u.life<=0)continue;u.life-=dt;if(u.life<=0){s.visible=false;continue}const k=1-u.life/u.max;s.position.x+=u.vx*dt;s.position.y+=u.vy*dt;s.position.z+=u.vz*dt;u.vx*=1-dt*2;u.vz*=1-dt*2;s.scale.setScalar(u.size*(.6+k*1.2));s.material.opacity=(1-k)*.75}}
+
 
 /* ---- sounds ---- */
 const BUF={},play=(n,v,rate,at)=>playBuf(BUF[n],v,rate,at);
@@ -657,29 +873,30 @@ sounds(()=>{
 let game;
 
 function build(){game=new Cliff();BOT.gate=false;
- for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',-3.15,2.3,2.2,10);goldBox('R',3.35,2.7,2.7,300);platReset();
+ for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',-3.25,2.2,2.2,.8,10);goldBox('R',3.55,2.75,2.6,1.4,300);platReset();
  showGun(0);gunPop=0;broken=0;lvT=0;lvS.visible=false;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.visible=false;boss.rotation.set(0,0,0);boss.position.y=0;bossBarT=-1;bossBar.visible=true;
- clock=0;camX=0;shake=0;gateFlash=0;built(1)}
+ clock=0;camX=0;shake=0;gateFlash=0;ringT=0;ringM.visible=false;for(const s of smoke){s.visible=false;s.userData.life=0}built(1)}
 function finish(win){showEnd({win,text:tr(win?'cannonWin2':'cannonLose2'),main:tr(win?'again':'retry')});if(!win)cv.classList.add('gray')}
 
 /* ---- one frame: step the game, play what happened, draw the crowds ---- */
 let clock=0,camX=0,shake=0,gateT=0,clinkT=0,fightT=0,stepT=0,puffT=0,gateFlash=0,lvT=0;
-const rowN=new Uint8Array(NR),CAMZ=ZG-2.02;   // the spot on the ground the camera looks at
+const rowN=new Uint8Array(NR),CREAM=new THREE.Color(0xf3e3c4),WHITE=new THREE.Color(0xffffff),
+ SIEGE=(()=>{const a=[];for(let r=0;r<8;r++)for(let c=0;c<9-r;c++)a.push([(c-(8-r)/2)*.21+(hash(r,c)-.5)*.08,.3+r*.2+(hash(c,r)-.5)*.06]);return a})();   // where the soldiers who are hammering a crate stand: a wedge in front of it
 function frame(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')||keys.has('D')?1:0)-(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')?1:0);if(d)g.tx=clamp(g.tx+d*10*dt,-4.1,4.1)}
   g.update(dt)}
  gateT-=dt;clinkT-=dt;puffT-=dt;
  for(const e of g.ev){
-  if(e.k==='shot'){recoil=1;play('pop',g.gun===2?.34:g.gun?.28:.22,g.gun===2?.72:g.gun?.9:1.2);if(g.gun===2)play('pop',.2,.55)}
+  if(e.k==='shot'){recoil=1;play('pop',g.gun===2?.34:g.gun?.28:.22,g.gun===2?.72:g.gun?.9:1.2);if(g.gun===2)play('pop',.2,.55);puff(g.x,.9,-1.3,0,1.2,-1.5,g.gun?1.5:.8,.3)}
   else if(e.k==='gate'){gateFlash=1;if(gateT<=0){gateT=.09;play('ting',.08,rnd(.95,1.12))}burst(e.x,.4,ZG-.3,0xffffff,2,1.6,3)}
-  else if(e.k==='hit'){setBox(e.side,e.left);burst(e.x,1.0,BOXZ+.15,GOLD,2,3,5);burst(e.x,.5,BOXZ+.3,0x4f86ff,1,2,3);if(clinkT<=0){clinkT=.045;play('clink',.16,rnd(.9,1.15))}}
-  else if(e.k==='unlock'){const B=boxes[e.side],p=B.g.position;burst(p.x,1,p.z,GOLD,70,6,9);burst(p.x,1,p.z,0xfff0b0,30,5,8);B.body.visible=B.lab.visible=false;shake=.25;noise(.18,.3,500);play('boom',.35,1.5);tune([523,659,784],'triangle',.09,.07,.2)}
-  else if(e.k==='levelup'){for(const k of['L','R'])if(!g.box[k])boxes[k].g.visible=false;showGun(e.gun);lvT=1.3;burst(g.x,1,0,0x7fc0ff,40,5,8);tune([659,784,1047,1319,1568],'triangle',.1,.07,.24)}
+  else if(e.k==='hit'){setBox(e.side,e.left);burst(e.x,1.0,BOXZ+.15,GOLD3,3,3.5,6);burst(e.x,.5,BOXZ+.3,GOLD,2,3,4);if(clinkT<=0){clinkT=.045;play('clink',.16,rnd(.9,1.15))}}
+  else if(e.k==='unlock'){const B=boxes[e.side],p=B.g.position;burst(p.x,1,p.z,GOLD,80,6,9);burst(p.x,1,p.z,GOLD3,40,5,8);for(let i=0;i<5;i++)puff(p.x+rnd(-.8,.8),.8,p.z+rnd(-.6,.6),rnd(-1,1),rnd(1,2),rnd(-1,1),rnd(1.5,2.4),rnd(.5,.9));B.body.visible=B.lab.visible=false;B.siege=0;shake=.25;noise(.18,.3,500);play('boom',.35,1.5);tune([523,659,784],'triangle',.09,.07,.2)}
+  else if(e.k==='levelup'){for(const k of['L','R'])if(!g.box[k])boxes[k].g.visible=false;showGun(e.gun);lvT=1.3;burst(g.x,1,0,0x9fd4ff,50,5,8);tune([659,784,1047,1319,1568],'triangle',.1,.07,.24)}
   else if(e.k==='puff'){burst(e.x,.4,e.z,0xd9d2c8,2,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
   else if(e.k==='boss'){boss.visible=true;bossDraw(g.boss.hp,g.boss.max);sfx(95,1.2,'sawtooth',.13,.45);sfx(62,1.3,'square',.07,.6);noise(.1,.9,150)}
-  else if(e.k==='slam'){const p=at(g.boss.s);shake=.7;play('boom',.9,.7);noise(.3,.5,200);for(let a=0;a<28;a++)burst(p.x+Math.cos(a*TAU/28)*2.2,.4,p.z+Math.sin(a*TAU/28)*2.2,0xffffff,3,4,5)}
+  else if(e.k==='slam'){const p=at(g.boss.s);shake=.7;play('boom',.9,.7);noise(.3,.5,200);slamFx(p.x,p.z);for(let a=0;a<28;a++)burst(p.x+Math.cos(a*TAU/28)*2.2,.4,p.z+Math.sin(a*TAU/28)*2.2,a%2?0xb8afa4:0x3d4149,3,4,6)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5)}
-  else if(e.k==='bossDead'){const p=at(e.s);burst(p.x,2,p.z,0xd92a2a,70,6,9);burst(p.x,2.5,p.z,0xcfd6de,50,5,9);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
+  else if(e.k==='bossDead'){const p=at(e.s);burst(p.x,2,p.z,0xd92a2a,70,6,9);burst(p.x,2.5,p.z,0xcfd6de,50,5,9);slamFx(p.x,p.z);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
   else if(e.k==='flood'){tune([523,659,784,1047,1319,1568],'triangle',.1,.09,.25)}
   else if(e.k==='smash'){shake=.2;sfx(80,.8,'sawtooth',.1,.5)}
   else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
@@ -691,50 +908,294 @@ function frame(dt){const g=game;clock+=dt;
  if(!broken){cannon.position.set(g.x,0,recoil*.16);cannon.scale.setScalar(1+gunPop*.35)}
  if(lvT>0){lvT-=dt;lvS.visible=lvT>0;lvS.position.set(g.x,2.4+(1.3-lvT)*1.1,-.4);lvS.material.opacity=Math.min(1,lvT*3);const k=Math.min(1,(1.3-lvT)*6);lvS.scale.set(4.6*k,1.15*k,1)}
  // the gate and the crates settle after a flash or a hit; a broken crate's launcher turns blue and flies to the cannon
- gateFlash=Math.max(0,gateFlash-dt*2.2);gateGlow.material.opacity=gateFlash*.75;sign.scale.setScalar(1+gateFlash*.06);
- for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.red=Math.max(0,B.red-dt);B.lab.material.color.set(B.red>0?0xff5040:0xffffff);B.lab.scale.setScalar(1+B.punch*.18);
+ gateFlash=Math.max(0,gateFlash-dt*2.2);gateGlow.material.opacity=gateFlash*.7;signWhite.material.opacity=gateFlash*.6;sign.scale.setScalar(1+gateFlash*.05);
+ let bn=0;
+ for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.red=Math.max(0,B.red-dt);B.lab.material.color.set(B.red>0?0xff8a70:0xffffff);B.lab.scale.setScalar(1+B.punch*.18);
+  if(B.hs)B.hs.color.set(B.hs.userData.blue?BLUE2:GOLD2).lerp(CREAM,B.punch*.55);
   if(g.up&&g.up.side===k){const u=1-clamp(g.up.t/.9,0,1),e=u*u*(3-2*u);B.D.g.position.set(B.home.x+(g.x-B.x-B.home.x)*e,B.home.y+(.9-B.home.y)*e+Math.sin(u*Math.PI)*2.2,B.home.z+(-B.g.position.z-B.home.z)*e);B.D.g.rotation.y+=dt*9;B.D.g.scale.setScalar(1-.3*e)}
-  else B.D.g.position.z=B.home.z-B.punch*.08}
+  else B.D.g.position.z=B.home.z-B.punch*.08;
+  // the soldiers who reached the crate stay in a wedge in front of it while it is being shot
+  if((B.quiet+=dt)>.7)B.siege=Math.max(0,B.siege-40*dt);
+  if(g.box[k]>0)for(let i=0,n=Math.min(SIEGE.length,B.siege|0);i<n;i++)setI(blueI,bn++,B.x+SIEGE[i][0],Math.abs(Math.sin(clock*11+i))*.07,BOXZ+SIEGE[i][1],SC)}
  // who stands where: red above the front, blue below it as far back as the stock reaches, and the groups still walking up
  const held=bossUp&&b.slam<=0,redFrom=held?b.s-.03:-1,back=flood?-1:g.f-g.S/CAP,fight=g.S>.3&&!flood&&g.state==='play'&&(!held||b.on);rowN.fill(0);
  for(const m of g.march){const r1=Math.min(NR-1,Math.floor(m.s*NR)),r0=Math.max(0,Math.floor((m.s-Math.max(.04,m.n/CAP*.8))*NR));for(let r=r0;r<=r1;r++)rowN[r]=Math.max(rowN[r],m.n<3?1:2)}
- let bn=0,rn=0,dn=0;
+ let rn=0,dn=0;
  for(const q of pathSlots){const fr=g.f+.01*Math.sin(q.o*2+clock*3)+.006*Math.sin(q.o*4.3-clock*4);
   if(q.s>fr){if(!flood&&q.s>redFrom)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*7+q.h*40))*.04,q.z,SC)}
   else if(q.s>=back||rowN[q.r]===2||rowN[q.r]===1&&Math.abs(q.o)<.5)setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*9+q.h*40))*.05,q.z,SC);
   // white dust where the two meet
-  if(fight&&dn<150&&Math.abs(q.s-fr)<1.3/NR){const h=hash(q.o*9,Math.floor(clock*6)),h2=hash(q.o*9+50,Math.floor(clock*5));if(h>.25)setI(dustI,dn++,q.x,.25+h*.2,q.z,.45+h2*.6)}}
+  if(fight&&dn<200&&Math.abs(q.s-fr)<1.7/NR){const h=hash(q.o*9,Math.floor(clock*6)),h2=hash(q.o*9+50,Math.floor(clock*5));if(h>.2)setI(dustI,dn++,q.x,.25+h*.3,q.z,.5+h2*.7)}}
  if(flood){const R=(g.f-1)*28;uR.value.z=R;let ch=false;for(let i=0;i<platSlots.length;i++){const q=platSlots[i];if(q.d>=R)continue;if(!q.b){q.b=true;setI(platRedI,i,0,-60,0,0);ch=true}setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*9+q.h*40))*.05,q.z,SC)}if(ch)platRedI.instanceMatrix.needsUpdate=true}
  // dust where a fresh group pours through the gate
- if(gateFlash>.3)for(let i=0;i<9&&dn<158;i++){const h=hash(i,Math.floor(clock*8));setI(dustI,dn++,-GW+.2+i*(GW*2-.4)/8,.25+h*.15,ZG-.25-h*.3,.4+h*.5)}
+ if(gateFlash>.3)for(let i=0;i<12&&dn<228;i++){const h=hash(i,Math.floor(clock*8));setI(dustI,dn++,-GW+.2+i*(GW*2-.4)/11,.25+h*.2,ZG-.3-h*.5,.45+h*.6)}
  // soldiers in the air
- for(const s of g.shots){if(bn>=CROWD)break;setI(blueI,bn++,s.x,.1+Math.abs(Math.sin(s.z*2.4))*.2,s.z,1.2)}
+ for(const s of g.shots){if(bn>=CROWD)break;setI(blueI,bn++,s.x,.1+Math.abs(Math.sin(s.z*2.4))*.2,s.z,1.15)}
  blueI.count=bn;redI.count=rn;dustI.count=dn;blueI.instanceMatrix.needsUpdate=redI.instanceMatrix.needsUpdate=dustI.instanceMatrix.needsUpdate=true;
  // battle noise while the lines touch
  if(playing&&fight&&(fightT-=dt)<=0){fightT=rnd(.1,.22);play('thud',.07+(bossUp&&b.on?.05:0),rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
  // the boss: drops onto the plateau edge, walks down the path, and at the gate goes for the cannon
  if(b){boss.visible=b.hp>0||boss.rotation.x<1.5;bossBar.visible=b.hp>0&&b.on;
-  for(const m of bossM)m.color.setHex(b.hit>0&&Math.sin(clock*40)>0?0xffffff:m.userData.c);
+  for(const m of bossM){m.color.setHex(m.userData.c);if(b.hit>0&&Math.sin(clock*40)>0)m.color.lerp(WHITE,.62)}
   if(b.hp>0){bossDraw(b.hp,b.max);
    if(over){const k=1-clamp(g.end/2.2,0,1),w=Math.min(1,k/.5),tz=-2.5;boss.position.set(g.x*w*.9,Math.abs(Math.sin(clock*5))*.12*(w<1),ZG+(tz-ZG)*w);boss.rotation.set(0,0,0);
     bossArm.rotation.x=g.state==='lose'?.5:k<.5?-.4:k<.7?-.4-1.6*(k-.5)/.2:-2+2.5*Math.min(1,(k-.7)/.08);
-    if(!broken&&k>=.76){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xffc36b,40,7,10);burst(g.x,.6,0,0x5b6570,30,5,8)}}
+    if(!broken&&k>=.76){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);slamFx(g.x,0);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xffc36b,40,7,10);burst(g.x,.6,0,0x5b6570,30,5,8)}}
    else{const p=at(b.s),drop=b.slam>0?(b.slam/1.5)**2*16:0;boss.position.set(p.x,drop+(drop?0:Math.abs(Math.sin(clock*4))*.12),p.z);boss.rotation.set(0,Math.atan2(-p.tx,-p.tz),0);
-    bossArm.rotation.x=b.on?-.9+1.2*Math.max(0,Math.sin(clock*6)):-.5+.25*Math.sin(clock*4);
+    bossArm.rotation.x=b.on?-.9+1.2*Math.max(0,Math.sin(clock*6)):-.75+.2*Math.sin(clock*4);
     if(b.slam<=0&&(stepT-=dt)<=0){stepT=.52;if(playing&&g.state==='play'){play('boom',b.on?.3:.2,b.on?1.1:1.3);shake=Math.max(shake,b.on?.1:.06)}}}}
   else if(boss.rotation.x<1.5){boss.rotation.x=Math.min(1.5,boss.rotation.x+dt*3.5);boss.position.y=0}}
  if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.25,(broken-1)*.4);cannon.scale.setScalar(Math.max(.75,1-(broken-1)*.3))}
- stepPts(dt);
- // camera: behind and above the cannon, looking up the path at the ad's angle
- camX+=(g.x*.12-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.5;
- camera.position.set(camX+rnd(-sh,sh),16.66,CAMZ+22.11+rnd(-sh,sh));camera.lookAt(camX,0,CAMZ);
+ stepPts(dt);stepFx(dt);
+ // camera: high behind the cannon at the ad's angle; it follows the cannon a quarter of the way
+ camX+=(g.x*.25-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.5;
+ camera.position.set(camX+.08+rnd(-sh,sh),CAMY,CAMZ+rnd(-sh,sh));camera.lookAt(camX+.08,0,LOOKZ);
 }
 return{scene,camera,build,frame,resize,grab:()=>game.x,
- steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*(innerWidth<innerHeight*.8?12:15/Math.max(.8,innerWidth/innerHeight)*.8),-4.1,4.1)},again:()=>build()}};
+ steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*(innerWidth<innerHeight*.8?12.4:15.5/Math.max(.8,innerWidth/innerHeight)*.8),-4.1,4.1)},again:()=>build()}};
 
-// the cannon mode's two maps are two scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road
-{const maps=[MODES.cannon,cliffRoad],made=[];let c=null;
- MODES.cannon=()=>({get scene(){return c.scene},get camera(){return c.camera},build:l=>{c=made[l]||(made[l]=maps[l]());c.build(l)},
+/* ---------- Cannon mode, third map: the snow fort. Scene, effects and sounds for the rules in SNOW.
+   The camera is the ad's own (a 4:5 video shot from high behind the cannon), and the walls, gates and rooms stand where they do in the ad's first frame.
+   Everything is built from boxes, cylinders and canvas textures made here. ---------- */
+const snowFort=()=>{
+const{XW,CL,CR,CX,ZS,ZN,ZG,HOLD,RB,PFULL,ROOM,Snow,BOT}=SNOW;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f8);
+const camera=new THREE.PerspectiveCamera(44,1,2,160);
+scene.add(new THREE.HemisphereLight(0xf4f6ff,0xb4bcd4,.84));
+const sun=new THREE.DirectionalLight(0xfff0dc,.24);sun.position.set(-12,17,-15);sun.target.position.set(0,0,-4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-17,right:17,top:20,bottom:-22,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
+/* The ad's camera: 17.5 above the road and 9.7 behind the cannon, looking 52 degrees down, 44 degrees tall for the 4:5 frame.
+   A phone is taller than the ad, so it keeps the ad's width and sees more above and (mostly) below; a wider screen keeps the ad's height.
+   The picture is cut out of one big frame around the ad's, so the view never bends. */
+const CAMY=17.54,CAMZ=9.71,LOOKZ=-3.99,FA=Math.tan(22.05*Math.PI/180);
+const resize=a=>{const vh=a<.8?1/a:1.25,vw=a<.8?1:1.25*a,F=6;camera.fov=2*Math.atan(FA*F/1.25)*180/Math.PI;camera.setViewOffset(F,F,(F-vw)/2,(F-1.25)/2-(vh-1.25)*.58,vw,vh)};
+
+const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function box(w,h,d,x,y,z,mat,par=scene,cast=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m}
+function cyl(r1,r2,len,seg,mat,par,cast=true){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg),mat);m.castShadow=cast;par.add(m);return m}
+function flat(pts,mat,y){const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;scene.add(m);return m}
+
+/* ---- the ground: snow everywhere, a gray stone road between two walls, and the wide yard beyond the gates where the red horde stands ---- */
+{const snow=new THREE.Mesh(new THREE.PlaneGeometry(400,400),L(0xf6f7fb));snow.rotation.x=-Math.PI/2;snow.position.y=-.03;snow.receiveShadow=true;scene.add(snow)}
+// the gates' line: the yard starts north of it
+const G99=[[-4.3,-9.15],[-1.5,-7.55]],G999=[[1.3,-7.55],[4.4,-9.25]],SLOPE=1.58;
+const gateZ=x=>x<G99[0][0]?G99[0][1]+(x-G99[0][0])/SLOPE:x<G99[1][0]?G99[1][1]-(G99[1][0]-x)*(G99[1][1]-G99[0][1])/(G99[1][0]-G99[0][0]):x<G999[0][0]?ZN:x<G999[1][0]?G999[0][1]+(x-G999[0][0])*(G999[1][1]-G999[0][1])/(G999[1][0]-G999[0][0]):G999[1][1]-(x-G999[1][0])/SLOPE;
+const YARD=[G99[0],G99[1],G999[0],G999[1],[G999[1][0]+SLOPE*80,G999[1][1]-80],[G99[0][0]-SLOPE*80,G99[0][1]-80]];
+const ROADN=-10.4,ROADS=34,roadT=ctex(256,1024,(t,w,h)=>{const y=z=>(z-ROADN)/(ROADS-ROADN)*h,g=t.createLinearGradient(0,0,0,h);
+ // the ad's road: mauve gray, darker toward the camera, and pale along both walls where snow has drifted in
+ for(const[z,c]of[[ROADN,'#a3969f'],[-8,'#a49698'],[-5.5,'#a9989e'],[-1.2,'#b3a6ad'],[1.2,'#b1a4ab'],[2.7,'#9e9198'],[4,'#918489'],[4.7,'#8c7f84'],[9,'#84787d'],[ROADS,'#807479']])g.addColorStop(clamp(y(z)/h,0,1),c);t.fillStyle=g;t.fillRect(0,0,w,h);
+ for(let i=0;i<1600;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,250,252':'80,66,76'},${rnd(.015,.05)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,3))}
+ const e=t.createLinearGradient(0,0,w,0);for(const[u,k]of[[0,.5],[.07,.62],[.2,.22],[.3,0],[.68,0],[.8,.25],[.93,.7],[1,.85]])e.addColorStop(u,`rgba(226,223,232,${k})`);t.fillStyle=e;t.fillRect(0,y(-2.3),w,h);
+ const sh=t.createLinearGradient(0,0,w,0);sh.addColorStop(0,'rgba(120,128,165,.55)');sh.addColorStop(.06,'rgba(120,128,165,0)');t.fillStyle=sh;t.fillRect(0,y(-2.3),w,h)});
+{const road=new THREE.Mesh(new THREE.PlaneGeometry(XW*2,ROADS-ROADN),L(0xffffff,{map:roadT}));road.rotation.x=-Math.PI/2;road.position.set(0,0,(ROADS+ROADN)/2);road.receiveShadow=true;scene.add(road)}
+flat(YARD,L(0xa3969f),-.006);
+
+/* ---- walls ---- */
+const brickT=ctex(256,128,(t,w,h)=>{t.fillStyle='#3f4046';t.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x=c*64+(r%2?32:0),y=r*32,k=Math.round(rnd(80,96));t.fillStyle=`rgb(${k},${k},${k+5})`;t.fillRect(x+2,y+2,60,28);t.fillStyle='rgba(255,255,255,.1)';t.fillRect(x+2,y+2,60,4);t.fillStyle='rgba(0,0,0,.12)';t.fillRect(x+2,y+25,60,5)}});
+brickT.wrapS=brickT.wrapT=THREE.RepeatWrapping;
+const STONE=L(0x62636d),STONE2=L(0x6e6f79),BAR=L(0x686a74),BRICK=L(0xffffff,{map:brickT}),WOOD=L(0x8a5a36),SNOWM=L(0xffffff);
+// a wall from one point to another with square teeth along its top
+function wall(x0,z0,x1,z1,th,h,teeth=1.7){const len=Math.hypot(x1-x0,z1-z0),g=new THREE.Group();g.position.set((x0+x1)/2,0,(z0+z1)/2);g.rotation.y=Math.atan2(z0-z1,x1-x0);scene.add(g);
+ box(len,h,th,0,h/2,0,STONE,g,true);if(teeth){const n=Math.max(1,Math.round(len/teeth));for(let i=0;i<n;i++)box(len/n*.42,.11,th+.04,(i+.5-n/2)*len/n,h+.055,0,STONE2,g,true)}return g}
+const WT=.46,WX_=XW+WT/2;
+wall(-WX_,ROADS,-WX_,-9.4,WT,.78);wall(WX_,ROADS,WX_,-9.5,WT,.78);                                     // the road's two long walls
+wall(-WX_,-9.3,-WX_-SLOPE*70,-79.3,.5,.85);wall(WX_,-9.4,WX_+SLOPE*70,-79.4,.5,.85);                   // the yard's walls fan out from the rooms' far corners
+box(.7,1.05,.7,-WX_,.52,-9.3,STONE2,scene,true);box(.7,1.05,.7,WX_,.52,-9.4,STONE2,scene,true);
+// the corridor's two walls with a post at each end
+const CWL=CL-.12,CWR=CR+.12;
+for(const x of[CWL,CWR]){wall(x,ZS,x,ZN+.05,.22,.6,0);box(.36,.82,.36,x,.41,ZS,STONE2,scene,true);box(.3,.72,.3,x,.36,ZG,STONE2,scene,true)}
+// the rooms: a brick wall across the front that leaves a gap, and thin cross walls with a square end
+function bricks(x0,x1,z,d,h=.56){const w=x1-x0,m=BRICK.clone();m.map=brickT.clone();m.map.needsUpdate=true;m.map.repeat.set(w/1.3,1);box(w,h,d,(x0+x1)/2,h/2,z-d/2,m,scene,true)}
+bricks(-XW,-2.55,-3.45,.6);box(.5,.16,.62,-2.8,.64,-3.75,STONE2,scene,true);
+bricks(2.5,XW,-2.4,.62);box(.5,.16,.64,2.75,.64,-2.71,STONE2,scene,true);
+function bar(xa,xb,z){const w=Math.abs(xb-xa);box(w,.52,.17,(xa+xb)/2,.26,z,BAR,scene,true);box(.32,.6,.32,xb,.3,z,BAR,scene,true)}   // from the wall it grows out of (xa) to its free end (xb)
+bar(CWL,-3.3,-5.85);bar(CWR,3.3,-4.05);bar(XW,2.6,-5.25);bar(CWR,3.25,-6.5);
+
+/* ---- both rooms are packed with snow, laid as small blocks. The pack digs a trench through it: a block goes when the trench's head reaches it. ---- */
+const TS=.4,DIGR=.56,tiles=[];
+const inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
+function pack(side,P){const r=ROOM[side],xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);
+ for(let x=Math.min(...xs)+TS/2;x<Math.max(...xs);x+=TS)for(let z=Math.max(...zs)-TS/2;z>Math.min(...zs);z-=TS){if(!inside(x,z,P))continue;
+  let d=-1,best=DIGR;for(let u=0;u<=r.gate+.4;u+=.06){const p=r.at(u),o=Math.hypot(p.x-x,p.z-z);if(o<best){best=o;d=u}}   // where along the way this block is in the way, if it is
+  tiles.push({side,x,z,d,h:.42,gone:false})}}
+pack('L',[[-XW,-4.05],[-2.55,-4.05],[-2.55,-3.45],[CWL-.11,-3.45],[CWL-.11,-7.42],[-XW,-9.0]]);pack('R',[[CWR+.11,-2.4],[2.5,-2.4],[2.5,-3.02],[XW,-3.02],[XW,-9.1],[CWR+.11,-7.42]]);
+// sides sit a hair inside and below a wider top sheet, so neighbouring blocks read as one smooth bank of snow (no grid lines)
+const snowI=new THREE.InstancedMesh(new THREE.BoxGeometry(TS*.99,.985,TS*.99).translate(0,-.0075,0),SNOWM,tiles.length);snowI.receiveShadow=true;scene.add(snowI);
+const snowT=new THREE.InstancedMesh(new THREE.PlaneGeometry(TS*1.04,TS*1.04).rotateX(-Math.PI/2).translate(0,.5,0),SNOWM,tiles.length);snowT.instanceMatrix=snowI.instanceMatrix;snowT.castShadow=snowT.receiveShadow=true;scene.add(snowT);
+function tile(i){const q=tiles[i],a=snowI.instanceMatrix.array,o=i*16,h=q.gone?0:q.h;a.fill(0,o,o+16);a[o]=q.gone?0:1;a[o+5]=h;a[o+10]=q.gone?0:1;a[o+12]=q.x;a[o+13]=h/2;a[o+14]=q.z;a[o+15]=1}
+
+/* ---- the gates: a blue x20 banner across the corridor and two yellow banners (x99, x999) that close the rooms toward the yard ---- */
+const FONT='"Arial Rounded MT Bold","Arial Black","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+// white digits with a heavy outline; the cross is drawn so it is as fat as the digits in every font
+function label(t,text,cx,cy,size,line){t.font=`900 ${size}px ${FONT}`;t.textBaseline='middle';t.textAlign='left';t.lineJoin='round';const dw=t.measureText(text).width,cw=size*.56,x0=cx-(cw+dw+size*.06)/2,r=cw*.36;
+ for(const[col,lw]of[[line,size*.25],['#fff',size*.12]]){t.strokeStyle=col;t.lineWidth=lw;t.lineCap='round';t.beginPath();t.moveTo(x0+cw/2-r,cy-r);t.lineTo(x0+cw/2+r,cy+r);t.moveTo(x0+cw/2+r,cy-r);t.lineTo(x0+cw/2-r,cy+r);t.stroke()}
+ t.lineWidth=size*.15;t.strokeStyle=line;t.strokeText(text,x0+cw+size*.06,cy+size*.04);t.fillStyle='#fff';t.fillText(text,x0+cw+size*.06,cy+size*.04)}
+function banner(w,h,draw){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:ctex(512,Math.round(512*h/w),draw),side:THREE.DoubleSide}));m.castShadow=true;return m}
+const g20=new THREE.Group();g20.position.set(CX,0,ZG);scene.add(g20);
+const b20=banner(CR-CL-.06,1.12,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3db6f2');g.addColorStop(.5,'#2a9de8');g.addColorStop(1,'#1c84dc');t.fillStyle=g;t.fillRect(0,0,w,h);t.strokeStyle='#9bdcff';t.lineWidth=12;t.strokeRect(6,6,w-12,h-12);t.strokeStyle='#0f5fd0';t.lineWidth=4;t.strokeRect(14,14,w-28,h-28);label(t,'20',w/2,h/2,h*.76,'#0c3f9e')});
+b20.position.set(0,.6,0);b20.rotation.x=-.62;b20.renderOrder=2;g20.add(b20);
+const g20Glow=new THREE.Mesh(new THREE.PlaneGeometry(CR-CL-.06,1.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));g20Glow.position.set(0,.61,.01);g20Glow.rotation.x=-.62;g20.add(g20Glow);
+const yellow=txt=>(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffd83a');g.addColorStop(.72,'#ffc30f');g.addColorStop(.73,'#e39a00');g.addColorStop(1,'#d48a00');t.fillStyle=g;t.fillRect(0,0,w,h);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(0,0,w,h*.06);label(t,txt,w/2,h*.42,h*1.04,'#141414')};
+const yGate={};
+function yellowGate(k,[a,b],txt){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.Group();g.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);g.rotation.y=Math.atan2(a[1]-b[1],b[0]-a[0]);scene.add(g);
+ const m=banner(len-.2,.92,yellow(txt));m.position.set(0,.52,0);m.rotation.x=-.5;g.add(m);
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(len-.2,.92),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));glow.position.set(0,.53,.012);glow.rotation.x=-.5;g.add(glow);
+ for(const s of[-1,1]){box(.2,1.0,.2,s*len/2,.5,0,WOOD,g,true);box(.3,.26,.3,s*len/2,.13,0,STONE2,g);box(.28,.1,.28,s*len/2,1.03,0,STONE2,g)}
+ yGate[k]={m,glow,flash:0,x:(a[0]+b[0])/2,z:(a[1]+b[1])/2}}
+yellowGate('L',G99,'99');yellowGate('R',G999,'999');
+
+/* ---- the cannon: a silver barrel on a blue carriage with two big wheels ---- */
+const cannon=new THREE.Group();scene.add(cannon);
+{const BL=L(0x3a6fe0),BL2=L(0x2a4fae),SIL=L(0xc4d5e6),SIL2=L(0x93a5bb);cannon.scale.setScalar(.84);
+ box(.6,.24,.95,0,.3,.14,BL,cannon,true);box(.36,.2,.5,0,.5,.3,BL2,cannon,true);
+ for(const s of[-1,1]){const w=cyl(.34,.34,.2,18,BL2,cannon);w.rotation.z=Math.PI/2;w.position.set(s*.47,.34,.24);const hb=cyl(.14,.14,.24,10,L(0x8fb6ff),cannon,false);hb.rotation.z=Math.PI/2;hb.position.set(s*.47,.34,.24);
+  const f=cyl(.2,.2,.16,12,BL2,cannon);f.rotation.z=Math.PI/2;f.position.set(s*.36,.2,-.3)}
+ const br=cyl(.17,.23,1.05,14,SIL,cannon);br.rotation.x=-Math.PI/2;br.position.set(0,.6,-.2);const ring=cyl(.215,.215,.14,14,SIL2,cannon);ring.rotation.x=-Math.PI/2;ring.position.set(0,.6,-.68);
+ const back=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),SIL2);back.position.set(0,.6,.33);back.castShadow=true;cannon.add(back)}
+// the white burst at the muzzle
+const flashS=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(t)=>{t.translate(64,64);const g=t.createRadialGradient(0,0,2,0,0,60);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(210,240,255,.95)');g.addColorStop(1,'rgba(150,210,255,0)');t.fillStyle=g;t.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2?22:60;t.lineTo(Math.cos(a)*r,Math.sin(a)*r)}t.fill()}),transparent:true,depthWrite:false}));flashS.renderOrder=6;scene.add(flashS);
+
+/* ---- a few snowy trees and stones outside the walls ---- */
+{const T1=L(0xe9eef5),T2=L(0xcfd8e6),RK=L(0xb9bfca);
+ for(const[x,z,s]of[[-7.3,-6.5,1],[-7.75,-6.2,.75],[8.3,-11,1],[8.9,2.2,.9],[9.3,2.7,1.1],[-8.6,3.2,1],[-7.2,9.5,.9],[7.6,11.8,1],[8.2,12.2,.7],[-9.2,-1.5,.8],[7.4,-3.2,.8],[-7.9,15.5,1],[8.8,19,1]]){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+  for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.42-i*.1,.5,7),i%2?T2:T1);c.position.y=.3+i*.3;c.castShadow=true;g.add(c)}}
+ for(const[x,z,s]of[[-7.6,-.6,.4],[9.6,-6.5,.3],[-9.9,7,.35],[7.3,6.3,.3]]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),RK);r.position.set(x,s*.3,z);r.scale.y=.55;r.castShadow=true;scene.add(r)}}
+
+/* ---- soldiers: one small figure per team, drawn thousands of times. Each brings its own dark patch of ground, so a packed crowd looks packed. ---- */
+function figure(body,head,dark,gun){const disc=new THREE.CircleGeometry(.2,gun?8:6);disc.rotateX(-Math.PI/2);
+ const parts=gun==null?[[disc,dark,0,.012,0],[new THREE.CylinderGeometry(.07,.1,.27,5,1,true),body,0,.2,0],[new THREE.SphereGeometry(.082,5,4),head,0,.405,0]]:[[disc,dark,0,.012,0],[new THREE.BoxGeometry(.16,.15,.1),dark,0,.085,0],[new THREE.CylinderGeometry(.07,.1,.19,6),body,0,.25,0],[new THREE.SphereGeometry(.082,7,5),head,0,.405,0],[new THREE.BoxGeometry(.035,.035,.32),gun,.112,.27,-.06]],pos=[],nor=[],col=[];
+ for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
+ const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
+const kMat=new THREE.MeshLambertMaterial({vertexColors:true});
+function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
+const setI=(I,n,x,y,z,s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=s;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
+// where a soldier can stand in the yard (dw = how far from the middle of the ground x99 clears, dm = how far from the corridor's mouth) and in the corridor's line
+const WAVE=[-1.8,-8.4],yard=[],far=[],cor=[],FARZ=-19.6,FADEZ=-31,FS=1.3,FB=1.05;   // how big a red and a blue figure are drawn
+for(let r=0;;r++){const z=ZN-.22-r*.27;if(z<FADEZ)break;const half=8.7+.2*(-8-z);for(let x=-half+(r%2)*.15;x<=half;x+=.3){if(z>gateZ(x)-.24)continue;const q={x:x+(hash(r,x)-.5)*.08,z:z+(hash(x,r)-.5)*.08,h:hash(r+5,x+2),gz:gateZ(x)-.24,zv:-8.5-.62*Math.abs(x-CX),dw:Math.hypot(x-WAVE[0],z-WAVE[1]),a:Math.atan2(z-WAVE[1],x-WAVE[0])};
+  if(z>=FARZ)yard.push(q);else{q.s=FS*Math.sqrt(clamp((z-FADEZ)/3.5,0,1));far.push(q)}}}   // rows beyond FARZ are plainer figures that never move, and the last of them shrink into the flat picture behind
+const CROWS=[];for(let r=0;;r++){const z=ZN-.1+r*.2;if(z>1.45)break;CROWS.push(z);for(let c=0;c<13;c++)cor.push({x:CL+.15+c*(CR-CL-.3)/12+(hash(r+40,c)-.5)*.04,z,r,c,h:hash(c+9,r+3)})}
+const BMAX=2600,redI=inst(figure(0xe0141f,0xff424a,0x520810,0x40060c),kMat,yard.length+cor.length),blueI=inst(figure(0x2583f5,0x62b0ff,0x153f9e,0x0d1b3a),kMat,BMAX);
+const farI=inst(figure(0xe0141f,0xff424a,0x520810),kMat,far.length);
+function farDraw(R){let n=0;for(const q of far)if(q.dw>=R)setI(farI,n++,q.x,0,q.z,q.s);farI.count=n;farI.instanceMatrix.needsUpdate=true}
+const ghostI=inst(figure(0xf3f5f9,0xffffff,0x9aa3ae,0xd0d5dc),new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.9}),48),ghosts=Array.from({length:48},()=>({x:0,z:0,t:0}));let gi=0;
+/* Far from the cannon, and under the figures, the horde is a flat picture of itself. It gets a round hole where blue holds the ground, and in the opening second its front is the wide V the horde starts in (uV.z goes from 1 to 0 as it closes on the gates). */
+const uA={value:new THREE.Vector3(WAVE[0],WAVE[1],0)},uV={value:new THREE.Vector3(CX,ZN,0)};
+const carpetT=ctex(256,256,(t)=>{t.fillStyle='#7c111c';t.fillRect(0,0,256,256);for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*32+(j%2?16:0)+16+rnd(-2,2),y=j*32+16+rnd(-2,2);for(const dx of[0,-256,256]){t.fillStyle='#e4202b';t.beginPath();t.ellipse(x+dx,y+5,13,11,0,0,TAU);t.fill();t.fillStyle='#ff4e56';t.beginPath();t.arc(x+dx,y-6,10,0,TAU);t.fill()}}});
+carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;
+{const g=new THREE.ShapeGeometry(new THREE.Shape(YARD.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/2.4,-p.getZ(i)/2.16);
+ const m=new THREE.MeshLambertMaterial({map:carpetT});m.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uV=uV;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;uniform vec3 uA;uniform vec3 uV;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat ax=abs(vW.x-uV.x);if(distance(vW,uA.xy)<uA.z||vW.y>mix(uV.y+.3-.57*max(0.,ax-1.4),-8.9-.62*ax,uV.z))discard;')};
+ const c=new THREE.Mesh(g,m);c.position.y=.004;scene.add(c)}
+
+/* ---- little flying chips and puffs ---- */
+const PN=800,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.12,vertexColors:true}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
+function burst(x,y,z,color,n,sp=3,up=5){pc.set(color);for(let i=0;i<n;i++){const k=pi++%PN,v=pv[k];ppos[k*3]=x+rnd(-.25,.25);ppos[k*3+1]=y;ppos[k*3+2]=z+rnd(-.25,.25);pcol[k*3]=pc.r;pcol[k*3+1]=pc.g;pcol[k*3+2]=pc.b;v.x=rnd(-sp,sp);v.y=rnd(up*.4,up);v.z=rnd(-sp,sp);v.life=rnd(.35,.8)}}
+function stepPts(dt){for(let k=0;k<PN;k++){const v=pv[k];if(v.life<=0)continue;v.life-=dt;v.y-=15*dt;ppos[k*3]+=v.x*dt;ppos[k*3+1]+=v.y*dt;ppos[k*3+2]+=v.z*dt;if(v.life<=0||ppos[k*3+1]<0){v.life=0;ppos[k*3+1]=-99}}pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+
+/* ---- sounds ---- */
+const BUF={},play=(n,v,rate,at)=>playBuf(BUF[n],v,rate,at);
+sounds(()=>{
+ // pop: the cannon's soft thump, a sine that drops fast with a puff of air
+ BUF.pop=mkBuf(.12,(a,sr)=>{let ph=0,lp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.25*(n-lp);ph+=TAU*(460*Math.exp(-t*24)+105)/sr;a[i]=(Math.sin(ph)*.8+lp*.5*Math.exp(-t*60))*Math.min(1,t/.002)*Math.exp(-t*22)}});
+ // ting: a squad multiplying in the blue gate
+ BUF.ting=mkBuf(.24,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1568*t)*.5+Math.sin(TAU*2349*t)*.25+Math.sin(TAU*3136*t)*.12)*Math.min(1,t/.003)*Math.exp(-t*15)}});
+ // thud: bodies meeting on the line
+ BUF.thud=mkBuf(.1,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.16*(n-lp);ph+=TAU*(120-50*t/.1)/sr;a[i]=(Math.sin(ph)*.6+lp*.8)*Math.min(1,t/.002)*Math.exp(-t*30)}});
+ // crunch: a shovel going into packed snow
+ BUF.crunch=mkBuf(.13,(a,sr)=>{let lp=0,hp=0,last=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;hp=.9*(hp+n-last);last=n;lp+=.35*(hp-lp);a[i]=lp*1.4*Math.min(1,t/.004)*Math.exp(-t*26)*(1+.5*Math.sin(TAU*90*t))}});
+ // rush: hundreds of boots pouring out of a yellow gate
+ BUF.rush=mkBuf(1.3,(a,sr)=>{let lp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=(.05+.2*Math.min(1,t/.5))*(n-lp);a[i]=lp*1.5*Math.min(1,t/.12)*Math.exp(-Math.max(0,t-.5)*3.2)*(1+.4*Math.sin(TAU*17*t))}});
+ // boom: the horde on the move, and the cannon going over
+ BUF.boom=mkBuf(.5,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*7)}})});
+
+let game;
+function build(){game=new Snow();BOT.mid=BOT.left=false;
+ tiles.forEach((q,i)=>{q.gone=false;tile(i)});snowI.instanceMatrix.needsUpdate=true;
+ cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);broken=0;flashT=0;g20F=0;yGate.L.flash=yGate.R.flash=0;for(const q of ghosts)q.t=0;
+ clock=0;camX=game.x*.22;shake=0;waveAt=-1;farDraw(0);built(2)}
+// The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
+function finish(win){showEnd({win,text:tr(win?'cannonWin3':'cannonLose3'),main:tr(win?'again':'retry')});if(win)return;cv.classList.add('gray');
+ if(!$('fortB')){const d=document.createElement('div');d.id='fortB';d.innerHTML='<svg viewBox="0 0 150 150"><g stroke="#4f5766" stroke-width="3" stroke-linejoin="round"><g fill="#cfd6e0"><path d="M18 22l8-8 92 92-8 8z"/><path d="M132 22l-8-8-92 92 8 8z"/><path d="M96 118l22-22 8 8-22 22z" fill="#8f98a8"/><path d="M54 118L32 96l-8 8 22 22z" fill="#8f98a8"/></g><path d="M75 26l40 12v36c0 26-17 43-40 53-23-10-40-27-40-53V38z" fill="#dfe4ec"/><path d="M75 37l29 9v28c0 19-12 32-29 40-17-8-29-21-29-40V46z" fill="#aeb7c6" stroke-width="2"/><path d="M57 92V70l9 8 9-12 9 12 9-8v22z" fill="#e9edf3" stroke-width="2"/><path d="M98 30L80 58l12 8-14 22 8 6-8 22" fill="none" stroke="#3d4552" stroke-width="3.5"/></g></svg>';$('end').prepend(d)}
+ $('end').classList.add('fort');$('endH').textContent=tr('cannonLoseH3')}
+function ghost(x,z){const q=ghosts[gi++%ghosts.length];q.x=x;q.z=z;q.t=.55}
+
+/* ---- one frame: step the game, play what happened, draw the crowds ---- */
+let clock=0,camX=0,shake=0,broken=0,recoil=0,flashT=0,g20F=0,gateT=0,tickT=0,puffT=0,fightT=0,marchT=0,waveAt=-1;
+const rowS=new Uint8Array(CROWS.length);
+function frame(dt){const g=game;clock+=dt;
+ if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)g.tx=clamp(g.tx+d*9*dt,-SNOW.XMAX,SNOW.XMAX)}
+  g.update(dt)}
+ gateT-=dt;tickT-=dt;puffT-=dt;
+ for(const e of g.ev){
+  if(e.k==='shot'){recoil=1;flashT=.12;play('pop',.24,rnd(1.05,1.2))}
+  else if(e.k==='gate'){g20F=1;if(gateT<=0){gateT=.08;play('ting',.09,rnd(.96,1.1))}burst(e.x,.5,ZG-.3,0xbfe6ff,3,1.6,3)}
+  else if(e.k==='join'){play('thud',.06,rnd(1.1,1.4))}
+  else if(e.k==='clash'){burst(e.x,.4,e.z,0xffffff,4,2,3);play('thud',.1,rnd(.9,1.2))}
+  else if(e.k==='puff'){burst(e.x,.4,e.z,0xdfe4ec,3,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
+  else if(e.k==='dig'){const p=ROOM[e.side].at(g.room[e.side].d);burst(p.x,.45,p.z,0xffffff,3,1.8,3.2);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
+  else if(e.k==='burst'){const y=yGate.L;y.flash=1;if(e.first){shake=.45;play('rush',.75);play('boom',.4,1.4);tune([523,659,784,1047,1319],'triangle',.1,.07,.24);for(let i=0;i<8;i++)burst(y.x+rnd(-1.2,1.2),.5,y.z-.5,i%2?0x56a8ff:0xffffff,10,4,6)}else{play('ting',.12,.75);burst(y.x,.5,y.z-.4,0xffffff,6,2.5,4)}}
+  else if(e.k==='jackpot'){const y=yGate.R;y.flash=1.6;shake=.8;play('rush',1);play('rush',.8,.7,.25);play('boom',.6,1.2);tune([523,659,784,1047,1319,1568,2093],'triangle',.11,.08,.3);for(let i=0;i<14;i++)burst(y.x+rnd(-1.5,1.5),.5,y.z-.6,i%2?0x56a8ff:0xffffff,12,5,7)}
+  else if(e.k==='overrun'){sfx(80,1.2,'sawtooth',.1,.5);play('boom',.6,.8)}
+  else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
+  else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
+ g.ev.length=0;
+ const flood=g.state==='flood'||g.state==='win',over=g.state==='overrun'||g.state==='lose',open=g.R>.6;
+ if(g.R<=.05)waveAt=-1;else if(waveAt<0)waveAt=g.t;const waveT=waveAt<0?0:g.t-waveAt;   // how long blue has held the open ground
+ // the cannon kicks back on every shot; when red reaches it, it goes over
+ recoil=Math.max(0,recoil-dt*8);if(!broken)cannon.position.set(g.x,0,recoil*.14);
+ flashT=Math.max(0,flashT-dt);flashS.visible=flashT>0;if(flashT>0){const k=1-flashT/.12;flashS.position.set(g.x,.75,-.95-k*.25);flashS.scale.setScalar(.75+k*.7);flashS.material.opacity=1-k*k;flashS.material.rotation=clock*9}
+ if(over&&!broken&&g.f>=-.35&&Math.abs(g.x-CX)<1.5){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xe0201f,40,6,9)}
+ if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.2,(broken-1)*.4)}
+ // gates flash white when soldiers pour through
+ g20F=Math.max(0,g20F-dt*2.6);g20Glow.material.opacity=g20F*.72;b20.scale.setScalar(1+g20F*.05);
+ {const down=!flood&&g.f>ZG+.1&&g.R<=.6,k=b20.rotation.x+((down?-1.5:-.62)-b20.rotation.x)*Math.min(1,dt*7);b20.rotation.x=g20Glow.rotation.x=k;b20.position.y=.6-.52*clamp((-.62-k)/.88,0,1);g20Glow.position.y=b20.position.y+.01}   // trampled flat once red is past it
+ for(const k of['L','R']){const y=yGate[k];y.flash=Math.max(0,y.flash-dt*1.6);y.glow.material.opacity=Math.min(.9,y.flash*.8);y.m.scale.setScalar(1+Math.min(1,y.flash)*.06)}
+ // snow in the way of the trench is thrown out as its head arrives
+ {let ch=false;for(let i=0;i<tiles.length;i++){const q=tiles[i];if(!q.gone&&q.d>=0&&g.room[q.side].d>=q.d-.3){q.gone=true;tile(i);ch=true;burst(q.x,.35,q.z,0xffffff,5,2.2,4);burst(q.x,.3,q.z,0xdce6f2,3,1.6,3)}}if(ch)snowI.instanceMatrix.needsUpdate=true}
+ // ---- the yard: red everywhere except the ground blue holds; blue stands as a band along that ground's edge and thins out as its stock runs down
+ const hole=g.R,vk=flood?0:clamp((ZN-g.f-.15)/.95,0,1),band=flood?3.4:Math.max(.8+.6*Math.min(1,g.P/PFULL),hole-Math.max(0,waveT-2.4)*2.2);
+ uA.value.z=Math.max(0,hole-.12);uV.value.z=vk;
+ if(flood)farDraw(hole);
+ let rn=0,bn=0;
+ for(const q of yard){const edge=hole+.22*Math.sin(q.a*5+clock*1.6)+.12*Math.sin(q.a*11-clock*2.3);
+  if(q.dw<edge){if(bn<BMAX-700&&hole>.3&&(edge-q.dw<band||flood&&q.h<.3))setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*9+q.h*40))*(flood&&edge-q.dw>=band?.22:.045),q.z,FS)}
+  else if(q.z<=q.gz+(q.zv-q.gz)*vk)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*7+q.h*40))*.035,q.z,FS)}
+ // ---- the corridor's line: red down to its front, the blue that holds it, and the x20 blocks walking up
+ const fz=g.f,sz=Math.max(fz,HOLD)+.13;rowS.fill(0);
+ for(let r=0;r<CROWS.length;r++){const z=CROWS[r];if(!open&&!flood&&g.S>.05&&z>=sz&&z<sz+Math.max(.22,g.S*RB))rowS[r]=2;for(const b of g.blocks)if(z>=b.z&&z<b.z+RB*.82)rowS[r]=3}
+ for(const q of cor){
+  if(!flood&&q.z<fz&&Math.abs(q.x-CX)<(fz-q.z)*1.5+.3)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*8+q.h*40))*.04,q.z,FS);
+  else if(rowS[q.r]&&bn<BMAX-600)setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*(rowS[q.r]===3?14:9)+q.h*40))*(rowS[q.r]===3?.07:.04),q.z,FB)}
+ // ---- the rooms: the pack queues back from the head of its trench along the way in, and newcomers run up to it
+ for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,170),ham=m.d<r.gate;
+  for(let j=0;j<N&&bn<BMAX-200;j++){const row=j>>2,d=m.d-.14-row*.17,p=r.at(Math.max(0,d)),o=((j&3)-1.5)*.2+(hash(j,7)-.5)*.1+(d<0?(hash(j,3)-.5)*.5:0);
+   setI(blueI,bn++,p.x-p.tz*o,Math.abs(Math.sin(clock*(ham&&row<3?16:9)+j))*(ham&&row<3?.09:.04),p.z+p.tx*o+(d<0?-d*.5:0),FB)}
+  for(const w of m.walk){const p=r.at(w.d),ox=w.ox*Math.max(0,1-w.d/1.1);for(let j=0;j<4&&bn<BMAX-100;j++)setI(blueI,bn++,p.x+ox+((j&1)-.5)*.22,Math.abs(Math.sin(clock*14+j*1.7+w.d*3))*.07,p.z+((j>>1)-.5)*.22,FB)}}
+ // squads on the road
+ for(const s of g.shots)for(let j=0;j<4&&bn<BMAX;j++)setI(blueI,bn++,s.x+((j&1)-.5)*.23,Math.abs(Math.sin(clock*14+j*1.7+s.z*3))*.08,s.z+((j>>1)-.5)*.23,FB);
+ // the fallen turn pale where the two sides meet
+ const fight=!flood&&!over&&(open||g.S>.05&&g.f>=HOLD-.3);
+ if(playing&&fight&&Math.random()<dt*(open?40:14)){if(open){const a=-rnd(.15,Math.PI-.15),x=WAVE[0]+Math.cos(a)*hole,z=WAVE[1]+Math.sin(a)*hole;if(z<gateZ(x)-.3)ghost(x,z)}else ghost(rnd(CL+.2,CR-.2),fz+rnd(-.15,.2))}
+ if(flood&&Math.random()<dt*40){const a=-rnd(.1,Math.PI-.1);ghost(WAVE[0]+Math.cos(a)*hole,WAVE[1]+Math.sin(a)*hole)}
+ let gn=0;for(const q of ghosts){if(q.t<=0)continue;q.t-=dt;const k=1-q.t/.55;setI(ghostI,gn++,q.x,k*.25,q.z,1.35-k*.5)}
+ blueI.count=bn;redI.count=rn;ghostI.count=gn;blueI.instanceMatrix.needsUpdate=redI.instanceMatrix.needsUpdate=ghostI.instanceMatrix.needsUpdate=true;
+ // battle noise while the lines touch, and the horde's tread when nothing stands in its way
+ if(playing&&fight&&(fightT-=dt)<=0){fightT=rnd(.09,.2)*(open?.7:1);play('thud',open?.09:.07,rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
+ if(playing&&g.state==='play'&&!open&&g.S<=.05&&g.f>HOLD&&(marchT-=dt)<=0){marchT=.34;play('boom',.12+.3*clamp((g.f-HOLD)/6,0,1),1.5);shake=Math.max(shake,.04+.1*clamp((g.f-HOLD)/6,0,1))}
+ stepPts(dt);
+ // the camera slides a little with the cannon, like the ad's
+ camX+=(g.x*.22-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.45,cx=camX+.07+rnd(-sh,sh),cz=rnd(-sh,sh);
+ camera.position.set(cx,CAMY,CAMZ+cz);camera.lookAt(cx,0,LOOKZ+cz);
+}
+return{scene,camera,build,frame,resize,grab:()=>game.x,
+ steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*12.6*Math.max(1,innerWidth/innerHeight/.8),-SNOW.XMAX,SNOW.XMAX)},again:()=>build()}};
+
+// the cannon mode's three maps are three scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road, 3 the snow fort
+{const maps=[MODES.cannon,cliffRoad,snowFort],made=[];let c=null;
+ MODES.cannon=()=>({get scene(){return c.scene},get camera(){return c.camera},build:l=>{$('end').classList.remove('fort');c=made[l]||(made[l]=maps[l]());c.build(l)},
   frame:dt=>c.frame(dt),resize:a=>c.resize(a),grab:()=>c.grab(),steer:(tx,d)=>c.steer(tx,d),again:n=>c.again(n)})}
 
 /* Start: a mode asked for in the address waits behind "tap to start" on its first scene; otherwise the picker comes first. */
