@@ -85,8 +85,8 @@ async function askAI(text,link,images,lang){
   const a=JSON.parse(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
   return{game:Object.hasOwn(GAMES,a.game)?a.game:null,same:a.same===true,summary:String(a.summary||'').slice(0,160)}}
 
-// The shooter ads are one game (/p/shooter): each ad opens its own mode there (cannon.2 is the cannon mode's second map). A new shooter ad gets a line in GAMES above and one here.
-const PLAY={army:['shooter','archer'],cannon:['shooter','cannon'],cliff:['shooter','cannon.2'],bridge:['shooter','bridge']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
+// The cannon ads (a straight lane, a x99 gate) are one game (/p/shooter): each ad opens its own map there (cannon.2 is the second map). A new ad of that kind gets a line in GAMES above and one here.
+const PLAY={cannon:['shooter','cannon'],cliff:['shooter','cannon.2']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
 async function match({text,images,lang}){
   const url=findLink(text),words=text.replace(url||'','').trim(),link=url?await readLink(url):null;
   const pics=link?.image?[link.image,...images]:images,base={url,linkSeen:link?link.ok:null,summary:'',context:{text:words,linkText:link?.text||'',images:pics}};

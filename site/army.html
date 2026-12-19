@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Archer Army Rush</title>
+<meta name="claude:search" content="Portrait 3D lane shooter seen from behind and above. A stone bridge floats over a dark night sky. Drag left and right to move a small blue archer squad at the bottom; every archer fires glowing yellow arrows by himself. Walk into the column of blue +1 boxes on the left to add archers, shoot down the wooden gate on the right (its counter starts at 300) to free the yellow +99 boxes behind it, and hold off a huge red army and an armored red boss marching down the middle. The second level is a bright bridge over the sea with blue x7 and red -5 gates to choose from before meeting a red crowd. Multilingual.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1730;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(5,10,25,.25);cursor:pointer;z-index:5}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
+@keyframes pop{50%{transform:scale(1.12)}}
+#lv{position:fixed;top:12px;left:12px;color:#fff;background:rgba(10,16,30,.55);border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:5px 10px;font-size:15px;pointer-events:none}
+#tip{position:fixed;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;transition:opacity .5s}
+#tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#hand{display:inline-block;animation:sw 1.4s ease-in-out infinite}
+@keyframes sw{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:rgba(8,12,24,.55)}
+#endH{margin:0;font-size:44px;letter-spacing:3px;color:#fff;padding:10px 46px;border-radius:10px;background:linear-gradient(#4f8ff0,#2c5fc0);border:4px solid #dfe9ff;box-shadow:0 6px 0 #1d3f86,0 0 30px rgba(120,170,255,.5);text-shadow:0 3px 0 #1d3f86}
+#end.lose #endH{background:linear-gradient(#ef5a4a,#b8281f);box-shadow:0 6px 0 #7c1a1a,0 0 30px rgba(255,120,100,.45);text-shadow:0 3px 0 #7c1a1a}
+#end p{margin:0;color:#fff;font-weight:700;font-size:16px}
+#end button{border:0;border-radius:14px;min-height:56px;min-width:210px;font:inherit;font-size:20px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#13232f}
+#end button.sub{background:#fff;box-shadow:0 5px 0 #b8c4cc;font-size:17px;min-height:48px}
+html:lang(th),html:lang(th) body{line-height:1.45}
+html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #endH{font-size:32px;letter-spacing:0;padding:10px 26px}
+</style>
+</head>
+<body>
+<div id="lv"></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="tip" style="display:none"><span><b id="hand">👆</b> <bdi data-tr="tip"></bdi></span></div>
+<div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button><button id="endR" class="sub" data-tr="retry"></button></div>
+
+<script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Archer Army Rush",stage:"Stage {n}",tip:"Drag left and right, shooting is automatic",win:"Victory",lose:"Defeat",winDay:"You beat the red horde with {n} left.",winNight:"You took down {kills} red soldiers and the boss.",loseDay:"Try picking different number gates.",loseNight:"Don't miss the passing +1s, shoot from behind the × gates, and break the gate to get +99.",restart:"Start over",start:"Tap to start",next:"Next level",retry:"Try again"},
+ko:{title:"궁수 부대 돌파",stage:"{n}판",tip:"끌어서 좌우로 움직이면 알아서 쏴요",win:"승리",lose:"패배",winDay:"붉은 무리를 이기고 {n}명이 남았어요.",winNight:"붉은 군대 {kills}명과 보스를 쓰러뜨렸어요.",loseDay:"숫자 문을 다시 골라보세요.",loseNight:"흘러가는 +1을 놓치지 말고, ×숫자 문 뒤에서 쏘고, 문을 부숴 +99를 얻어보세요.",restart:"처음부터",start:"탭해서 시작",next:"다음 판",retry:"다시 하기"},
+ja:{title:"弓兵部隊の突破",stage:"ステージ {n}",tip:"左右にドラッグ、攻撃は自動",win:"勝利",lose:"敗北",winDay:"赤い軍団に勝ち、{n}人が生き残った。",winNight:"赤い軍{kills}人とボスを倒した。",loseDay:"数字のゲートを選び直してみよう。",loseNight:"流れてくる+1を逃さず、×ゲートの後ろから撃ち、ゲートを壊して+99を手に入れよう。",restart:"最初から",start:"タップでスタート",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"弓箭手大突围",stage:"第 {n} 关",tip:"左右拖动，自动射击",win:"胜利",lose:"失败",winDay:"击败了红色军团，还剩 {n} 人。",winNight:"击倒了 {kills} 名红军和首领。",loseDay:"换个数字门试试吧。",loseNight:"别错过飘来的 +1，站在 × 门后射击，打破大门拿到 +99。",restart:"从头开始",start:"点击开始",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"弓箭手大突圍",stage:"第 {n} 關",tip:"左右拖曳，自動射擊",win:"勝利",lose:"失敗",winDay:"擊敗了紅色軍團，還剩 {n} 人。",winNight:"擊倒了 {kills} 名紅軍和首領。",loseDay:"換個數字門試試吧。",loseNight:"別錯過飄來的 +1，站在 × 門後射擊，打破大門拿到 +99。",restart:"從頭開始",start:"點擊開始",next:"下一關",retry:"再來一次"},
+vi:{title:"Đội cung thủ đột phá",stage:"Màn {n}",tip:"Kéo sang trái phải, tự động bắn",win:"Chiến thắng",lose:"Thất bại",winDay:"Bạn đã thắng bầy quân đỏ, còn lại {n} lính.",winNight:"Bạn đã hạ {kills} lính đỏ và trùm.",loseDay:"Hãy thử chọn cổng số khác.",loseNight:"Đừng bỏ lỡ các ô +1 trôi qua, bắn từ sau cổng ×, và phá cổng để nhận +99.",restart:"Chơi lại từ đầu",start:"Chạm để bắt đầu",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"กองธนูฝ่าด่าน",stage:"ด่าน {n}",tip:"ลากซ้ายขวา ยิงอัตโนมัติ",win:"ชนะ",lose:"แพ้",winDay:"ชนะกองทัพแดง เหลือทหาร {n} นาย",winNight:"ล้มทหารแดง {kills} นาย และบอสได้แล้ว",loseDay:"ลองเลือกประตูตัวเลขใหม่ดูนะ",loseNight:"อย่าพลาด +1 ที่ไหลผ่าน ยิงจากหลังประตู × แล้วทำลายประตูเพื่อรับ +99",restart:"เริ่มใหม่ตั้งแต่ต้น",start:"แตะเพื่อเริ่ม",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Pasukan Pemanah Menerobos",stage:"Level {n}",tip:"Geser kiri-kanan, menembak otomatis",win:"Menang",lose:"Kalah",winDay:"Kamu mengalahkan gerombolan merah, tersisa {n} prajurit.",winNight:"Kamu menumbangkan {kills} prajurit merah dan bosnya.",loseDay:"Coba pilih gerbang angka yang lain.",loseNight:"Jangan lewatkan +1 yang lewat, tembak dari belakang gerbang ×, dan hancurkan gerbang untuk mendapat +99.",restart:"Ulang dari awal",start:"Ketuk untuk mulai",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Sugod, Hukbong Mamamana",stage:"Level {n}",tip:"I-drag pakaliwa't pakanan, kusang bumabaril",win:"Panalo",lose:"Talo",winDay:"Tinalo mo ang pulang hukbo, {n} ang natira.",winNight:"Napabagsak mo ang {kills} pulang sundalo at ang boss.",loseDay:"Subukang pumili ng ibang numerong gate.",loseNight:"Huwag palampasin ang mga dumadaang +1, bumaril mula sa likod ng × na gate, at basagin ang gate para makuha ang +99.",restart:"Ulitin sa simula",start:"I-tap para magsimula",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"اقتحام فرقة الرماة",stage:"المرحلة {n}",tip:"اسحب يمينًا ويسارًا، والرمي تلقائي",win:"انتصار",lose:"هزيمة",winDay:"هزمت الحشد الأحمر · الباقون من جنودك: {n}",winNight:"أسقطت الزعيم · الجنود الحمر الذين هزمتهم: {kills}",loseDay:"جرّب اختيار بوابات أرقام أخرى.",loseNight:"لا تفوّت علامات ‎+1‎ العابرة، وارمِ من خلف بوابات ×، واكسر البوابة لتحصل على ‎+99‎.",restart:"من البداية",start:"اضغط للبدء",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"اقتحام فرقة الرماة",stage:"المرحلة {n}",tip:"اسحب يمين وشمال، والضرب لوحده",win:"كسبت",lose:"خسرت",winDay:"غلبت الجيش الأحمر · اللي فاضل من جنودك: {n}",winNight:"وقّعت الزعيم · العساكر الحمر اللي غلبتهم: {kills}",loseDay:"جرّب تختار بوابات أرقام تانية.",loseNight:"ما تفوّتش الـ‎+1‎ اللي بتعدّي، واضرب من ورا بوابات ×، واكسر البوابة عشان تاخد ‎+99‎.",restart:"من الأول",start:"دوس عشان تبدأ",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script id="logic">
+/* Game rules, no drawing. The squad stands at z=0 and moves left and right (x).
+   Night levels: +1 boxes flow down the left lane like water, a gate with a counter on the right hides +99 boxes,
+   one unbroken red army fills the middle lane all the way to the horizon with a boss in it,
+   and damage gates (x3, x10...) stand in front of the army: arrows that fly through them hit that many times harder.
+   Day level: the squad runs through pairs of number gates. */
+const X0=-4.4,X1=4.4,LEFT=-3.6,RIGHT=3.15,GATE_Z=-9,GATE_X=[1.75,4.6],MID=[-2.6,1.6],SLOT=1.05;
+const ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-60;
+const LEVELS=[
+ {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:26000,bossSp:2.4,big:6,flow:3.4,amps:[3,10]},
+ {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
+ {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:190000,bossSp:2.6,big:7,flow:3.6,amps:[5,100,3]}];
+const RATE=.75,SHOT_SP=24,RANGE=17;
+const squadR=n=>.3+.16*Math.sqrt(Math.min(n,300));
+function apply(op,v,n){return Math.max(0,Math.floor(op==='+'?n+v:op==='-'?n-v:op==='x'?n*v:n/v))}
+// the damage gates split the army lane into equal parts
+function ampAt(L,x){const a=L.amps;if(!a)return 1;const w=(MID[1]-MID[0])/a.length,i=Math.floor((x-MID[0])/w);return i>=0&&i<a.length?a[i]:1}
+class Army{
+ constructor(l=0){this.l=l;const L=this.L=LEVELS[l];this.ev=[];this.state='play';this.t=0;this.id=1;this.tx=0;
+  this.p={x:0,n:L.kind==='day'?L.start:1};this.shots=[];this.kills=0;this.fire=0;
+  if(L.kind==='night'){
+   // +1 boxes stream down the left lane end to end; whatever the squad doesn't grab flows past and is gone
+   this.left=[];for(let z=1;z>FAR;z-=SLOT)this.left.push({id:this.id++,z});
+   this.right=[];for(let i=0;i<L.big;i++)this.right.push({id:this.id++,z:GATE_Z-1.2-i*SLOT});this.rightCd=0;
+   this.gate={hp:L.gate,max:L.gate,up:true};
+   // the whole red army is one packed carpet from the gate line back to the horizon, front rows first
+   this.reds=[];const w=MID[1]-MID[0]-.3;for(let i=0;i<L.army;i++){const r=Math.floor(i/COLS),c=i%COLS;
+    this.reds.push({id:this.id++,x:MID[0]+.15+w*(c+.5)/COLS+(Math.random()-.5)*.1,z:GATE_Z-1-r*ROW+(Math.random()-.5)*.06})}
+   // the boss walks at the back of the army, like the ad
+   const tail=GATE_Z-1-(L.army/COLS)*ROW;this.boss={x:-.15,z:tail-1.5,hp:L.boss,max:L.boss,hit:0,cd:0};this.winT=0}
+  else{this.dist=0;this.speed=6;this.pairs=L.pairs.map((p,i)=>({id:this.id++,z:-14-i*15,l:p[0],r:p[1],done:false}));
+   this.crowdZ=-14-L.pairs.length*15-4;this.crowd=L.crowd;this.fight=0}}
+ get r(){return squadR(this.p.n)}
+ move(dt){const p=this.p,r=this.r,lo=X0+Math.min(r,1.2)*.5,hi=X1-Math.min(r,1.2)*.5;this.tx=Math.max(lo,Math.min(hi,this.tx));
+  const d=this.tx-p.x,st=11*dt;p.x+=Math.abs(d)<st?d:Math.sign(d)*st}
+ lose(){this.state='lose';this.p.n=0;this.ev.push({k:'lose'})}
+ update(dt){if(this.state!=='play')return;this.t+=dt;this.move(dt);this.L.kind==='night'?this.night(dt):this.day(dt)}
+ night(dt){const p=this.p,ev=this.ev,r=this.r,L=this.L;
+  // +1 stream: grab a box as it passes the squad's row
+  const reach=p.x-r<LEFT+.75;
+  for(let i=this.left.length;i--;){const b=this.left[i],z0=b.z;b.z+=L.flow*dt;
+   if(reach&&z0<-.2&&b.z>=-.2){this.left.splice(i,1);p.n++;ev.push({k:'gain',v:1,x:LEFT,b});continue}
+   if(b.z>2.5)this.left.splice(i,1)}
+  const top=this.left.length?this.left[this.left.length-1].z:1;if(top>FAR+SLOT)this.left.push({id:this.id++,z:top-SLOT});
+  if(!this.gate.up){this.right.forEach((b,i)=>{const s=-i*SLOT;b.z=b.z<s?Math.min(s,b.z+7*dt):s});this.rightCd-=dt;
+   if(this.right.length&&this.right[0].z>-.15&&p.x+r>RIGHT-.7&&this.rightCd<=0){const b=this.right.shift();this.rightCd=.3;p.n+=99;ev.push({k:'gain',v:99,x:RIGHT,b})}}
+  // the red army marches; past the gate line the front spills out toward the squad and trades one for one
+  for(let i=this.reds.length;i--;){const e=this.reds[i];e.z+=L.march*dt;
+   if(e.z>GATE_Z){const k=Math.min(1,(e.z-GATE_Z)/4.5);e.x+=(p.x-e.x)*Math.min(1,dt*1.6*k)}
+   if(e.z>-r*.8-.2&&Math.abs(e.x-p.x)<r+.25){this.reds.splice(i,1);p.n--;ev.push({k:'clash',x:e.x,z:e.z});if(p.n<=0)return this.lose()}
+   else if(e.z>1.5){this.reds.splice(i,1);p.n--;if(p.n<=0)return this.lose()}}
+  // the boss keeps pace with the army, and strides out once nobody is in front of him
+  const B=this.boss;if(B.hp>0){B.hit=Math.max(0,B.hit-dt);const front=this.reds.length&&this.reds[0].z>B.z+1;
+   if(B.z<-r-.9)B.z+=(front?L.march:L.bossSp)*dt*(B.hit>0?.7:1);if(B.z>GATE_Z)B.x+=(p.x-B.x)*Math.min(1,dt*.9);
+   if(B.z>=-r-1){B.cd-=dt;if(B.cd<=0){B.cd=.15;const k=Math.max(2,Math.ceil(p.n*.08));p.n-=k;ev.push({k:'smash',n:k});if(p.n<=0)return this.lose()}}}
+  // every archer fires; many archers share fewer, heavier arrows
+  this.fire+=p.n*RATE*dt;const per=Math.max(1,p.n*RATE/32);
+  while(this.fire>=per){this.fire-=per;this.shoot(per)}
+  // arrows fly dead straight up the bridge and hit the first thing in their column
+  for(let i=this.shots.length;i--;){const s=this.shots[i],z0=s.z;s.z-=SHOT_SP*dt;
+   // flying through a damage gate multiplies the arrow
+   if(z0>AMP_Z&&s.z<=AMP_Z&&s.x>MID[0]&&s.x<MID[1]){const v=ampAt(L,s.x);if(v>1){s.dmg*=v;s.amp=v;ev.push({k:'amp',x:s.x,v})}}
+   let hit=null,hz=-1e9;const nr=Math.min(this.reds.length,260);
+   for(let j=0;j<nr;j++){const e=this.reds[j];if(e.z>hz&&e.z<=z0+.15&&e.z>=s.z-.15&&Math.abs(e.x-s.x)<.3){hit=e;hz=e.z}}
+   const bz=B.z+.6,gz=GATE_Z+.3;
+   if(B.hp>0&&Math.abs(s.x-B.x)<1.1&&z0>=bz&&s.z<=bz&&bz>hz){this.shots.splice(i,1);B.hp-=s.dmg;B.hit=.1;ev.push({k:'bosshit'});if(B.hp<=0){B.hp=0;ev.push({k:'bossdie'})}continue}
+   if(this.gate.up&&s.x>GATE_X[0]&&s.x<GATE_X[1]&&z0>=gz&&s.z<=gz&&gz>hz){this.shots.splice(i,1);const g=this.gate;g.hp=Math.max(0,g.hp-s.dmg);ev.push({k:'gatehit'});if(g.hp<=0){g.up=false;ev.push({k:'open'})}continue}
+   if(hit){this.shots.splice(i,1);this.hitRed(hit,s.dmg);continue}
+   if(s.z<-RANGE-2)this.shots.splice(i,1)}
+  if(!this.reds.length&&B.hp<=0&&!this.winT)this.winT=1.2;
+  if(this.winT>0&&(this.winT-=dt)<=0){this.state='win';ev.push({k:'win'})}}
+ shoot(dmg){const p=this.p,r=this.r,x=p.x+(Math.random()-.5)*Math.min(r,1.6)*1.3,z=(Math.random()-.5)*r*.6;
+  this.shots.push({id:this.id++,x,z,dmg,amp:1});this.ev.push({k:'shot'})}
+ hitRed(e,dmg){this.carry=(this.carry||0)+dmg;const HP=this.L.hp;let k=Math.floor(this.carry/HP);this.carry-=k*HP;if(!k){this.ev.push({k:'nick',x:e.x,z:e.z});return}
+  const kill=j=>{const d=this.reds.splice(j,1)[0];this.kills++;this.ev.push({k:'die',x:d.x,z:d.z})};
+  // heavy arrows take out the soldiers around the one they hit
+  const n=Math.min(this.reds.length,Math.max(60,k*2+20)),near=[];
+  for(let j=0;j<n;j++){const q=this.reds[j];near.push([Math.abs(q.x-e.x)+Math.abs(q.z-e.z)*1.6,j])}
+  near.sort((a,b)=>a[0]-b[0]);const pick=near.slice(0,k).map(a=>a[1]).sort((a,b)=>b-a);for(const j of pick)kill(j)}
+ day(dt){const p=this.p,ev=this.ev;
+  if(this.fight>0){this.fight+=dt;const k=Math.max(1,Math.ceil(Math.min(p.n,this.crowd)*dt*2.2));const m=Math.min(k,p.n,this.crowd);p.n-=m;this.crowd-=m;ev.push({k:'clash',x:p.x,z:-1});
+   if(this.crowd<=0&&p.n>0){this.state='win';ev.push({k:'win'})}else if(p.n<=0)this.lose();return}
+  const st=this.speed*dt;this.dist+=st;
+  for(const g of this.pairs){g.z+=st;if(!g.done&&g.z>=0){g.done=true;const R=p.x>=0,[op,v]=R?g.r:g.l;const n0=p.n;p.n=apply(op,v,p.n);ev.push({k:'gate',g,side:R?'r':'l',op,v,good:p.n>=n0});if(p.n<=0)return this.lose()}}
+  this.crowdZ+=st;if(this.crowdZ>=-1.2){this.crowdZ=-1.2;this.fight=.01;ev.push({k:'fight'})}}
+ // next gate pair the squad will pass (used by the bot and the camera)
+ nextPair(){return this.pairs.find(g=>!g.done)}
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Drawing, input and sound. */
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,1,.1,160);
+const hemi=new THREE.HemisphereLight(0xf2f5ff,0x50586e,.72);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:30,bottom:-10,near:1,far:70});sun.shadow.bias=-.0015;scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
+function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t}
+const G={box:new THREE.BoxGeometry(1,1,1),sph:new THREE.SphereGeometry(1,14,10),cyl:new THREE.CylinderGeometry(1,1,1,12),cone:new THREE.ConeGeometry(1,1,8),plane:new THREE.PlaneGeometry(1,1)};
+function mesh(geo,mat,sx=1,sy=1,sz=1,x=0,y=0,z=0,parent=scene,shadow=true){const m=new THREE.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m}
+
+/* Stone floor: pale flagstones with dark grout, for the night bridge; warm cream for the day bridge */
+const stone=(base,line)=>ctex(512,512,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);const T=128;
+ for(let y=0;y<4;y++)for(let x=-1;x<4;x++){const ox=x*T+(y%2?T/2:0);c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'40,40,60'},${rnd(.02,.06)})`;c.fillRect(ox+2,y*T+2,T-4,T-4)}
+ for(let i=0;i<2500;i++){c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.025)`;c.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,5))}
+ c.strokeStyle=line;c.lineWidth=2;c.globalAlpha=.45;for(let y=0;y<4;y++){c.beginPath();c.moveTo(0,y*T);c.lineTo(w,y*T);c.stroke();
+  for(let x=0;x<=4;x++){const ox=x*T+(y%2?T/2:0);c.beginPath();c.moveTo(ox,y*T);c.lineTo(ox,y*T+T);c.stroke()}}
+ c.globalAlpha=.18;c.strokeStyle='#fff';for(let y=0;y<4;y++){c.beginPath();c.moveTo(0,y*T+2);c.lineTo(w,y*T+2);c.stroke()}c.globalAlpha=1},[2,18]);
+// wall stones: long blocks with soft seams
+const blocks=(base,line)=>ctex(256,64,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);for(let i=0;i<500;i++){c.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.04)`;c.fillRect(rnd(0,w),rnd(0,h),rnd(1,4),rnd(1,4))}
+ c.strokeStyle=line;c.lineWidth=2;c.globalAlpha=.5;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();for(let x=0;x<4;x++){const o=x*64;c.beginPath();c.moveTo(o,0);c.lineTo(o,h/2);c.moveTo(o+32,h/2);c.lineTo(o+32,h);c.stroke()}c.globalAlpha=1},[1,1]);
+// wood planks with grain and iron studs
+const planks=(rows,a,b)=>ctex(256,256,(c,w,h)=>{const r=h/rows;for(let i=0;i<rows;i++){c.fillStyle=i%2?a:b;c.fillRect(0,i*r,w,r);
+  for(let k=0;k<14;k++){c.strokeStyle=`rgba(40,20,5,${rnd(.08,.2)})`;c.lineWidth=rnd(1,2.5);c.beginPath();const y=i*r+rnd(3,r-3);c.moveTo(0,y);c.bezierCurveTo(w*.3,y+rnd(-4,4),w*.7,y+rnd(-4,4),w,y);c.stroke()}
+  c.fillStyle='rgba(30,14,4,.55)';c.fillRect(0,i*r,w,3);c.fillStyle='rgba(255,220,170,.15)';c.fillRect(0,i*r+3,w,2)}});
+const wallTex=blocks('#9a97a8','#6f6c80'),capTex=blocks('#b4b2c0','#8a8899'),woodTex=planks(4,'#8a5a34','#7b4e2c');
+const mats={floorN:new THREE.MeshStandardMaterial({map:stone('#c2c0c8','#8f8d9a'),roughness:.92}),floorD:new THREE.MeshStandardMaterial({map:stone('#d8c7a8','#b29f80'),roughness:.9}),
+ wallN:M(0xffffff,{map:wallTex}),wallC:M(0xffffff,{map:capTex}),wallN2:M(0x54516a),plank:M(0xffffff,{map:woodTex,roughness:.8}),iron:M(0x5d626c,{metalness:.6,roughness:.4}),wallD:M(0xd9ccb2),wallD2:M(0xb9a98c),
+ wood:M(0x8a5a36),woodL:M(0xa8744a),woodD:M(0x5e3a22),post:M(0x9a9aa2),
+ blue:M(0x2f6fe0),helm:M(0x5f93f2,{metalness:.4,roughness:.4}),blueD:M(0x1d48a8),steel:M(0xd2dbe4,{metalness:.5,roughness:.35}),skin:M(0xf0c8a0),
+ red:M(0xff2418),redD:M(0x8e1712),gold:M(0xe8b52a,{metalness:.45,roughness:.4}),fur:M(0xf4f1ee,{roughness:1}),plate:M(0xf6f5f8,{metalness:.05,roughness:.5}),bossR:M(0xe2332a,{metalness:.2,roughness:.45}),bossD:M(0x5c1410,{metalness:.4,roughness:.45}),
+ arrow:new THREE.MeshBasicMaterial({color:0xffe14a}),glow:new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}),
+ spark:new THREE.MeshBasicMaterial({color:0xffe9a0}),eye:new THREE.MeshBasicMaterial({color:0xffd02a}),dust:M(0xdcd4c8),sea:M(0x3d8fd8,{roughness:.25,metalness:.1})};
+
+/* Night backdrop: deep navy fading to a lighter band at the horizon */
+const nightSky=ctex(4,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#060b1c');g.addColorStop(.55,'#0f1b38');g.addColorStop(1,'#1d2d52');c.fillStyle=g;c.fillRect(0,0,w,h)});
+const daySky=ctex(4,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5fb2f0');g.addColorStop(.6,'#a9daf7');g.addColorStop(1,'#e6f6ff');c.fillStyle=g;c.fillRect(0,0,w,h)});
+
+/* The bridge: one long floor with raised stone edges and battlements, built once per theme */
+const world=new THREE.Group();scene.add(world);
+const LEN=90;
+function bridge(day){while(world.children.length)world.remove(world.children[0]);
+ const fm=day?mats.floorD:mats.floorN,wm=day?mats.wallD:mats.wallN,wm2=day?mats.wallD2:mats.wallN2;
+ const floor=mesh(G.box,fm,9.6,.6,LEN,0,-.3,-LEN/2+8,world);fm.map.repeat.set(4,LEN/2.4);
+ mesh(G.box,wm2,10.6,2,LEN,0,-1.5,-LEN/2+8,world,false);
+ for(const s of[-1,1]){const m=mesh(G.box,wm,.5,.62,LEN,s*5.05,.31,-LEN/2+8,world);m.material=day?wm:mats.wallN;
+  const cap=mesh(G.box,day?wm:mats.wallC,.66,.14,LEN,s*5.05,.68,-LEN/2+8,world);
+  if(!day){m.material=m.material.clone();m.material.map=wallTex.clone();m.material.map.needsUpdate=true;m.material.map.repeat.set(LEN/2,1);m.material.map.wrapS=m.material.map.wrapT=THREE.RepeatWrapping;
+   cap.material=cap.material.clone();cap.material.map=capTex.clone();cap.material.map.needsUpdate=true;cap.material.map.repeat.set(LEN/1.5,1);cap.material.map.wrapS=cap.material.map.wrapT=THREE.RepeatWrapping}}
+ if(!day){
+  // low walls that split the far half into three lanes: +1 column, the army, +99 behind the gate; stone posts along them
+  for(const x of[MID[0]-.12,MID[1]+.12]){const l=LEN-8+GATE_Z;mesh(G.box,wm2,.3,.5,l,x,.25,GATE_Z-l/2,world);mesh(G.box,mats.wallC,.4,.1,l,x,.53,GATE_Z-l/2,world);
+   for(let z=GATE_Z-.2;z>-LEN+8;z-=3.2){mesh(G.box,mats.wallN,.4,.78,.4,x,.39,z,world);mesh(G.box,mats.wallC,.48,.1,.48,x,.82,z,world)}}
+  // the +1 column sits on a raised strip along the left wall all the way down
+ }else{
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mats.sea);sea.rotation.x=-Math.PI/2;sea.position.y=-2.2;world.add(sea);
+  for(const s of[-1,1])for(let z=6;z>-LEN+8;z-=5){mesh(G.box,mats.wallD,.72,1.05,.72,s*5.05,.55,z,world);mesh(G.box,mats.wallD2,.84,.16,.84,s*5.05,1.12,z,world)}}
+ floor.receiveShadow=true}
+
+/* Number boxes: blue +1 and yellow +99 boards, thick, in a wooden frame, standing up and leaning back a little */
+const FONT='"Arial Rounded MT Bold","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+function signTex(text,top,bot,rim,ink){return ctex(320,200,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,top);g.addColorStop(1,bot);c.fillStyle=g;c.fillRect(0,0,w,h);
+ c.strokeStyle=rim;c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(12,12,w-24,h*.32);
+ c.font=`900 ${text.length>2?116:132}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ c.fillStyle=ink;c.fillText(text,w/2+4,h/2+12);c.lineWidth=16;c.strokeStyle=ink;c.strokeText(text,w/2,h/2+6);c.fillStyle='#fff';c.fillText(text,w/2,h/2+6)})}
+const boxMat={1:[M(0xffffff,{map:signTex('+1','#4d9bff','#2463d6','#9fcaff','#123d8f'),roughness:.55}),M(0x1f4fb0)],
+ 99:[M(0xffffff,{map:signTex('+99','#ffe24a','#f5b80c','#fff3a8','#9a6200'),roughness:.55}),M(0xc99208)]};
+function boxMesh(v){const[face,side]=boxMat[v],g=new THREE.Group(),W=v===99?1.8:1.5,H=v===99?1.0:.9;
+ const b=new THREE.Mesh(G.box,[side,side,side,side,face,side]);b.scale.set(W,H,.2);b.position.set(0,.5,0);b.rotation.x=-.18;b.castShadow=b.receiveShadow=true;g.add(b);
+ // wooden frame: two side posts and a foot plank
+ for(const x of[-1,1])mesh(G.box,mats.plank,.1,.95,.26,x*(W/2+.03),.47,-.02,g).rotation.x=-.18;
+ mesh(G.box,mats.plank,W+.2,.12,.42,0,.06,-.05,g);world.add(g);return g}
+
+/* The gate: a wooden plank panel with iron bands between stone posts; the counter is painted on the wood */
+let gateV=null;
+function gateMesh(){const g=new THREE.Group();world.add(g);const[a,b]=GATE_X,w=b-a,cx=(a+b)/2;
+ const c=document.createElement('canvas');c.width=512;c.height=200;const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+ const panel=new THREE.Mesh(G.box,[mats.plank,mats.plank,mats.plank,mats.plank,M(0xffffff,{map:tex,roughness:.8}),mats.plank]);panel.scale.set(w-.24,1.05,.24);panel.position.set(cx,.62,GATE_Z);panel.castShadow=panel.receiveShadow=true;g.add(panel);
+ for(const y of[.2,1.05])mesh(G.box,mats.iron,w-.2,.08,.28,cx,y,GATE_Z,g);
+ for(const x of[a,b]){mesh(G.box,mats.wallN,.38,1.45,.42,x,.72,GATE_Z,g);mesh(G.box,mats.wallC,.46,.14,.5,x,1.48,GATE_Z,g);mesh(G.box,mats.iron,.12,.12,.12,x,1.6,GATE_Z,g)}
+ // wooden barrier ends of the army lane, like the ad
+ for(const x of[MID[0]+.38,MID[1]-.38]){const m=mesh(G.box,mats.plank,.78,.82,.22,x,.45,GATE_Z,g);mesh(G.box,mats.iron,.8,.07,.25,x,.78,GATE_Z,g);mesh(G.box,mats.wallN,.26,1.1,.32,x+(x<0?.42:-.42),.55,GATE_Z,g)}
+ gateV={g,c,tex,shown:-1,shake:0};return gateV}
+function gateDraw(n){const c=gateV.c.getContext('2d'),w=512,h=200;c.drawImage(woodTex.image,0,0,256,256,0,0,w,h);
+ c.strokeStyle='rgba(35,16,4,.7)';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);c.fillStyle='#4b4f58';for(const x of[26,w-26])for(const y of[26,h-26]){c.beginPath();c.arc(x,y,8,0,TAU);c.fill()}
+ c.font=`900 120px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=14;c.strokeStyle='rgba(40,18,4,.6)';c.strokeText(String(Math.ceil(n)),w/2,h/2+8);c.fillStyle='#f6f1ea';c.fillText(String(Math.ceil(n)),w/2,h/2+8);gateV.tex.needsUpdate=true}
+
+/* Damage gates: glossy panels between wooden posts with stone caps, like the end card's x7 gate; big ones are gold */
+function ampTex(v){return ctex(320,220,(c,w,h)=>{const big=v>=50,g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,big?'rgba(255,214,60,.92)':'rgba(80,160,255,.9)');g.addColorStop(1,big?'rgba(245,150,10,.8)':'rgba(30,95,225,.78)');
+ c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(0,0,w,h*.38);c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);
+ const t='×'+v;c.font=`900 ${t.length>3?104:124}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=16;c.strokeStyle=big?'#8a4a00':'#123d8f';
+ c.strokeText(t,w/2,h/2+8);c.fillStyle='#fff';c.fillText(t,w/2,h/2+8)})}
+let ampV=null;function ampMesh(L){if(ampV){scene.remove(ampV);ampV=null}if(!L.amps)return;const g=new THREE.Group();scene.add(g);ampV=g;const a=L.amps,w=(MID[1]-MID[0])/a.length;
+ a.forEach((v,i)=>{const x=MID[0]+w*(i+.5),m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:ampTex(v),transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.scale.set(w-.16,1.15,1);m.position.set(x,.98,AMP_Z);m.rotation.x=-.12;m.renderOrder=3;g.add(m);m.userData={x,v,flash:0}});
+ for(let i=0;i<=a.length;i++){const x=MID[0]+w*i;mesh(G.box,mats.plank,.18,1.7,.18,x,.85,AMP_Z,g);mesh(G.box,mats.wallC,.28,.16,.28,x,1.76,AMP_Z,g);mesh(G.box,mats.wallN,.3,.2,.3,x,.1,AMP_Z,g)}}
+
+/* Soldiers: instanced bodies and heads so hundreds stay smooth on a phone */
+function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.castShadow=true;m.count=0;m.frustumCulled=false;scene.add(m);return m}
+// each soldier is one mesh with baked colors: legs, armored body, shoulder pads, face, helmet with a crest, weapon
+function merge(parts){const pos=[],nor=[],col=[];const c=new THREE.Color(),o=new THREE.Object3D();
+ for(const[geo,hex,sc,at,rot]of parts){const g=geo.clone().toNonIndexed();o.scale.set(...sc);o.position.set(...at);o.rotation.set(...(rot||[0,0,0]));o.updateMatrix();g.applyMatrix4(o.matrix);
+  c.setHex(hex);const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(c.r,c.g,c.b)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g}
+const cy=new THREE.CylinderGeometry(1,1,1,10),sp=new THREE.SphereGeometry(1,12,8),hs=new THREE.SphereGeometry(1,12,6,0,TAU,0,Math.PI/2),cn=new THREE.ConeGeometry(1,1,8),bx=new THREE.BoxGeometry(1,1,1);
+function knight(a,b,c,skin,crest,weapon){return merge([
+ [cy,b,[.07,.16,.07],[-.06,.08,0]],[cy,b,[.07,.16,.07],[.06,.08,0]],
+ [cy,a,[.13,.22,.12],[0,.27,0]],[cy,c,[.135,.07,.125],[0,.18,0]],[bx,c,[.16,.14,.05],[0,.3,.1]],
+ [sp,a,[.075,.06,.075],[-.14,.36,0]],[sp,a,[.075,.06,.075],[.14,.36,0]],
+ [sp,skin,[.085,.085,.085],[0,.47,.01]],[hs,c,[.095,.1,.095],[0,.48,0]],[cy,c,[.1,.025,.1],[0,.47,0]],
+ [bx,crest,[.025,.08,.12],[0,.58,-.02]],...weapon])}
+const blueGeo=knight(0x2f74ea,0x1b3f9a,0xb9cbe6,0xf2c9a0,0xffd23a,[[bx,0xd9a21e,[.025,.34,.025],[.17,.32,.06],[-.25,0,0]],[bx,0x8a5a2a,[.2,.025,.025],[.17,.38,.1]]]),
+ redGeo=knight(0xff2418,0xc8140c,0xf03020,0xf2c9a0,0xff2418,[[cy,0x9a1a10,[.015,.5,.015],[.16,.34,.02]],[cn,0xff4a3a,[.03,.08,.03],[.16,.62,.02]]]);
+const kMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
+const RED_N=1600,BLUE_N=300;
+const redB=inst(redGeo,kMat,RED_N),bluB=inst(blueGeo,kMat,BLUE_N);
+// arrows are thin glowing streaks like the ad: a white-hot head, a yellow body and a fading orange tail
+const boltTex=ctex(32,256,(c,w,h)=>{for(let y=0;y<h;y++){const t=y/h,a=t<.06?t/.06:Math.pow(1-(t-.06)/.94,1.2);
+  for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5)/(w/2),core=Math.exp(-d*d*30),body=Math.exp(-d*d*4);
+   const g=Math.round(200+55*core-40*t),b=Math.round(255*core*Math.max(0,1-t*1.6));c.fillStyle=`rgba(255,${g},${b},${Math.min(1,(core+body*.7)*a)})`;c.fillRect(x,y,1,1)}}});
+const boltGeo=new THREE.PlaneGeometry(.26,1.9);boltGeo.translate(0,-.4,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.38,.38);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.42);
+const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.35,'rgba(255,210,40,.55)');g.addColorStop(1,'rgba(255,170,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}),160),
+ glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),160);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
+const tmp=new THREE.Object3D();
+
+/* Hero at the front of the squad: a slightly bigger archer with a cape */
+const hero=new THREE.Group();scene.add(hero);
+{const h=new THREE.Mesh(blueGeo,kMat);h.scale.setScalar(1.5);h.rotation.y=Math.PI;h.castShadow=true;hero.add(h);mesh(G.box,mats.blueD,.32,.4,.04,0,.48,.14,hero)}
+
+/* The boss: a hulking red brute wrapped in white fur, pale plate on the shoulders, a horned helm and a huge axe, like the ad */
+const boss=new THREE.Group();scene.add(boss);boss.visible=false;
+{const b=new THREE.Group();boss.add(b);boss.userData.b=b;const W=mats.plate,Rr=mats.bossR,D=mats.bossD,Gd=mats.gold,F=mats.fur;
+ // thick legs, white fur boots
+ for(const x of[-1,1]){mesh(G.cyl,D,.3,.75,.3,x*.42,.45,0,b);mesh(G.sph,F,.34,.24,.38,x*.42,.14,.04,b);mesh(G.sph,Rr,.3,.26,.3,x*.42,.86,.06,b)}
+ // big round red body with a gold-trimmed belly plate, fur skirt
+ mesh(G.sph,Rr,.95,.9,.78,0,1.55,0,b);mesh(G.sph,W,.62,.58,.32,0,1.55,.52,b);mesh(G.box,Gd,.12,.75,.06,0,1.55,.84,b);mesh(G.cyl,Gd,.92,.14,.8,0,1.0,0,b);
+ for(let i=0;i<9;i++){const a=i/9*TAU;mesh(G.sph,F,.3,.24,.3,Math.cos(a)*.85,.92,Math.sin(a)*.7,b)}
+ // a white fur mantle over the shoulders and back
+ for(let i=0;i<11;i++){const a=Math.PI*(.05+.9*i/10);mesh(G.sph,F,.36,.32,.36,Math.cos(a)*.95,2.2+Math.sin(a)*.12,-Math.sin(a)*.42,b)}
+ for(const x of[-1,1]){mesh(G.sph,W,.5,.36,.5,x*1.05,2.25,0,b);for(let k=0;k<3;k++)mesh(G.cone,W,.09,.32,.09,x*(.85+k*.2),2.58,-.05+k*.08,b).rotation.z=-x*.3;
+  // arms with fur cuffs and big fists
+  mesh(G.cyl,Rr,.24,.85,.24,x*1.25,1.6,.05,b);mesh(G.sph,F,.3,.2,.3,x*1.27,1.15,.08,b);mesh(G.sph,D,.26,.24,.26,x*1.28,.95,.12,b)}
+ // pale horned helm with a dark visor and glowing eyes
+ mesh(G.sph,W,.5,.52,.5,0,2.72,.05,b);mesh(G.box,D,.62,.12,.12,0,2.66,.5,b);for(const x of[-1,1]){mesh(G.sph,mats.eye,.06,.04,.04,x*.15,2.66,.57,b);
+  const h=mesh(G.cone,F,.13,.7,.13,x*.55,3.05,0,b);h.rotation.z=-x*.75;mesh(G.cone,Rr,.05,.2,.05,x*.82,3.33,0,b).rotation.z=-x*.4}
+ mesh(G.cone,Rr,.12,.55,.12,0,3.3,-.1,b).rotation.x=-.4;
+ // a huge axe in the right hand
+ mesh(G.cyl,D,.07,2.6,.07,1.32,1.75,.25,b);const ax=mesh(G.box,mats.steel,.08,.9,.75,1.32,2.85,.55,b);mesh(G.box,Gd,.1,.12,.8,1.32,2.4,.55,b)}
+const bossBar=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(2.2,.55,1);s.renderOrder=5;scene.add(s);s.visible=false;return{s,c,tex,shown:-1}})();
+function bossDraw(hp,max){const c=bossBar.c.getContext('2d');c.clearRect(0,0,256,64);c.fillStyle='#1b1f26';c.fillRect(20,22,216,26);c.fillStyle='#e8352a';c.fillRect(24,26,208*hp/max,18);
+ c.font='900 26px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#1b1f26';c.strokeText(String(Math.ceil(hp)),128,35);c.fillStyle='#fff';c.fillText(String(Math.ceil(hp)),128,35);bossBar.tex.needsUpdate=true}
+
+/* The squad count floats above the squad */
+const countS=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(1.3,.65,1);s.renderOrder=6;scene.add(s);return{s,c,tex,shown:-1}})();
+function countDraw(n){const c=countS.c.getContext('2d');c.clearRect(0,0,256,128);const t=String(n);c.font=`900 64px ${FONT}`;const w=Math.max(96,c.measureText(t).width+54);
+ c.fillStyle='#fff';c.beginPath();c.roundRect(128-w/2,24,w,80,40);c.fill();const g=c.createLinearGradient(0,30,0,98);g.addColorStop(0,'#5aa3ff');g.addColorStop(1,'#2160d4');c.fillStyle=g;c.beginPath();c.roundRect(128-w/2+6,30,w-12,68,34);c.fill();
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(t,128,67);countS.tex.needsUpdate=true}
+
+/* Day level: gate pairs and the red crowd */
+function opText(op,v){return(op==='x'?'×':op==='/'?'÷':op==='-'?'−':'+')+v}
+function panelTex(op,v){const good=op==='x'||op==='+';return ctex(256,200,(c,w,h)=>{c.fillStyle=good?'#2f7cf0':'#ea3b32';c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(0,0,w,h*.45);
+ c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=8;c.strokeRect(6,6,w-12,h-12);c.font='900 120px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(opText(op,v),w/2,h/2+6)})}
+function pairMesh(p){const g=new THREE.Group();world.add(g);
+ for(const[side,[op,v]]of[[-1,p.l],[1,p.r]]){const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:panelTex(op,v),transparent:true,opacity:.92,side:THREE.DoubleSide}));m.scale.set(4.1,2.2,1);m.position.set(side*2.25,1.25,0);g.add(m);m.userData.side=side}
+ for(const x of[-4.4,0,4.4]){mesh(G.box,mats.post,.34,2.6,.34,x,1.3,0,g);mesh(G.box,mats.woodL,.24,2.3,.24,x,1.2,0,g)}return g}
+
+/* Particles: soft glowing sparks, dust puffs and red bits as sprites; wooden chips as little boxes */
+const dot=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+const SP=new Map();function spMat(mat){let m=SP.get(mat);if(!m){const add=mat===mats.spark;m=new THREE.SpriteMaterial({map:dot,color:mat.color,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});SP.set(mat,m)}return m}
+const pts=[];const ptGeo=new THREE.BoxGeometry(1,1,1);
+function burst(x,y,z,n,mat,sp,size,life,up=2){const chip=mat===mats.woodL||mat===mats.wood;for(let i=0;i<n;i++){if(pts.length>320)break;const m=chip?new THREE.Mesh(ptGeo,mat):new THREE.Sprite(spMat(mat));const s=size*rnd(.6,1.2)*(chip?1:2.4);m.scale.setScalar(s);m.position.set(x,y,z);m.renderOrder=chip?0:5;scene.add(m);
+ const a=Math.random()*TAU,v=sp*rnd(.3,1);pts.push({m,vx:Math.cos(a)*v,vy:rnd(.4,1)*up,vz:Math.sin(a)*v,life,max:life,s,g:chip?9:mat===mats.spark?3:5})}}
+function stepPts(dt){for(let i=pts.length;i--;){const p=pts[i];p.life-=dt;if(p.life<=0){scene.remove(p.m);pts.splice(i,1);continue}p.vy-=p.g*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.02,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;p.m.scale.setScalar(p.s*p.life/p.max);if(p.m.isMesh)p.m.rotation.x+=dt*8}}
+const pops=[];function pop(text,x,y,z,col='#fff'){const c=document.createElement('canvas');c.width=256;c.height=110;const t=c.getContext('2d');t.font='900 80px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineWidth=10;t.strokeStyle='rgba(20,30,60,.9)';t.strokeText(text,128,58);t.fillStyle=col;t.fillText(text,128,58);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(1.6,.7,1);s.position.set(x,y,z);s.renderOrder=7;scene.add(s);pops.push({s,t:0})}
+function stepPops(dt){for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;p.s.position.y+=dt*1.6;p.s.material.opacity=1-Math.max(0,p.t-.5)/.4;if(p.t>.9){scene.remove(p.s);pops.splice(i,1)}}}
+
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+const BUF={};function mkBuf(d,fn){const sr=ac.sampleRate,b=ac.createBuffer(1,Math.floor(sr*d),sr);fn(b.getChannelData(0),sr);return b}
+function makeSounds(){
+ // bow: a low string thump with a quick pitch drop, then a short airy swish that gets darker
+ BUF.bow=mkBuf(.16,(a,sr)=>{let lp=0,lp2=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1,k=.04+.35*Math.exp(-t*35);lp+=k*(n-lp);lp2+=.02*(lp-lp2);
+  ph+=TAU*(150-70*Math.min(1,t/.05))/sr;const env=Math.min(1,t/.003)*Math.exp(-t*30);a[i]=((lp-lp2)*1.6*Math.exp(-t*24)*Math.min(1,t/.012)+Math.sin(ph)*.55*env)*.9}});
+ // hit: a soft thud, like an arrow landing in a crowd
+ BUF.hit=mkBuf(.09,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.18*(n-lp);ph+=TAU*(110-40*t/.09)/sr;a[i]=(Math.sin(ph)*.7+lp*.6)*Math.min(1,t/.002)*Math.exp(-t*45)}});
+ // wood: a knock on the gate planks
+ BUF.wood=mkBuf(.12,(a,sr)=>{let lp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.3*(n-lp);a[i]=(Math.sin(TAU*290*t)*.5+Math.sin(TAU*470*t)*.3+lp*.5*Math.exp(-t*90))*Math.min(1,t/.002)*Math.exp(-t*38)}});
+ // ting: a soft bright chime for a damage gate
+ BUF.ting=mkBuf(.25,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1568*t)*.5+Math.sin(TAU*2349*t)*.25)*Math.min(1,t/.003)*Math.exp(-t*14)}})}
+function play(name,v=.3,rate=1){if(!ac||!BUF[name])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BUF[name];s.playbackRate.value=rate;g.gain.value=v;s.connect(g).connect(out);s.start()}
+function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+
+/* Input: drag left and right anywhere; arrow keys or A/D on a computer */
+let game,level=0,drag=null,started=false;const keys=new Set();
+// sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
+// so the game waits behind a "tap to start" button and every touch tries again.
+// A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let tag=null,playing=false;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination);makeSounds()}
+  if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
+function begin(){unlock();if(!started){started=true;$('tip').style.opacity=0}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';$('tip').style.display='';playing=true;sfx(660,.08,'triangle',.06,1.5)});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;begin();drag={id:e.pointerId,x:e.clientX,tx:game.tx}});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;game.tx=drag.tx+(e.clientX-drag.x)/innerWidth*11});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null});
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowLeft','ArrowRight','a','d'].includes(k)){begin();keys.add(k);e.preventDefault()}});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k)});
+
+/* Start or restart a level */
+const boxV=new Map(),pairV=new Map();let ended=false,shake=0,ampSnd=0,shotSnd=0,dieSnd=0,gateSnd=0,drum=0,dayTheme=null;
+function build(l){level=l;for(const v of boxV.values())world.remove(v);boxV.clear();for(const v of pairV.values())world.remove(v);pairV.clear();
+ for(const p of pops)scene.remove(p.s);pops.length=0;game=new Army(l);const day=game.L.kind==='day';
+ if(dayTheme!==day){dayTheme=day;bridge(day);gateV=null}
+ scene.background=day?daySky:nightSky;scene.fog=day?new THREE.Fog(0xcfeeff,30,90):new THREE.Fog(0x0d1730,34,62);
+ hemi.intensity=day?.62:.62;sun.intensity=day?.8:.7;
+ if(!day){if(!gateV)gateMesh();gateV.g.visible=true;gateV.g.position.y=0;gateV.g.rotation.x=0;gateV.shown=-1;gateV.drop=0}
+ else for(const p of game.pairs){const g=pairMesh(p);pairV.set(p.id,g)}
+ ampMesh(game.L);
+ boss.visible=!day;camera.userData.fov=day?50:52;resize();bossBar.s.visible=!day;bossBar.shown=-1;boss.scale.setScalar(1.35);crowdN=0;
+ $('lv').textContent=tr('stage',{n:l+1});$('end').style.display='none';ended=false;countS.shown=-1}
+$('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
+$('endR').onclick=()=>build(level);
+function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?(game.L.kind==='day'?tr('winDay',{n:game.p.n}):tr('winNight',{kills:game.kills})):tr(game.L.kind==='day'?'loseDay':'loseNight');
+ $('endB').textContent=tr(win?(level===LEVELS.length-1?'restart':'next'):'retry');$('endR').style.display=win?'':'none';
+ setTimeout(()=>{e.style.display='flex'},win?500:900);parent.postMessage({adslop:win?'win':'lose',l:level},'*');
+ if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
+
+/* Main loop */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);let CAM=[16.5,15.5,-13];let camX=0,crowdN=0;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.75?(camera.userData.fov||52):38;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let last=performance.now(),clock=0,readySent=false;
+function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*r,Math.sin(a)*r*.75]}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p,night=g.L.kind==='night';
+ if(keys.size){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);g.tx=p.x+d*1.5}
+ if(DEMO&&g.state==='play')demo(g);
+ if(playing||DEMO)g.update(dt);
+ for(const e of g.ev){
+  if(e.k==='shot'&&shotSnd<=0){play('bow',.16,rnd(.9,1.12));shotSnd=rnd(.1,.14)}
+  if(e.k==='die'){if(Math.random()<.35)burst(e.x,.35,e.z,3,mats.spark,2,.07,.25,2);if(dieSnd<=0){play('hit',.22,rnd(.85,1.2));dieSnd=.07}}
+  if(e.k==='gain'){const v=boxV.get(e.b.id);if(v){burst(v.position.x,.5,v.position.z,e.v>1?18:6,mats.spark,3,.1,.4,3);world.remove(v);boxV.delete(e.b.id)}
+   pop('+'+e.v,p.x,1.8,-.4,e.v>1?'#ffd23a':'#9fd0ff');if(e.v>1){shake=.18;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'triangle',.1),i*60))}else sfx(880+Math.min(p.n,40)*12,.07,'sine',.1,1.4)}
+  if(e.k==='clash'){if(Math.random()<.5)burst(e.x,.4,e.z,4,mats.dust,2,.09,.3,2);if(Math.random()<.3)noise(.05,.04,1500)}
+  if(e.k==='gatehit'&&gateV){gateV.shake=.08;if(gateSnd<=0){play('wood',.3,rnd(.92,1.08));gateSnd=.11}}
+  if(e.k==='open'){burst((GATE_X[0]+GATE_X[1])/2,.6,GATE_Z,34,mats.woodL,4,.18,.9,4);shake=.35;noise(.3,.3,200);sfx(140,.35,'sine',.12,.5);gateV.drop=0.001}
+  if(e.k==='boss'){boss.visible=true;bossBar.s.visible=true;bossBar.shown=-1;sfx(90,.6,'sawtooth',.06,.6)}
+  if(e.k==='bosshit'&&Math.random()<.3)burst(g.boss.x,1.6,g.boss.z+.5,2,mats.spark,2,.08,.2,2);
+  if(e.k==='bossdie'){burst(g.boss.x,1.4,g.boss.z,40,mats.red,4,.2,1,4);shake=.4;noise(.3,.4,150);sfx(110,.5,'sine',.12,.4)}
+  if(e.k==='smash'){shake=.15;sfx(70,.18,'sine',.2,.5);burst(p.x,.3,-.5,6,mats.dust,3,.12,.4,2);noise(.12,.1,300)}
+  if(e.k==='gate'){const v=pairV.get(e.g.id);if(v)for(const m of v.children)if(m.userData.side)m.material.opacity=(m.userData.side>0)===(e.side==='r')?.25:.92;
+   pop(opText(e.op,e.v),p.x,2,-.5,e.good?'#9fd0ff':'#ff8a80');sfx(e.good?700:200,.15,e.good?'triangle':'sawtooth',.07,e.good?1.6:.6);if(e.good)burst(p.x,.6,0,14,mats.spark,3,.1,.4,3)}
+  if(e.k==='amp'&&ampV){for(const m of ampV.children)if(m.userData.v===e.v&&Math.abs(m.userData.x-e.x)<1.2)m.userData.flash=.15;if(ampSnd<=0){play('ting',.05,e.v>=50?1.25:1);ampSnd=.35}}
+  if(e.k==='fight'){crowdN=g.crowd}
+  if(e.k==='win')finish(true);if(e.k==='lose')finish(false)}
+ g.ev.length=0;ampSnd-=dt;shotSnd-=dt;dieSnd-=dt;gateSnd-=dt;
+ // marching drums while the red army comes, heavier steps once the boss is out
+ if(g.state==='play'&&night&&(drum-=dt)<=0){drum=.5;if(g.reds.length)sfx(62,.16,'sine',.16,.6);if(g.boss&&g.boss.hp>0&&g.boss.z>-18){sfx(45,.25,'sine',.22,.5);noise(.05,.12,120)}}
+ // the squad: a sunflower cluster around the hero, swaying as it walks
+ const n=Math.min(p.n,BLUE_N),walk=night?(Math.abs(p.x-g.tx)>.05?1:.35):1;
+ hero.position.set(p.x,0,.05);hero.visible=p.n>0;hero.rotation.y=Math.sin(clock*3)*.05;
+ for(let i=1;i<n;i++){const[fx,fz]=formation(n,i),bob=Math.abs(Math.sin(clock*12*walk+i*1.7))*.05;
+  tmp.position.set(p.x+fx,bob,fz+.1);tmp.rotation.set(0,Math.PI,0);tmp.scale.setScalar(1.15);tmp.updateMatrix();bluB.setMatrixAt(i-1,tmp.matrix)}
+ bluB.count=Math.max(0,n-1);bluB.instanceMatrix.needsUpdate=true;
+ // the count over the squad
+ if(countS.shown!==p.n){countS.shown=p.n;countDraw(p.n)}countS.s.position.set(p.x,1.8+Math.min(1.4,g.r*.5),-.4);countS.s.visible=p.n>0;
+ let rn=0;
+ if(night){
+  // boxes
+  const live=new Set(),sync=(list,x)=>{for(const b of list){live.add(b.id);let v=boxV.get(b.id);if(!v){v=boxMesh(x===LEFT?1:99);boxV.set(b.id,v)}v.position.set(x,0,b.z)}};sync(g.left,LEFT);sync(g.right,RIGHT);
+  for(const[id,v]of boxV)if(!live.has(id)){world.remove(v);boxV.delete(id)}
+  // gate counter, shake, and fall when it breaks
+  if(gateV){if(gateV.shown!==Math.ceil(g.gate.hp)){gateV.shown=Math.ceil(g.gate.hp);gateDraw(g.gate.hp)}gateV.shake=Math.max(0,gateV.shake-dt);gateV.g.position.x=gateV.shake>0?rnd(-.04,.04):0;
+   if(gateV.drop){gateV.drop+=dt;gateV.g.rotation.x=-Math.min(1.5,gateV.drop*3);gateV.g.position.y=-Math.max(0,gateV.drop-.4)*2;if(gateV.drop>1.2)gateV.g.visible=false}}
+  // red army
+  for(const e of g.reds){if(rn>=RED_N)break;const bob=Math.abs(Math.sin(clock*10+e.id))*.05;tmp.position.set(e.x,bob,e.z);tmp.rotation.set(0,0,Math.sin(clock*10+e.id)*.06);tmp.scale.setScalar(.95);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++}
+  if(ampV)for(const m of ampV.children)if(m.userData.v){m.userData.flash=Math.max(0,m.userData.flash-dt);m.scale.y=1.25*(1+m.userData.flash*.8)}
+  // boss
+  const B=g.boss;if(B){boss.position.set(B.x,0,B.z);const b=boss.userData.b;b.rotation.z=Math.sin(clock*3.5)*.06;b.position.y=Math.abs(Math.sin(clock*3.5))*.08;
+   mats.bossR.emissive.setHex(B.hit>0?0x662222:0);
+   if(B.hp<=0){boss.scale.setScalar(Math.max(.01,boss.scale.x-dt*2));bossBar.s.visible=false}else boss.scale.setScalar(1.35);
+   const hp=Math.ceil(B.hp);if(bossBar.shown!==hp){bossBar.shown=hp;bossDraw(B.hp,B.max)}bossBar.s.position.set(B.x,5,B.z)}
+ }else{
+  for(const q of g.pairs){const v=pairV.get(q.id);if(v){v.position.z=q.z;v.visible=q.z<8}}
+  // the red crowd waiting at the end of the bridge
+  const left=g.fight>0?g.crowd:g.L.crowd;for(let i=0;i<Math.min(left,RED_N);i++){const[fx,fz]=formation(left,i),bob=Math.abs(Math.sin(clock*9+i))*.04;
+   tmp.position.set(fx*1.2,bob,g.crowdZ-.9+fz*1.2);tmp.rotation.set(0,0,0);tmp.scale.setScalar(1.15);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++}
+  if(world.children[0])world.children[0].material.map.offset.y=-(g.dist/2.4)%1}
+ redB.count=rn;redB.instanceMatrix.needsUpdate=true;
+ // arrows: glowing yellow streaks
+ let an=0;for(const s of g.shots){if(an>=160)break;const k=s.amp>1?1+Math.min(1.6,Math.log10(s.amp)*.9):1;tmp.position.set(s.x,.7,s.z);tmp.rotation.set(.22,0,0);tmp.scale.set(k,1,k);tmp.updateMatrix();arrI.setMatrixAt(an,tmp.matrix);tmp.scale.setScalar(k);tmp.updateMatrix();glwI.setMatrixAt(an,tmp.matrix);an++}
+ arrI.count=glwI.count=an;arrI.instanceMatrix.needsUpdate=glwI.instanceMatrix.needsUpdate=true;
+ stepPts(dt);stepPops(dt);
+ // camera: behind and above the squad looking up the bridge, following a little to the side
+ camX+=(p.x*.45-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.35;
+ camera.position.set(camX+rnd(-sh,sh),night?CAM[0]:12,night?CAM[1]:11+rnd(-sh,sh));camera.lookAt(camX*.7,0,night?CAM[2]:-9);
+ sun.position.set(4,14,6);sun.target.position.set(0,0,-6);
+ renderer.render(scene,camera);
+ if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
+ requestAnimationFrame(frame)}
+// #demo plays by itself (for previews); #2 or #demo3 opens that level
+const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[],DEMO=!!H[1];if(DEMO){$('tip').style.display='none';$('start').style.display='none'}
+function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
+function demo(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
+ // grab +1s, hold the army back behind the biggest damage gate when it gets close, break the gate, take the +99s
+ const f=g.reds.length?g.reds[0].z:-99;
+ if(!g.gate.up&&g.right.length)g.tx=RIGHT;
+ else if(f>-4.5||g.hold&&f>-7.2||(g.boss.hp>0&&g.boss.z>-12&&!g.gate.up)){g.hold=true;g.tx=bestAmp(g.L)}
+ else{g.hold=false;g.tx=p.n<40?LEFT:g.gate.up?3.5:bestAmp(g.L)}}
+build(H[2]?H[2]-1:0);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
