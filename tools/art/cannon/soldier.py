@@ -4,10 +4,10 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 RUN, HIT, FALL = 8, 6, 6; COLS = RUN+HIT+FALL; DIRS = 8; CELL = 1.5; PX = 64          # frames; a cell is 1.5 x 1.5 man heights at 64 points a unit
 TILTS = (40, 52, 64); sn = lambda t: math.sin(2*math.pi*t); cs = lambda t: math.cos(2*math.pi*t)
-TEAM = dict(blue=dict(coat='#1549dd', light='#2f78ff', dark='#0c2470', trim='#cfe0ff', skin='#e9b08c'), red=dict(coat='#b5101c', light='#d61f2c', dark='#520810', trim='#f0c9c4', skin='#e9b08c'))
+TEAM = dict(blue=dict(coat='#1c56e4', light='#3b86ff', dark='#0c2470', trim='#7fb4ff', skin='#c99a86', steel='#a9c2f0'), red=dict(coat='#ae0f1c', light='#d0252f', dark='#4a070e', trim='#e8686a', skin='#c98a72', steel='#d9a3a0'))
 class Man:
     def __init__(s, t):
-        q = TEAM[t]; A = mat('coat', q['coat'], .42, 0, .5, coat=.35); L = mat('light', q['light'], .3, 0, .5, coat=.7); D = mat('dark', q['dark'], .6); K = mat('skin', q['skin'], .6); ST = mat('steel', '#c9d2e4', .3, .7); W = mat('trim', q['trim'], .4); B = mat('boot', '#2a2028', .6)
+        q = TEAM[t]; A = mat('coat', q['coat'], .42, 0, .5, coat=.35); L = mat('light', q['light'], .3, 0, .5, coat=.7); D = mat('dark', q['dark'], .6); K = mat('skin', q['skin'], .6); ST = mat('steel', q['steel'], .3, .5); W = mat('trim', q['trim'], .4); B = mat('boot', '#2a2028', .6)
         s.root = bone(); s.hip = bone(parent=s.root); s.chest = bone(parent=s.hip); s.head = bone(parent=s.chest); s.b = {}
         lathe([(0, .13), (.10, .13), (.135, .06), (.15, -.02), (.185, -.12), (.17, -.125), (0, -.05)], A, s.hip, None, 24, 50, wave=lambda a, t_, r: r*(1+.05*math.sin(a*8)*(t_ > .55)))      # the coat's skirt
         cyl(.148, .148, .035, D, s.hip, T(0, .02, 0), 24, .01); box(.05, .045, .03, W, s.hip, T(0, .037, .145), .008)
@@ -34,8 +34,8 @@ def run(m, M, u):
     a = 38*sn(u); m.pose(M, (0, .325+.022*abs(cs(u)), 0), 9, 9*sn(u), 0, 4, -8, dict(l=(28-a*.4, 14, 78), r=(12+a*.7, 12, 62)), dict(l=(a+6, 2, 18+34*max(0, -cs(u))), r=(-a+6, 2, 18+34*max(0, cs(u)))), 74)
 def hit(m, M, u):       # wind up over the shoulder, cut down, back
     k = min(1, u*3)*(u < .45)+max(0, 1-(u-.45)*5)*(u >= .45); m.pose(M, (0, .325, .02*(1-k)), 6-10*k, 26*k-14, 0, 6-12*k, -6, dict(l=(48, 18, 66), r=(70+92*k, 12, 26+60*k)), dict(l=(24, 5, 22), r=(-20, 5, 14)), 86-20*k)
-def fall(m, M, u):      # knocked backwards, on his back at the end
-    e = 1-(1-u)**2; m.pose(M@T(0, .10*math.sin(math.pi*min(1, u*1.2))-.0*u, -.12*e)@R('x', -86*e), (0, .335-.225*e*.2, 0), -6, 8*u, 6*u, -10*(1-u), -16*(1-u), dict(l=(60*u+20, 30+40*u, 30), r=(110*u, 30+36*u, 24)), dict(l=(26*u, 8, 30*u), r=(48*(1-u)+8, 10, 46*(1-u)+6)), 60)
+def fall(m, M, u):      # knocked backwards, on his back at the end, his middle over his own spot
+    e = 1-(1-u)**2; m.pose(M@T(0, .10*math.sin(math.pi*min(1, u*1.2)), .42*e)@R('x', -86*e), (0, .335-.225*e*.2, 0), -6, 8*u, 6*u, -10*(1-u), -16*(1-u), dict(l=(60*u+20, 30+40*u, 30), r=(110*u, 30+36*u, 24)), dict(l=(26*u, 8, 30*u), r=(48*(1-u)+8, 10, 46*(1-u)+6)), 60)
 def lights():
     world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 9, '#fff1dc')
 if __name__ == '__main__':

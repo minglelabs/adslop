@@ -54,6 +54,6 @@ if __name__ == '__main__':
     out, *names = args(); s = reset(8)
     for nm in names or ('giant',):
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-        kit.DETAIL = dict(giant=.62).get(nm, .8)
+        kit.DETAIL = dict(giant=.62, pack=.62, drum=.5, big=.5, horse=.55, tower=.6).get(nm, .8)
         if nm == 'giant': import giant as g_; q = g_.Giant(); q.pose(g_.rest()); root = q.root; [setattr(b, 'name', n) for n, b in [('root', q.root), ('hip', q.hip), ('chest', q.chest), ('head', q.head), ('lance', q.lance)]+list(q.b.items())]; bpy.context.view_layer.update(); export(nm, root, out)
-        else: import props; root = getattr(props, nm)(); bpy.context.view_layer.update(); export(nm, root, out, n=48)
+        else: import props; root = props.MODELS[nm](); bpy.context.view_layer.update(); export(nm, root, out, n=48)
