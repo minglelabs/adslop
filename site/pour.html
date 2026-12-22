@@ -56,18 +56,19 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
    - the two small gates on the right always work, for a little
    - the big gate near the floor is worth the most but slides from side to side, so a drop has to be timed
    The gate numbers are the ad's: five x35 under a net that holds 10, x2 and x3 on the right, a sliding x555.
-   A ball carries a count n, so billions of balls are drawn as at most CAPB. */
-const GY=212,X0=78,X1=332,BY=268,NX=[X0,166],NY=352,MOUTH=[186,226],MY=628,G=760,CAPB=230,R=5.5,TRIP=.9,CREW=74,DROP=.7,FAR=860,EDGE=372,FEVER=1500,HIT=60;
+   Every ball is a real one: x35 makes 35 and x555 makes 555, they push each other apart, pile up on the floor and pour into the pipe. All five x35 make
+   525 million, so past CAPB in the cave a ball stands for several (its count n). The fuller the cave, the smaller the balls, so that they fit. */
+const GY=212,X0=78,X1=332,BY=268,NX=[X0,166],NY=352,MOUTH=[186,226],MY=628,G=760,CAPB=2400,R=5.5,RMIN=2.5,TRIP=.9,CREW=74,DROP=.7,FAR=860,EDGE=372,FEVER=1500,HIT=60;
 const NETG=[386,407,428,449,470],SIDE=[[400,2],[458,3]],SX=274,BIGY=540,BIGW=25;
 const LV=[
  // boss: hit points of each chief in turn, one every `every` seconds from `first`; gap: seconds between crabs
  {need:10,net:35,big:555,sp:60,boss:[1300,2000,2800],first:7,every:11,hp:13,grow:.5,gap:.2,v:19,balls:100},
- {need:10,net:35,big:555,sp:80,boss:[1600,2300,3000,3800],first:6,every:10,hp:15,grow:.6,gap:.18,v:20,balls:120},
- {need:10,net:35,big:555,sp:100,boss:[1900,2500,3100,3800,4600],first:5,every:9.5,hp:16,grow:.62,gap:.16,v:21,balls:140}];
+ {need:10,net:35,big:555,sp:80,boss:[2100,3000,3900,4900],first:6,every:10,hp:19,grow:.6,gap:.18,v:20,balls:120},
+ {need:10,net:35,big:555,sp:100,boss:[2700,3600,4500,5500,6700],first:5,every:9.5,hp:23,grow:.62,gap:.16,v:21,balls:140}];
 const floorY=x=>x<MOUTH[0]?MY-(MOUTH[0]-x)*.36:x>MOUTH[1]?MY-(x-MOUTH[1])*.36:1e9;
 class Pour{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
-  this.x=206;this.tx=206;this.cool=.6;this.left=this.L.balls;this.balls=[];this.net=0;this.need=this.L.need;this.torn=0;this.pipe=[];this.ammo=60;this.fire=0;this.burn=0;
+  this.x=206;this.tx=206;this.cool=.6;this.left=this.L.balls;this.balls=[];this.net=0;this.need=this.L.need;this.torn=0;this.pipe=[];this.rad=R;this.ammo=60;this.fire=0;this.burn=0;
   this.foes=[];this.spawn=0;this.sent=0;this.down=0;this.id=0;this.kills=0;this.bigX=200;this.shake=0;
   // the crowd is already on its way: it reaches from the edge of the screen far off to the right
   for(let x=300;x<FAR;x+=this.L.v*this.L.gap)this.crab(x);this.chiefs()}
@@ -75,9 +76,38 @@ class Pour{
  crab(x){const hp=Math.round(this.L.hp+this.L.grow*(this.t+Math.max(0,x-EDGE)/this.L.v));this.foes.push({id:this.id++,kind:'crab',x:x+this.r()*14,y:GY-46+this.r()*40,hp,max:hp,v:this.L.v*(.94+this.r()*.12),hit:0})}
  // chief number i crosses the screen's edge at first+i*every seconds
  chiefs(){const L=this.L;while(this.sent<L.boss.length){const x=EDGE+20+15*(L.first+this.sent*L.every-this.t);if(x>FAR)return;const hp=L.boss[this.sent++];this.foes.push({id:this.id++,kind:'boss',x,y:GY-22,hp,max:hp,v:15,hit:0,seen:false})}}
- mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,90,CAPB-this.balls.length));let left=tot;
+ mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,CAPB-this.balls.length+1)),chute=b.x<NX[1],s=k>60?1:.45;let left=tot;
+  // a small gate drops its balls in a clump, the big one throws them out like a fountain
   for(let i=0;i<k;i++){const n=Math.floor(left/(k-i));left-=n;if(!i){b.n=n;continue}
-   this.balls.push({x:b.x+(this.r()-.5)*16,y:b.y+this.r()*7,vx:(this.r()-.5)*90,vy:b.vy*(.5+this.r()*.5),n,g:b.g,net:false})}}
+   const x=chute?X0+R+this.r()*(NX[1]-X0-4-R*2):b.x+(this.r()-.5)*(k>60?50:22);
+   this.balls.push({x,y:b.y+this.r()*(k>60?34:12),vx:(this.r()-.5)*380*s,vy:k>60&&!chute?-190+this.r()*420:b.vy*(.4+this.r()*.6),n,g:b.g,net:false})}}
+ // push overlapping balls apart, with a grid so that thousands stay cheap
+ apart(B){const n=B.length,r=this.rad,d=r*2,w=Math.ceil((X1-X0)/d)+3,h=Math.ceil((MY+20-GY)/d)+3,head=new Int32Array(w*h),next=new Int32Array(n),at=new Int32Array(n),dd=d*d,cap=r*.6;
+  for(let it=0;it<2;it++){head.fill(-1);
+   for(let i=0;i<n;i++){const b=B[i],q=Math.max(0,Math.min(w-1,1+((b.x-X0)/d|0)))+w*Math.max(0,Math.min(h-1,1+((b.y-GY)/d|0)));at[i]=q;next[i]=head[q];head[q]=i}
+   for(let i=0;i<n;i++){const b=B[i];for(let k=0;k<5;k++){const q=at[i]+(k===0?0:k===1?1:w+k-3);if(q>=w*h)continue;
+    for(let j=k?head[q]:next[i];j>=0;j=next[j]){const e=B[j],dx=e.x-b.x,dy=e.y-b.y,l=dx*dx+dy*dy;if(l>=dd)continue;
+     const m=Math.sqrt(l)||.01,o=Math.min(cap,(d-m)*.5),ux=l?dx/m:(i&1?1:-1),uy=l?dy/m:0;b.x-=ux*o;b.y-=uy*o;e.x+=ux*o;e.y+=uy*o}}}}}
+ roll(dt){const B=[];for(const b of this.balls)if(!b.net)B.push(b);
+  const want=Math.max(RMIN,Math.min(R,R*Math.pow(200/Math.max(1,B.length),.35)));this.rad+=(want-this.rad)*Math.min(1,dt*(want<this.rad?14:2.5));const r=this.rad;
+  for(const b of B){b.px=b.x;b.py=b.y;b.vy=Math.min(620,b.vy+G*dt);if(b.x>MOUTH[0]&&b.x<MOUTH[1]&&b.y>MY-16)b.vy=Math.max(b.vy,330);b.x+=b.vx*dt;b.y+=b.vy*dt;b.sx=b.x;b.sy=b.y}
+  if(B.length>1)this.apart(B);
+  for(const b of B){
+   // what the pushing moved becomes speed, a part of it, so that a pile flows but never explodes
+   b.vx=Math.max(-300,Math.min(300,b.vx*.995+(b.x-b.sx)/dt*.3));b.vy=Math.max(-260,Math.min(620,b.vy+(b.y-b.sy)/dt*.45));
+   if(b.x<X0+r){b.x=X0+r;b.vx=Math.abs(b.vx)*.4}if(b.x>X1-r){b.x=X1-r;b.vx=-Math.abs(b.vx)*.4}
+   // the post right of the net
+   if(b.y>NY-14&&b.y<492){if(b.px>=NX[1]){if(b.x<NX[1]+4+r){b.x=NX[1]+4+r;b.vx=Math.abs(b.vx)*.4+14}}else if(b.x>NX[1]-4-r){b.x=NX[1]-4-r;b.vx=-Math.abs(b.vx)*.4}}
+   const f=floorY(b.x);if(b.y>f-r){b.y=f-r;b.vy=Math.min(0,b.vy);const d=b.x<MOUTH[0]?1:-1;b.vx+=(d*190-b.vx)*Math.min(1,dt*7)}}
+  for(const b of B){const y0=b.py,past=(Y,bit)=>{if(b.y<=Y||b.g>>bit&1)return false;b.g|=1<<bit;return y0<=Y};   // a gate counts once, on the way down
+   if(!this.torn&&b.x<NX[1]&&y0<=NY&&b.y>NY){b.net=true;b.x=X0+10+(this.net*29+this.r()*9)%(NX[1]-X0-24);b.y=NY-R-Math.floor(this.net/6)*7-this.r()*3;b.vx=b.vy=0;this.net+=b.n;this.ev.push({k:'net',left:this.need-this.net});
+    if(this.net>=this.need){this.torn=2.2;this.net=0;for(const q of this.balls)if(q.net){q.net=false;q.vy=20;q.vx=(this.r()-.5)*40}this.ev.push({k:'tear'})}continue}
+   if(b.x<NX[1])for(let j=0;j<5;j++){if(past(NETG[j],j)){this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}}
+   if(b.x>SX)for(let j=0;j<2;j++){if(past(SIDE[j][0],5+j)){this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:5+j,x:b.x,y:b.y})}}
+   if(b.y>500)b.g|=127;   // a full cave can push balls back up into the gates from below: that never counts
+   if(past(BIGY,7)&&Math.abs(b.x-this.bigX)<BIGW){this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}}
+  let out=false;for(const b of B)if(b.y>MY+4&&b.x>MOUTH[0]-2&&b.x<MOUTH[1]+2){b.out=out=true;this.pipe.push({t:0,n:b.n,o:this.r(),r})}
+  if(out)this.balls=this.balls.filter(b=>!b.out)}
  update(dt){this.t+=dt;
   if(this.state!=='play'){this.endT+=dt;if(this.state==='win')for(const f of this.foes)f.x+=70*dt;return}
   this.bigX=this.bigAt(this.t);
@@ -85,17 +115,7 @@ class Pour{
   if((this.cool-=dt)<=0&&this.left>0){this.cool+=DROP;this.left--;this.balls.push({x:this.x,y:BY+16,vx:0,vy:30,n:1,g:0,net:false});this.ev.push({k:'drop'})}
   // balls
   this.torn=Math.max(0,this.torn-dt);
-  for(let i=this.balls.length-1;i>=0;i--){const b=this.balls[i];if(b.net)continue;const y0=b.y;b.vy=Math.min(620,b.vy+G*dt);b.x+=b.vx*dt;b.y+=b.vy*dt;
-   if(b.x<X0+R){b.x=X0+R;b.vx=Math.abs(b.vx)*.4}if(b.x>X1-R){b.x=X1-R;b.vx=-Math.abs(b.vx)*.4}
-   // the post right of the net and the ends of the small gates
-   if(b.y>NY-14&&b.y<492){if(b.x<NX[1]+4+R&&b.x>NX[1]-4){b.x=NX[1]+4+R;b.vx=Math.abs(b.vx)*.4+14}else if(b.x<=NX[1]-4&&b.x>NX[1]-4-R){b.x=NX[1]-4-R;b.vx=-Math.abs(b.vx)*.4}}
-   if(!this.torn&&b.x<NX[1]&&y0<=NY&&b.y>NY){b.net=true;b.x=X0+10+(this.net*29+this.r()*9)%(NX[1]-X0-24);b.y=NY-R-Math.floor(this.net/6)*7-this.r()*3;b.vx=b.vy=0;this.net+=b.n;this.ev.push({k:'net',left:this.need-this.net});
-    if(this.net>=this.need){this.torn=2.2;this.net=0;for(const q of this.balls)if(q.net){q.net=false;q.vy=20;q.vx=(this.r()-.5)*40}this.ev.push({k:'tear'})}continue}
-   if(b.x<NX[1])for(let j=0;j<5;j++)if(y0<=NETG[j]&&b.y>NETG[j]&&!(b.g>>j&1)){b.g|=1<<j;this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}
-   if(b.x>SX)for(let j=0;j<2;j++)if(y0<=SIDE[j][0]&&b.y>SIDE[j][0]&&!(b.g>>(5+j)&1)){b.g|=32<<j;this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:5+j,x:b.x,y:b.y})}
-   if(y0<=BIGY&&b.y>BIGY&&Math.abs(b.x-this.bigX)<BIGW&&!(b.g>>7)){b.g|=128;this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}
-   const f=floorY(b.x);if(b.y>f-R){b.y=f-R;b.vy=0;const d=b.x<MOUTH[0]?1:-1;b.vx+=(d*150-b.vx)*Math.min(1,dt*7)}
-   if(b.y>MY+4){this.balls.splice(i,1);this.pipe.push({t:0,n:b.n,o:this.r()})}}
+  for(let k=Math.max(1,Math.ceil(dt/.018)),i=0;i<k;i++)this.roll(dt/k);
   for(let i=this.pipe.length-1;i>=0;i--){const p=this.pipe[i];if((p.t+=dt/TRIP)>=1){this.pipe.splice(i,1);this.ammo+=p.n;if(this.ammo>FEVER)this.burn=Math.max(this.burn,.12,Math.log(this.ammo/FEVER)/28);this.ev.push({k:'load',n:p.n})}}
   // foes
   const L=this.L;
@@ -211,7 +231,7 @@ function netDraw(){const g=game,k=g.net/g.need,on=g.torn<=0;sag+=(k*9-sag)*.2;c.
  else{const a=Math.min(1,(2.2-g.torn)*5);c.fillStyle='#f08a72';c.strokeStyle=INK;c.lineWidth=2;for(const s of[0,1]){const x=s?NX[1]-4:NX[0],d=s?-1:1;poly(c,[x,NY,x+d*18,NY+4+a*9,x+d*9,NY+15+a*18,x+d*3,NY+20+a*8,x,NY+15]);c.fill();c.stroke()}}}
 function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);const sx=shake*rnd(-4,4),sy=shake*rnd(-4,4);c.setTransform(k,0,0,k,(OX+sx*S)*DPR,(OY+sy*S)*DPR);
  // the load riding the pipe
- for(const p of g.pipe){const[x,y]=along(p.t);ball(x+(p.o-.5)*5,y,.72)}
+ for(const p of g.pipe){const[x,y]=along(p.t);ball(x+(p.o-.5)*7,y,.72*Math.max(.55,p.r/R))}
  // above ground
  const Rt=(innerWidth-OX)/S+60,fs=g.foes.filter(f=>f.x<Rt).sort((a,b)=>(a.kind==='boss'?0:a.y)-(b.kind==='boss'?0:b.y)||b.x-a.x);for(const f of fs)f.kind==='boss'?chief(f):crab(f);
  gunner(CREW-20,GY+4,recoil,g.ammo);
@@ -224,7 +244,9 @@ function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,
  NETG.forEach((y,j)=>{gate((NX[0]+NX[1]-4)/2,y,NX[1]-4-NX[0],17,'×'+g.L.net,'#20b38e',0,flash[j]||0)});
  SIDE.forEach(([y,m],j)=>gate((SX+X1)/2,y,X1-SX,18,'×'+m,'#3f8df0',0,flash[5+j]||0));
  {const x=g.bigX,h=bigF;c.save();c.strokeStyle='rgba(255,255,255,.16)';c.setLineDash([3,6]);c.lineWidth=2;c.beginPath();c.moveTo(X0+22,BIGY);c.lineTo(X1-14,BIGY);c.stroke();c.restore();gate(x,BIGY,BIGW*2,21,'×'+g.L.big,`hsl(${318+Math.sin(T*3)*22} 88% 58%)`,1,h);for(const s of[-1,1]){c.fillStyle='#dfe7f2';c.strokeStyle=INK;c.lineWidth=2.2;rr(c,x+s*(BIGW+3)-4,BIGY-17,8,34,3);c.fill();c.stroke()}}
- for(const b of g.balls)if(!b.net){if(b.vy>240){c.strokeStyle='rgba(255,196,80,.5)';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(b.x,b.y-b.vy*.05);c.lineTo(b.x,b.y);c.stroke()}ball(b.x,b.y,b.n>1?1.12:.95)}else ball(b.x,b.y+sag*1.6*(1-((b.x-116)/52)**2),.95);
+ // tails first, all in one stroke, then every ball
+ if(g.balls.length<700){c.strokeStyle='rgba(255,196,80,.5)';c.lineWidth=g.rad*.9;c.lineCap='round';c.beginPath();for(const b of g.balls)if(!b.net&&b.vy>240){c.moveTo(b.x,b.y-b.vy*.05);c.lineTo(b.x,b.y)}c.stroke()}
+ {const z=.98*g.rad/R;for(const b of g.balls)b.net?ball(b.x,b.y+sag*1.6*(1-((b.x-116)/52)**2),.95):ball(b.x,b.y,z)}
  netDraw();
  bucket(g.x,BY,g.left);
  for(const p of parts){const q=p.t/p.life;if(p.k==='dot'){c.globalAlpha=1-q;c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.s*(1-q*.6),0,TAU);c.fill();c.globalAlpha=1}}
@@ -234,12 +256,12 @@ function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,
  // red edges when something is about to reach the gunner
  const near=Math.min(400,...g.foes.map(f=>f.x));if(near<165&&g.state==='play'){c.setTransform(1,0,0,1,0,0);const q=c.createRadialGradient(cv.width/2,cv.height/2,cv.height*.28,cv.width/2,cv.height/2,cv.height*.62);q.addColorStop(0,'rgba(255,20,20,0)');q.addColorStop(1,`rgba(255,20,20,${.35+.2*Math.sin(T*10)})`);c.fillStyle=q;c.fillRect(0,0,cv.width,cv.height)}}
 const dots=(x,y,col,n,sp=90)=>{for(let i=0;i<n&&parts.length<420;i++)parts.push({k:'dot',x,y,vx:rnd(-sp,sp),vy:rnd(-sp*1.2,sp*.2),t:0,life:rnd(.25,.6),c:col,s:rnd(1.5,4)})};
-let gateT=0,loadT=0,shotT=0,netN=0;
+let bigT=-9,gateT=0,loadT=0,shotT=0,netN=0;
 function events(){for(const e of game.ev){
   if(e.k==='drop')sfx(520,.05,'triangle',.05,.7);
   else if(e.k==='net'){sfx(260+(1-e.left/game.need)*420,.09,'sine',.09,1.2);noise(.025,.05,1200)}
   else if(e.k==='tear'){shake=.8;noise(.3,.35,500);sfx(180,.4,'sawtooth',.08,2.6);dots(118,NY+10,'#f08a72',22,150);toast={s:tr('tear'),t:0,y:318,z:30,c:'#ffe45a'};netN=0}
-  else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){bigF=1;shake=Math.max(shake,.45);dots(e.x,BIGY,'#ff7ad0',14,150);nums.push({s:'×'+game.L.big,x:e.x,y:BIGY-24,t:0,life:.8,z:26,c:'#ff9ae0'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
+  else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){bigF=1;if(T-bigT<.4)continue;bigT=T;shake=Math.max(shake,.45);dots(e.x,BIGY,'#ff7ad0',14,150);nums.push({s:'×'+game.L.big,x:e.x,y:BIGY-24,t:0,life:.8,z:26,c:'#ff9ae0'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
    if(e.k==='gate'&&T-gateT>.035){gateT=T;sfx([523,622,740,880,1046,587,784][e.j]*rnd(.98,1.02),.07,'triangle',.05,1.3)}}
   else if(e.k==='load'){if(T-loadT>.05){loadT=T;sfx(rnd(300,360),.05,'square',.02,1.5);dots(42,GY-8,'#ffd15a',1,40)}}
   else if(e.k==='shot'){recoil=1;const s=Math.min(2.6,.7+e.a*.04);parts.push({k:'shot',x:92,y:GY-12,vx:900,vy:(e.y+4-GY+12)/Math.max(.1,(e.x-92)/900)*.5,t:0,life:Math.max(.03,(e.x-92)/900),s});if(T-shotT>.055){shotT=T;sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.0015),.06,700)}dots(e.x-6,e.big?e.y-14:e.y,'#ffe08a',2,70)}
@@ -257,7 +279,7 @@ function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
  if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);for(let i=0;i<7;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.3)showEnd(game.state==='win');
  if(!ready){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
-function start(l){level=l;game=new Pour(l);game.bigX=game.bigAt(0);parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
+function start(l){level=l;bigT=-9;game=new Pour(l);game.bigX=game.bigAt(0);parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
 
 /* sound */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(out);o.start(t);o.stop(t+d)}
