@@ -63,7 +63,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
    The numbers are the ad's: a cup of 100, five x35 under a strip that holds 10, x2 and x3 on the right, a sliding x555.
    Every ball is a real one: x35 makes 35 and x555 makes 555, they push each other apart, pile up on the floor and pour into the pipe. All five x35 make
    525 million, so past CAPB in the cave a ball stands for several (its count n). The fuller the cave, the smaller the balls, so that they fit. */
-const GY=212,X0=53,X1=307,XMIN=X0+64,BY=268,NX=[X0,141],NY=352,MOUTH=[161,201],MY=628,G=760,CAPB=2400,R=5.5,RMIN=2.5,TRIP=.9,CREW=74,DROP=.7,FAR=860,EDGE=372,FEVER=1500,HIT=60;
+const GY=212,X0=53,X1=307,XMIN=X0+64,BY=268,NX=[X0,141],NY=352,MOUTH=[161,201],MY=628,G=760,CAPB=2400,R=5.5,RMIN=2.5,TRIP=.9,CREW=74,DROP=.7,FAR=1500,EDGE=372,FEVER=1500,HIT=60;
 const NETG=[386,407,428,449,470],SIDE=[[386,2],[449,3]],SX=249,BIGY=540,BIGW=25,HUGEY=504,HUGEW=22;
 // what the gunner fires depends on how much is loaded: [more than, damage of one shot]. Red beans hit for a thousand, black beans for a million
 const RED=1e5,BLACK=1e8,DRAIN=.16,KV=33;
@@ -308,10 +308,6 @@ function chief(f,run){const K=f.king?1:0,u=pix(K?2.65:1.9),w=T*(K?11:5.5)+f.id,s
 function chiefBar(f){const K=f.king,u=K?2.65:1.9,W=K?112:82,H=K?14:11,x=f.x-W/2,y=f.y+FY-50*u-H-3;f.lag=Math.max(f.hp,(f.lag??f.hp)-f.max*FD*.5);const w=W-5,h=H-5;
  c.fillStyle='#2b2224';rr(c,x,y,W,H,3);c.fill();c.fillStyle='#46545f';c.fillRect(x+2.5,y+2.5,w,h);c.fillStyle='#f2a01e';c.fillRect(x+2.5,y+2.5,w*f.lag/f.max,h);c.fillStyle='#e3242a';c.fillRect(x+2.5,y+2.5,Math.max(1.5,w*f.hp/f.max),h);c.fillStyle='rgba(255,170,150,.55)';c.fillRect(x+2.5,y+2.5,Math.max(1.5,w*f.hp/f.max),h*.35);
  if(K)txt(c,big(Math.max(1,f.hp)),f.x,y+H/2+.5,12)}
-// the pale cliff on the right that everything walks out from behind
-function cliff(Rt){const E=Math.max(362,Rt);c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=1.6;
- for(const[p,col]of[[[352,48,E,30,E,130,340,128,335,112],'#b79777'],[[352,48,E,30,E,84,346,96],'#f0cda3'],[[335,112,346,96,E,92,E,150,350,152,328,140],'#e6bf94'],[[328,140,350,152,E,146,E,200,336,200,331,176],'#b08f72'],[[336,200,331,176,341,184,347,200],'#7a5f50'],[[350,152,E,146,E,176,358,170],'#c9a380']]){c.fillStyle=col;poly(c,p);c.fill();c.stroke()}
- c.lineWidth=1;c.beginPath();c.moveTo(344,120);c.lineTo(351,107);c.moveTo(352,186);c.lineTo(357,172);c.stroke()}
 function strip(){const g=game,k=g.net/g.need,on=g.torn<=0,a=NX[0],b=NX[1]-4,m=(a+b)/2;sag+=(k*9-sag)*.2;c.lineJoin='round';
  if(on){c.fillStyle=`rgb(${255-22*k|0},${255-190*k|0},${255-180*k|0})`;c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.moveTo(a,NY);c.quadraticCurveTo(m,NY+sag*2,b,NY);c.lineTo(b,NY+16);c.quadraticCurveTo(m,NY+17+sag*2,a,NY+16);c.closePath();c.fill();c.stroke();
   const y=NY+8.5+sag,z=12.5+(k>.8?Math.sin(T*18)*1.5:0);c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.arc(m-11,y-2.4,2.6,Math.PI,0);c.stroke();c.fillStyle=INK;rr(c,m-15,y-2,8,6.4,1.5);c.fill();c.fillStyle='#fff';c.fillRect(m-11.7,y,1.4,2.6);c.fillStyle=INK;c.font=`800 ${z}px ${NF}`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(g.need-g.net),m+5,y+.6)}
@@ -354,7 +350,7 @@ function draw(){const g=game,k=S*DPR,p=intro?clamp((intro.t-PULL)/(INTRO-PULL),0
  if(g.pipe.length){c.globalAlpha=.55;c.strokeStyle='#f07a1c';c.lineWidth=4;c.lineCap='round';c.beginPath();const st=Math.max(1,Math.ceil(g.pipe.length/60));for(let i=0;i<g.pipe.length;i+=st){const q=g.pipe[i],[x,y]=along(q.t),[x2,y2]=along(Math.max(0,q.t-.035));c.moveTo(x2,y2);c.lineTo(x,y)}c.stroke();c.globalAlpha=.72;for(const q of g.pipe){const[x,y,a]=along(q.t);roundAt(x+(q.o-.5)*12,y+(q.o-.5)*8,a,.85*Math.max(.5,q.r/R))}c.globalAlpha=1}
  // above ground
  c.imageSmoothingEnabled=false;const Rt=(innerWidth-OX)/S+60,run=g.state==='win',fs=g.foes.filter(f=>f.x<Rt),bs=fs.filter(f=>f.kind==='boss').sort((a,b)=>(a.king?1:0)-(b.king?1:0)||b.x-a.x),zs=fs.filter(f=>f.kind!=='boss').sort((a,b)=>a.y-b.y);
- for(const f of bs)chief(f,run);for(const f of zs)zombie(f,run);bars(zs);gunner(recoil,g.ammo);cliff((innerWidth-OX)/S);for(const f of bs)chiefBar(f);
+ for(const f of bs)chief(f,run);for(const f of zs)zombie(f,run);bars(zs);gunner(recoil,g.ammo);for(const f of bs)chiefBar(f);
  for(const q of parts){const a=q.t/q.life;if(q.k==='ghost'){c.globalAlpha=.8*(1-a);const u=pix(q.s);c.drawImage(SKULL,q.x-6.5*u,q.y-6.5*u,13*u,13*u);c.globalAlpha=1}
   else if(q.k==='star'){star(q.x,q.y,q.s*(.6+a*.6),q.a,9,q.c);star(q.x,q.y,q.s*.62*(1-a*.5),q.a+.3,8,'#fff')}}
  c.imageSmoothingEnabled=true;
