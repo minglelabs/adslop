@@ -58,24 +58,82 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 </script>
 <script id="logic">
 /* Game rules, no drawing. A serpent pushes a channel full of pebbles into the king's room.
-   Swap two neighbouring tiles to line up 3 or more of a kind; matched tiles break and leave holes.
-   Tiles never fall: pebbles pour into the holes and out of the bottom of the board.
-   Drain the channel before the plank shoves the king onto the spikes. */
-const W=650,H=813;
-const B={x:113,y:447,c:12,r:8,t:35.5},SUB=4,CELL=B.t/SUB,GW=B.c*SUB,GH=B.r*SUB,CA=CELL*CELL,OPEN=3*SUB;
-const ROOM={l:246,r:482,t:269,b:433},RH=ROOM.b-ROOM.t,KW=46,PW=106,GAP=420,TICK=1/30;
-const LEVELS=[{v:16,seed:11},{v:21,seed:23},{v:25,seed:9}];
-const PTS=[[210,-1390],[210,-420],[211,-180],[214,-60],[228,5],[268,42],[330,52],[390,53],[440,64],[468,96],[470,140],[446,174],[396,188],[320,190],[240,190],[196,205],[172,240],[166,300],[166,447]];
-const PATH=(()=>{const o=[];for(let i=0;i<PTS.length-1;i++){const p0=PTS[Math.max(0,i-1)],p1=PTS[i],p2=PTS[i+1],p3=PTS[Math.min(PTS.length-1,i+2)];
-  for(let k=0;k<16;k++){const t=k/16,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
- o.push(PTS[PTS.length-1]);let L=0;return o.map((p,i)=>{if(i)L+=Math.hypot(p[0]-o[i-1][0],p[1]-o[i-1][1]);return{x:p[0],y:p[1],s:L}})})();
-const LEN=PATH[PATH.length-1].s;
-const lenAt=i=>PATH[i*16].s,S0=PATH.find(q=>q.y>=-345).s,SMAX=lenAt(12); // the head starts above the screen, so it only shows after a few seconds
-function at(s){s=Math.max(0,Math.min(LEN,s));let i=1;while(i<PATH.length-1&&PATH[i].s<s)i++;const a=PATH[i-1],b=PATH[i],k=(s-a.s)/((b.s-a.s)||1);
- return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,a:Math.atan2(b.y-a.y,b.x-a.x)}}
+   Swap two neighbouring tiles to line up 3 or more of a kind; matched tiles break and leave holes. Tiles never fall.
+   Every pebble is its own stone. They roll into the holes and out of the bottom of the board.
+   The serpent's board always rests on the last stones: when they run out faster it comes down faster, so there is never an empty stretch in front of its head.
+   What it pushes in and the holes do not take shoves the king's plank toward the spikes. Let the stones out until the serpent tips over the edge beside him and falls past. */
+const W=650,H=813,CX=325.5,CY=409.4;        // the ad's frame, and the point the camera looks at
+const DEEP=.957;                            // the stones lie a little behind the front of the wall, so they are drawn this much smaller around that point
+const B={x:114.2,y:448.2,c:12,r:8,t:35.25},NT=B.c*B.r,MOUTH=3;
+const ROOM={l:246,r:481,t:267.2,b:432.4},RH=ROOM.b-ROOM.t,KW=46,TICK=1/60;
+const LEVELS=[{v:15.5,seed:11},{v:17,seed:23},{v:15.5,seed:9}];
+const deep=(x,y)=>[CX+(x-CX)*DEEP,CY+(y-CY)*DEEP],px=a=>a.map(p=>[p[0]/2.2154,p[1]/2.2154]);
+// the edge of the hollow, traced on the ad (its frame at 1440 pixels), once around: up the left side, down the right side, the king's room, back to the mouth
+const HOLE=px([[243,993],[243,620],[247,570],[253,530],[265,490],[285,455],[313,420],[350,387],[400,353],[450,329],[500,309],[550,293],[600,280],[650,268],[700,258],[750,250.5],[800,247],[843,245.5],[851,242],[853,236],[850,229],[842,226],[800,222],[750,217],[700,210.5],[650,201],[600,187],[550,168.5],[500,148],[450,124],[400,93],[350,49],[305,0],[281,-45],[270,-100],[267,-170],[267,-3100],
+ [507,-3100],[507,-290],[518,-222],[552,-160],[618,-112],[700,-78],[800,-47],[880,-24],[950,-3],[1000,17],[1050,45],[1100,82],[1140,126],[1165,172],[1176,220],[1177,260],[1171,302],[1155,344],[1125,381],[1090,405],[1050,421],[1000,437],[950,450],[900,463],[850,477],[800,490],[750,502],[700,513],[650,525],[600,536.5],[550,547],[519,553],[507,557],[503,562],[506,570],[519,582],[538,590],[560,592],[1170,592],[1170,958],[487,958],[487,993]]);
+// the line down the middle of the channel
+const PTS=px([[387,-3000],[387,-2990],[387,-2980],[387,-560],[387,-480],[387,-400],[390,-262],[408,-170],[455,-95],[530,-32],[640,24],[760,78],[860,112],[945,146],[1000,196],[1016,250],[985,308],[900,346],[800,374],[690,398],[590,426],[490,462],[415,508],[376,565],[366,640],[365,760],[365,993]]);
+const spline=(P,n)=>{const o=[];for(let i=0;i<P.length-1;i++){if(P[i+1][1]-P[i][1]>900){for(let k=0;k<n;k++)o.push([P[i][0],P[i][1]+(P[i+1][1]-P[i][1])*k/n]);continue}const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*p1[j]+(p2[j]-p0[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(3*p1[j]-p0[j]-3*p2[j]+p3[j])*t3);o.push([f(0),f(1)])}}o.push(P[P.length-1]);return o};
+/* where the board stands at every step down the channel: its middle, the way it moves, how far it reaches to each wall and how much room is left ahead of it */
+const STEP=4,WAY=(()=>{const D=HOLE.map(p=>deep(p[0],p[1])),C=spline(PTS,24).map(p=>deep(p[0],p[1])),even=[];let L=0,at=0;
+ for(let i=1;i<C.length;i++){const a=C[i-1],b=C[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(at<=L+l){const k=(at-L)/l;even.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);at+=STEP}L+=l}
+ const n=even.length,W=even.map((p,i)=>{let tx=0,ty=0;for(let k=-7;k<=7;k++){const a=even[Math.max(0,Math.min(n-2,i+k))],b=even[Math.max(1,Math.min(n-1,i+k+1))],w=8-Math.abs(k);tx+=(b[0]-a[0])*w;ty+=(b[1]-a[1])*w}const l=Math.hypot(tx,ty);return{x:p[0],y:p[1],tx:tx/l,ty:ty/l,l:0,r:0,a:0}});
+ // from the middle to the nearest wall on each side
+ const ray=(x,y,dx,dy)=>{let best=1e9;for(let i=0;i<D.length;i++){const a=D[i],b=D[(i+1)%D.length],ex=b[0]-a[0],ey=b[1]-a[1],det=dx*ey-dy*ex;if(Math.abs(det)<1e-9)continue;const t=((a[0]-x)*ey-(a[1]-y)*ex)/det,u=((a[0]-x)*dy-(a[1]-y)*dx)/det;if(t>0&&t<best&&u>=0&&u<=1)best=t}
+  // at a bend the board turns around the tip of the wall between the two legs
+  for(const q of TIPS){const vx=q[0]-x,vy=q[1]-y,a=vx*dx+vy*dy;if(a>0&&a<best&&Math.abs(vx*dy-vy*dx)<34)best=a}return best},TIPS=px([[853,236],[503,562]]).map(p=>deep(p[0],p[1]));
+ const half=deep(487/2.2154,0)[0];for(const w of W){w.l=Math.min(110,ray(w.x,w.y,w.ty,-w.tx));w.r=Math.min(110,ray(w.x,w.y,-w.ty,w.tx));if(w.y>deep(0,560/2.2154)[1])w.l=Math.min(w.l,half-w.x)}
+ for(const s of['l','r']){let v=W.map((w,i)=>Math.max(w[s],W[Math.max(0,i-1)][s],W[Math.min(n-1,i+1)][s]));for(let k=0;k<2;k++)v=v.map((x,i)=>(v[Math.max(0,i-1)]+2*x+v[Math.min(n-1,i+1)])/4);W.forEach((w,i)=>w[s]=v[i])}
+ for(let i=n-2;i>=0;i--){const p=W[i],q=W[i+1],P=[[p.x+p.ty*p.l,p.y-p.tx*p.l],[p.x-p.ty*p.r,p.y+p.tx*p.r],[q.x-q.ty*q.r,q.y+q.tx*q.r],[q.x+q.ty*q.l,q.y-q.tx*q.l]];let a=0;for(let k=0;k<4;k++){const u=P[k],v=P[(k+1)%4];a+=u[0]*v[1]-v[0]*u[1]}p.a=q.a+Math.abs(a)/2}
+ return W})();
+const LEN=(WAY.length-1)*STEP;
+const way=(s,o={})=>{const q=Math.max(0,Math.min(WAY.length-1.001,s/STEP)),i=q|0,k=q-i,a=WAY[i],b=WAY[i+1];for(const n of['x','y','tx','ty','l','r','a'])o[n]=a[n]+(b[n]-a[n])*k;return o};
+const sAt=y=>{let i=WAY.findIndex(w=>w.y>=y);return i*STEP};
+const S0=sAt(deep(0,-150)[1]),SWIN=sAt(deep(0,560/2.2154)[1]);    // the head starts above the screen; past SWIN nothing holds it any more
+/* how deep inside the hollow a point is, on a grid; stones are kept their own radius away from the walls */
+const FX=36,FY=-300,FS=3,FW=180,FH=370,FIELD=(()=>{const D=HOLE.map(p=>deep(p[0],p[1]===HOLE[0][1]?p[1]+26:p[1])),F=new Float32Array(FW*FH),bl=deep(B.x,0)[0],br=deep(B.x+B.c*B.t,0)[0],bt=deep(0,B.y)[1];
+ for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const x=FX+i*FS,y=FY+j*FS;let d=1e9,inn=false;for(let k=0;k<D.length;k++){const a=D[k],b=D[(k+1)%D.length],ex=b[0]-a[0],ey=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey))),dx=x-a[0]-ex*t,dy=y-a[1]-ey*t;d=Math.min(d,dx*dx+dy*dy);if((a[1]>y)!==(b[1]>y)&&x<ex*(y-a[1])/ey+a[0])inn=!inn}
+  F[j*FW+i]=Math.max(inn?Math.sqrt(d):-Math.sqrt(d),Math.min(x-bl,br-x,y-bt))}return F})();
+// which way the push goes there: along the channel, straight down over the board
+const FLOW=(()=>{const o=new Float32Array(FW*FH*2);for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const x=FX+i*FS,y=FY+j*FS,q=j*FW+i;o[q*2+1]=1;if(FIELD[q]<-9)continue;let m=1e9,b=null;for(const w of WAY){const d=(w.x-x)**2+(w.y-y)**2;if(d<m){m=d;b=w}}o[q*2]=b.tx;o[q*2+1]=b.ty}return o})();
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const tileAt=(x,y)=>{const c=Math.floor((x-B.x)/B.t),r=Math.floor((y-B.y)/B.t);return c>=0&&c<B.c&&r>=0&&r<B.r?r*B.c+c:-1};
 const near=(a,b)=>a>=0&&b>=0&&(Math.abs(a-b)===B.c||(Math.abs(a-b)===1&&(a/B.c|0)===(b/B.c|0)));
+
+/* the stones: round for the rules, whatever their picture. They push each other apart, slide along the walls and drop where nothing holds them */
+const PULL=430,DRAG=16,MAXN=2600,GRAIN=118,CELLS=15,TX=deep(B.x,0)[0],TY=deep(0,B.y)[1],TS=B.t*DEEP,TB=TY+B.r*TS;
+class Stones{
+ constructor(){this.n=0;for(const k of['x','y','ox','oy','r','vx','vy'])this[k]=new Float32Array(MAXN);this.id=new Uint16Array(MAXN);this.next=new Int16Array(MAXN);this.cell=new Int16Array(MAXN);this.hit=new Uint8Array(MAXN);this.head=new Int16Array(48*96);this.free=0;this.lost=0}
+ add(x,y,r){if(this.n>=MAXN)return;const i=this.n++;this.x[i]=this.ox[i]=x;this.y[i]=this.oy[i]=y;this.r[i]=r;this.vx[i]=this.vy[i]=0;this.hit[i]=1;this.id[i]=this.free++&65535}
+ drop(i){const j=--this.n;for(const k of['x','y','ox','oy','r','vx','vy','id','hit'])this[k][i]=this[k][j]}
+ // one step: b.s the serpent's board, b.wall the king's plank, b.tiles the ones still there
+ step(h,b,iter=5){const{x,y,ox,oy,r,vx,vy,next,head,cell,hit}=this,n=this.n,P=way(b.s,this.p||(this.p={})),wx=deep(b.wall,0)[0],rt=deep(0,ROOM.t)[1]-8,T=b.tiles,kd=Math.exp(-DRAG*h),kf=Math.exp(-.4*h);
+  for(let i=0;i<n;i++){const packed=hit[i]>1&&y[i]<TB,k=packed?kd:kf;let gx=0,gy=packed?PULL:780;if(y[i]<TY){const q=Math.max(0,Math.min(FH-1,(y[i]-FY)/FS|0))*FW+Math.max(0,Math.min(FW-1,(x[i]-FX)/FS|0)),g=packed?400:520;gx=FLOW[q*2]*g;gy=FLOW[q*2+1]*g+(packed?60:160)}
+   vx[i]=(vx[i]+gx*h)*k;vy[i]=(vy[i]+gy*h)*k;ox[i]=x[i];oy[i]=y[i];x[i]+=vx[i]*h;y[i]+=vy[i]*h;hit[i]=0}
+  head.fill(-1);for(let i=0;i<n;i++){const q=Math.max(0,Math.min(95,(y[i]+320)/CELLS|0))*48+Math.max(0,Math.min(47,(x[i]-30)/CELLS|0));next[i]=head[q];head[q]=i;cell[i]=q}
+  for(let m=0;m<iter;m++){const last=m===iter-1;
+   for(let i=0;i<n;i++){const q=cell[i],ri=r[i];
+    for(let w=0;w<5;w++){const e=w===0?q:w===1?q+1:q+46+w-1;if(e>=4608)continue;for(let j=w===0?next[i]:head[e];j>=0;j=next[j]){const dx=x[j]-x[i],dy=y[j]-y[i],R=ri+r[j],d2=dx*dx+dy*dy;if(d2>=R*R||d2<1e-6)continue;
+      const d=Math.sqrt(d2),c=(R-d)/d*.47;x[i]-=dx*c;y[i]-=dy*c;x[j]+=dx*c;y[j]+=dy*c;if(last){hit[i]++;hit[j]++}}}}
+   for(let i=0;i<n;i++){const ri=r[i];let X=x[i],Y=y[i];
+    if(Y<TB){// the walls
+     const u=(X-FX)/FS,v=(Y-FY)/FS,a=Math.max(0,Math.min(FW-2,u|0)),c=Math.max(0,Math.min(FH-2,v|0)),fu=Math.max(0,Math.min(1,u-a)),fv=Math.max(0,Math.min(1,v-c)),o=c*FW+a,f0=FIELD[o],f1=FIELD[o+1],f2=FIELD[o+FW],f3=FIELD[o+FW+1],f=(f0*(1-fu)+f1*fu)*(1-fv)+(f2*(1-fu)+f3*fu)*fv;
+     if(f<ri){let gx=(f1-f0)*(1-fv)+(f3-f2)*fv,gy=(f2-f0)*(1-fu)+(f3-f1)*fu;const l=Math.hypot(gx,gy)||1;X+=gx/l*(ri-f);Y+=gy/l*(ri-f);if(last)hit[i]++}
+     // the tiles around it
+     if(Y>TY-ri){const cx=Math.floor((X-TX)/TS),cy=Math.floor((Y-TY)/TS);for(let e=-1;e<2;e++)for(let g=-1;g<2;g++){const C=cx+g,R=cy+e;if(C<0||C>=B.c||R<0||R>=B.r||!T[R*B.c+C])continue;const l=TX+C*TS,t=TY+R*TS,qx=Math.max(l,Math.min(l+TS,X)),qy=Math.max(t,Math.min(t+TS,Y));const dx=X-qx,dy=Y-qy,d=Math.hypot(dx,dy);if(d>=ri)continue;if(last)hit[i]++;
+       if(d>1e-4){X+=dx/d*(ri-d);Y+=dy/d*(ri-d)}else{const a=X-l,b2=l+TS-X,c2=Y-t,m2=Math.min(a,b2,c2);if(m2===c2)Y=t-ri;else if(m2===a)X=l-ri;else X=l+TS+ri}}}
+     // the king's plank
+     if(X>wx-ri&&Y>rt&&Y<TY-4&&X<wx+60){X=wx-ri;if(last)hit[i]++}
+     // the serpent's board
+     const ax=X-P.x,ay=Y-P.y,al=ax*P.tx+ay*P.ty-5-ri,la=-ax*P.ty+ay*P.tx;if(al<0&&al>-24&&la>-P.l-9&&la<P.r+9){X-=P.tx*al;Y-=P.ty*al;if(last)hit[i]++}}
+    x[i]=X;y[i]=Y}}
+  const hi=1/h;let out=0;for(let i=n-1;i>=0;i--){vx[i]=(x[i]-ox[i])*hi;vy[i]=(y[i]-oy[i])*hi;const l=Math.hypot(vx[i],vy[i]);if(l>300&&y[i]<TB){vx[i]*=300/l;vy[i]*=300/l}if(oy[i]<TB&&y[i]>=TB)out++;
+   if(y[i]>1250)this.drop(i);else if(y[i]<TY-40){const ax=x[i]-P.x,ay=y[i]-P.y;const al=ax*P.tx+ay*P.ty,la=ay*P.tx-ax*P.ty;if(al<-14&&al>-130&&la>-P.l&&la<P.r){this.lost++;this.drop(i)}}}
+  return out}
+ // how far the last stones are ahead of the board, on average over its width: a few stragglers are pushed along and do not hold it up
+ tail(b){const P=way(b.s,this.p||(this.p={})),m=this.gap||(this.gap=new Float32Array(6)),w=P.l+P.r;m.fill(40);for(let i=0;i<this.n;i++){const ax=this.x[i]-P.x,ay=this.y[i]-P.y,la=(ay*P.tx-ax*P.ty+P.l)/w*6;if(la<0||la>=6)continue;const al=ax*P.tx+ay*P.ty-5-this.r[i];if(al>-20&&al<m[la|0])m[la|0]=al}
+  let t=0;for(const v of m)t+=Math.max(0,v);return t/6}}
 
 // every cell that sits in a straight line of 3 or more of the same tile
 function matches(T){const out=new Set();
@@ -83,23 +141,24 @@ function matches(T){const out=new Set();
  for(let c=0;c<B.c;c++)for(let r=0;r<B.r;){const k=T[r*B.c+c];let e=r+1;while(e<B.r&&k&&T[e*B.c+c]===k)e++;if(k&&e-r>=3)for(let y=r;y<e;y++)out.add(y*B.c+c);r=e}
  return[...out]}
 // fewest tiles left between the pebble opening and the bottom row
-function routeCost(T){const N=B.c*B.r,d=new Float64Array(N).fill(1e9),done=new Uint8Array(N);for(let c=0;c<3;c++)d[c]=T[c]?1:0;
+function routeCost(T){const N=NT,d=new Float64Array(N).fill(1e9),done=new Uint8Array(N);for(let c=0;c<MOUTH;c++)d[c]=T[c]?1:0;
  for(;;){let u=-1;for(let i=0;i<N;i++)if(!done[i]&&(u<0||d[i]<d[u]))u=i;if(u<0)return 1e9;done[u]=1;if((u/B.c|0)===B.r-1)return d[u];
   const c=u%B.c,r=u/B.c|0;for(const[n,ok]of[[u-1,c>0],[u+1,c<B.c-1],[u-B.c,r>0],[u+B.c,r<B.r-1]])if(ok&&!done[n]){const v=d[u]+(T[n]?1:0);if(v<d[n])d[n]=v}}}
+// the empty cells the stones can reach
+function reach(T){const seen=new Uint8Array(NT),q=[];for(let c=0;c<MOUTH;c++)if(!T[c]){seen[c]=1;q.push(c)}
+ for(let k=0;k<q.length;k++){const u=q[k],c=u%B.c,r=u/B.c|0;for(const[n,ok]of[[u-1,c>0],[u+1,c<B.c-1],[u-B.c,r>0],[u+B.c,r<B.r-1]])if(ok&&!seen[n]&&!T[n]){seen[n]=1;q.push(n)}}return q}
 
 class Board{
  constructor(l=0){const L=LEVELS[Math.min(l,LEVELS.length-1)];this.l=l;this.speed=L.v;this.ev=[];this.state='play';this.t=0;this.acc=0;this.out=0;this.taps=0;
-  const R=rng(L.seed),T=this.tiles=new Uint8Array(B.c*B.r);
+  const R=rng(L.seed),T=this.tiles=new Uint8Array(NT);
   // the ad's first move: swap the gem at the top left with the clover beside it
   const fixed={0:2,1:2,2:1,3:2};
   for(let i=0;i<T.length;i++){if(fixed[i]){T[i]=fixed[i];continue}
    for(let n=0;n<20;n++){T[i]=1+Math.floor(R()*3);const c=i%B.c,r=i/B.c|0;if(!(c>=2&&T[i-1]===T[i]&&T[i-2]===T[i])&&!(r>=2&&T[i-B.c]===T[i]&&T[i-2*B.c]===T[i]))break}}
-  this.g=new Uint8Array(GW*GH);this.s=S0;this.vol=this.pathArea(S0);this.wall=ROOM.l;this.push=0;this.endT=0}
- pathArea(s){return(LEN-s)*PW}
- over(){return Math.max(0,this.vol-this.pathArea(this.s))}
- gap(){return Math.max(0,(this.pathArea(this.s)-this.vol)/PW)}
- tileOf(gx,gy){return this.tiles[(gy/SUB|0)*B.c+(gx/SUB|0)]}
- free(gx,gy){return gx>=0&&gx<GW&&gy>=0&&gy<GH&&!this.tileOf(gx,gy)&&!this.g[gy*GW+gx]}
+  this.s=S0;this.wall=ROOM.l;this.push=0;this.endT=0;this.fall=0;
+  const S=this.stones=new Stones();for(const[x,y,r]of bed())S.add(x,y,r)}
+ // room for stones above the board: the channel ahead of the serpent and the king's room up to his plank
+ room(){return way(this.s,this.q||(this.q={})).a+Math.max(0,this.wall-487/2.2154)*DEEP*RH*DEEP}
  // what a swap would clear, without doing it
  test(a,b){const T=this.tiles;if(!near(a,b)||!T[a]||!T[b]||T[a]===T[b])return[];[T[a],T[b]]=[T[b],T[a]];const m=matches(T);[T[a],T[b]]=[T[b],T[a]];return m}
  swap(a,b){if(this.state!=='play')return 0;const m=this.test(a,b);if(!m.length)return 0;const T=this.tiles;[T[a],T[b]]=[T[b],T[a]];
@@ -113,25 +172,28 @@ class Board{
  // with no swap left that matches, mix up the tiles that are still there
  shuffle(){const T=this.tiles,idx=[];for(let i=0;i<T.length;i++)if(T[i])idx.push(i);
   for(let n=0;n<60;n++){const v=idx.map(i=>T[i]);for(let k=v.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[v[k],v[j]]=[v[j],v[k]]}idx.forEach((i,k)=>T[i]=v[k]);if(!matches(T).length&&this.hasMove())return true}return false}
- tick(){const g=this.g,flip=(this.t*30|0)%2;
-  for(let gy=GH-1;gy>=0;gy--)for(let n=0;n<GW;n++){const gx=(gy+flip)%2?n:GW-1-n,i=gy*GW+gx;if(!g[i])continue;
-   if(gy===GH-1){if(Math.random()<.8){g[i]=0;this.out++;this.ev.push({k:'drop',x:B.x+(gx+.5)*CELL,y:B.y+GH*CELL})}continue}
-   if(this.free(gx,gy+1)){g[i]=0;g[i+GW]=1;continue}
-   const d=Math.random()<.5?-1:1;
-   let moved=false;for(const e of[d,-d])if(this.free(gx+e,gy+1)&&this.free(gx+e,gy)){g[i]=0;g[i+GW+e]=1;moved=true;break}
-   // pebbles also roll sideways along a flat floor, so they fill the holes like in the ad
-   if(!moved&&Math.random()<.5&&this.free(gx+d,gy)){g[i]=0;g[i+d]=1}}
-  for(let gx=0;gx<OPEN;gx++)if(this.vol>CA&&this.free(gx,0)&&Math.random()<.45){this.g[gx]=1;this.vol-=CA}}
- update(dt){this.t+=dt;
-  if(this.state!=='play'){this.endT+=dt;return}
-  this.s=Math.min(SMAX,this.s+this.speed*dt);
-  if((this.chk=(this.chk||0)+dt)>.6){this.chk=0;if(!this.hasMove()&&this.shuffle())this.ev.push({k:'shuffle'})}
-  this.acc+=dt;while(this.acc>=TICK){this.acc-=TICK;this.tick()}
-  const want=ROOM.l+this.over()/RH,before=this.wall;
-  this.wall=want>this.wall?want:Math.max(want,ROOM.l,this.wall-22*dt);this.push=(this.wall-before)/dt;
-  if(this.wall+6+KW>=ROOM.r){this.state='lose';this.ev.push({k:'lose'})}
-  else if(this.gap()>=GAP){this.state='win';this.ev.push({k:'win'})}}
+ tick(){const h=TICK,S=this.stones;this.t+=h;
+  if(this.state==='play'){let up=0;for(let i=0;i<S.n;i++)if(S.y[i]<TY)up++;
+   // the serpent keeps pushing, and it is at the last stones the moment they roll on
+   this.s+=this.speed*h+Math.max(0,Math.min((S.tail(this)-1.2)*.5,170*h));
+   const before=this.wall,over=up*GRAIN-this.room();
+   this.wall=Math.max(ROOM.l,this.wall+(over>0?Math.min(over/(RH*DEEP*DEEP)*.25,60*h):over<-1500?-3*h:0));this.push=(this.wall-before)/h;
+   if((this.chk=(this.chk||0)+h)>.6){this.chk=0;if(!this.hasMove()&&this.shuffle())this.ev.push({k:'shuffle'})}
+   if(this.wall+6+KW>=ROOM.r){this.state='lose';this.ev.push({k:'lose'})}
+   else if(this.s>=SWIN){this.state='win';this.fall=60;this.ev.push({k:'win'})}}
+  // past the last bend it falls with the stones, straight through what is left of the board
+  if(this.state==='win'){this.fall=Math.min(900,this.fall+900*h);this.s+=this.fall*h;const y=way(this.s,this.q||(this.q={})).y+Math.max(0,this.s-LEN);
+   for(let c=0;c<4;c++)for(let r=0;r<B.r;r++){const i=r*B.c+c;if(this.tiles[i]&&TY+r*TS<y+30){const k=this.tiles[i];this.tiles[i]=0;this.ev.push({k:'smash',cells:[i],types:[k]})}}}
+  for(let k=0;k<2;k++)this.out+=S.step(h/2,this)}
+ update(dt){if(this.state!=='play')this.endT+=dt;this.acc=Math.min(.1,this.acc+dt);while(this.acc>=TICK){this.acc-=TICK;this.tick()}}
 }
+/* the bed the game starts with: stones thrown into the channel and left to settle, the same ones every time */
+let BED=null;
+function bed(){if(BED)return BED;const R=rng(5),S=new Stones(),b={s:S0,wall:ROOM.l,tiles:new Uint8Array(NT).fill(1)},area=way(S0).a+(ROOM.l-487/2.2154)*DEEP*RH*DEEP,N=Math.round(area/GRAIN);
+ for(let n=0,g=0;n<N&&g<2e5;g++){const s=S0+(LEN-S0)*R(),p=way(s),l=-p.l+(p.l+p.r)*R(),x=p.x-p.ty*l,y=p.y+p.tx*l;S.add(x,y,4.7+R()*R()*3.3);n++}
+ for(let i=0;i<26&&S.n<N+20;i++)S.add(deep(225+R()*18,0)[0],deep(0,ROOM.t+R()*RH)[1],5.4);
+ for(let i=0;i<240;i++)S.step(i<120?1/240:1/120,b,6);
+ BED=[];for(let i=0;i<S.n;i++)BED.push([S.x[i],S.y[i],S.r[i]]);return BED}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -142,7 +204,9 @@ const TAU=Math.PI*2,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=
  sm=k=>(k=clamp(k,0,1))*k*(3-2*k),eout=k=>1-(1-clamp(k,0,1))**3,ein=k=>clamp(k,0,1)**2;
 const hash=(a,b,s)=>{let h=Math.imul(a*73856093^b*19349663^s*83492791,0x9E3779B1);h^=h>>>15;h=Math.imul(h,0x85EBCA77);h^=h>>>13;return(h>>>0)/4294967296};
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),col=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
-const D=190,TOP=-1390,BOT=1390,HW=PW/2,HX=541.5,HY=256;
+const D=190,TOP=-1390,BOT=1390,PW=106,HX=541.5,HY=256;
+// the rules place the stones as they look from the camera; this is where that is in the world, a little behind the wall's face
+const ZS=-42,back=(x,y)=>[CX+(x-CX)/DEEP,CY+(y-CY)/DEEP];
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,10,7000);
@@ -225,8 +289,8 @@ function key(K,t,c){const n=K.length;if(t<=K[0][0])return K[0][c];if(t>=K[n-1][0
 function sideOf(T,side,w){const o=[],n=T.length;for(let i=0;i<n;i++){const a=T[Math.max(0,i-1)],b=T[Math.min(n-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=T[i][0]-side*(b[1]-a[1])/d*w,y=T[i][1]+side*(b[0]-a[0])/d*w;
   // inside a tight bend the edge would cross itself: leave out points that come too close to the middle line
   if(T.every(q=>Math.hypot(q[0]-x,q[1]-y)>w-1.2))o.push([x,y])}return o}
-const CHAN=PATH.map(p=>[p.x,p.y]),chL=sideOf(CHAN,1,HW),chR=sideOf(CHAN,-1,HW),ledge=chR.findIndex(p=>p[0]<240&&p[1]>200);
-const hollow=right=>[...chL,[B.x,BOT],[B.x+B.c*B.t,BOT],[B.x+B.c*B.t,B.y],[219,B.y],[219,ROOM.b],...right,[606,TOP],[606,243],[366,243],[366,ROOM.t],[232,ROOM.t],[226,263],[228,253],...chR.slice(0,ledge).reverse()];
+const CHAN=WAY.map(w=>back(w.x,w.y)),topL=HOLE.findIndex(p=>p[1]<-1000);
+const hollow=right=>[...HOLE.slice(0,topL+1).reverse(),[B.x,BOT],[B.x+B.c*B.t,BOT],[B.x+B.c*B.t,B.y],[HOLE[HOLE.length-1][0],B.y],[HOLE[HOLE.length-1][0],ROOM.b],...right,[606,TOP],[606,240],[361,240],[361,ROOM.t],...HOLE.slice(topL+1,HOLE.findIndex(p=>p[0]>450&&Math.abs(p[1]-592/2.2154)<.01)).reverse()];
 const dense=(P,m)=>P.flatMap((a,i)=>{const b=P[(i+1)%P.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/m)),o=[];for(let k=0;k<n;k++)o.push([lerp(a[0],b[0],k/n),lerp(a[1],b[1],k/n)]);return o});
 // the way out of the solid at each edge of a closed outline; air tells whether the inside is hollow
 function edges(P,air){const n=P.length,Q=P.map(p=>[p[0],-p[1]]);let A=0;for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0===air?1:-1;
@@ -439,23 +503,13 @@ const KG=King(SK.king),SER=Snake(64,SK.snake),SER2=Snake(48,SK.snake),CT=table(C
 
 /* pebbles: every one is its own stone. Those in the channel keep their place behind the front one, so the whole load slides when it is pushed or drained */
 const STONE=new THREE.IcosahedronGeometry(1,1),STONEM=lamb(0xffffff);
-class Stones{constructor(n){const m=this.m=new THREE.InstancedMesh(STONE,STONEM,n);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);this.n=n;this.b=new Float32Array(n*9);const M=new THREE.Matrix4(),q=new THREE.Quaternion(),E=new THREE.Euler(),O=V3(0,0,0),c=new THREE.Color();
-  for(let i=0;i<n;i++){E.set((R()-.5)*.8,(R()-.5)*.8,R()*TAU);q.setFromEuler(E);M.compose(O,q,V3(7.2+R()*1.7,5.7+R()*1.3,5.8));const e=M.elements;this.b.set([e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]],i*9);const g=(.5+R()*.42)*SK.pebble;m.setColorAt(i,c.setRGB(g,g,g*1.03));this.hide(i)}}
+class StoneMesh{constructor(n){const m=this.m=new THREE.InstancedMesh(STONE,STONEM,n);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);this.n=n;this.b=new Float32Array(n*9);const M=new THREE.Matrix4(),q=new THREE.Quaternion(),E=new THREE.Euler(),O=V3(0,0,0),c=new THREE.Color();
+  for(let i=0;i<n;i++){E.set((R()-.5)*.8,(R()-.5)*.8,R()*TAU);q.setFromEuler(E);M.compose(O,q,V3(6.9+R()*1.1,5.7+R()*.9,5.8));const e=M.elements;this.b.set([e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]],i*9);const g=(.5+R()*.42)*SK.pebble;m.setColorAt(i,c.setRGB(g,g,g*1.03));this.hide(i)}}
  put(i,x,y,z,k=1){const a=this.m.instanceMatrix.array,o=i*16,b=this.b,p=i*9;a[o]=b[p]*k;a[o+1]=b[p+1]*k;a[o+2]=b[p+2]*k;a[o+4]=b[p+3]*k;a[o+5]=b[p+4]*k;a[o+6]=b[p+5]*k;a[o+8]=b[p+6]*k;a[o+9]=b[p+7]*k;a[o+10]=b[p+8]*k;a[o+12]=x;a[o+13]=-y;a[o+14]=z;a[o+15]=1}
  hide(i){const a=this.m.instanceMatrix.array,o=i*16;a.fill(0,o,o+15);a[o+15]=1}
  done(){this.m.instanceMatrix.needsUpdate=true}}
-const ROWS=Math.ceil((LEN-S0)/8.4),COLS=9,chanS=new Stones(ROWS*COLS),chanP=Array.from({length:ROWS*COLS},(_,i)=>[(i/COLS|0)*8.4+5+R()*4,((i%COLS)-4)*11.3+((i/COLS|0)%2?2.6:-2.6)+(R()-.5)*2.6,-11+R()*5]);
-const RR=15,roomS=new Stones(RR*24),roomP=Array.from({length:RR*24},(_,i)=>[(i/RR|0)*10+R()*3,ROOM.t+7+(i%RR)*10.7+((i/RR|0)%2?2.5:-1.5)+(R()-.5)*2.5,-11+R()*5]);
-const boardS=new Stones(GW*GH),boardP=Array.from({length:GW*GH},()=>[(R()-.5)*3,(R()-.5)*3,-13+R()*5]),dropS=new Stones(420);
-// dark grey behind the stones, so no hole shows between them
-const bedN=Math.floor(LEN/8),bed=(()=>{const P=[],I=[],p={x:0,y:0,tx:0,ty:0};for(let i=0;i<=bedN;i++){CT.at(i*8,p);for(const s of[1,-1])P.push(p.x-p.ty*HW*s,-p.y-p.tx*HW*s,-15);if(i<bedN){const a=i*2;I.push(a,a+1,a+3,a,a+3,a+2)}}return add(geom(P,null,null,I),lamb(0x45464a,{side:THREE.DoubleSide}),scene,false)})();
-bed.frustumCulled=false;
-const bedR=add(new THREE.PlaneGeometry(1,RH),lamb(0x45464a),scene,false);
-let lastP0=-1,lastWall=-1;const pt={x:0,y:0,tx:0,ty:0};
-function pebbles(g){const p0=Math.min(LEN,g.s+g.gap());
- if(Math.abs(p0-lastP0)>.02){lastP0=p0;for(let i=0;i<chanP.length;i++){const q=chanP[i],u=p0+q[0];if(u>LEN+3){chanS.hide(i);continue}CT.at(u,pt);chanS.put(i,pt.x-pt.ty*q[1],pt.y+pt.tx*q[1],q[2])}chanS.done();const a=Math.min(bedN,Math.ceil(p0/8));bed.geometry.setDrawRange(a*6,Math.max(0,bedN-a)*6)}
- if(Math.abs(g.wall-lastWall)>.02){lastWall=g.wall;for(let i=0;i<roomP.length;i++){const q=roomP[i],x=g.wall-14-q[0];if(x<218)roomS.hide(i);else roomS.put(i,x,q[1],q[2])}roomS.done();const w=Math.max(1,g.wall-6-215);bedR.scale.x=w;bedR.position.set(215+w/2,-(ROOM.t+ROOM.b)/2,-15)}
- for(let i=0;i<GW*GH;i++){if(g.g[i]){const q=boardP[i];boardS.put(i,B.x+(i%GW+.5)*CELL+q[0],B.y+((i/GW|0)+.5)*CELL+q[1],q[2],.94)}else boardS.hide(i)}boardS.done()}
+const pileS=new StoneMesh(1100),pt={x:0,y:0,tx:0,ty:0};let drawn=0;
+function pebbles(g){const S=g.stones,n=S.n;for(let i=0;i<1100;i++)pileS.hide(i);for(let i=0;i<n;i++){const k=S.id[i]%1100,[x,y]=back(S.x[i],S.y[i]);pileS.put(k,x,y,ZS+(k*37%11)-5,S.r[i]/6.1)}pileS.done()}
 
 /* the board: a light block in every cell with a glossy piece on it */
 const N=B.c*B.r,cellXY=i=>[B.x+(i%B.c+.5)*B.t,B.y+((i/B.c|0)+.5)*B.t];
@@ -469,20 +523,19 @@ function board(g){const off={};if(anim){const q=clamp(anim.t/anim.d,0,1),k=anim.
 
 /* chips of broken pieces, falling pebbles, puffs of dust */
 const chipM=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1),phong(0xffffff,60),420);chipM.frustumCulled=false;scene.add(chipM);{const c=new THREE.Color(1,1,1);for(let i=0;i<420;i++){chipM.setColorAt(i,c);setI(chipM,i,0,0,0,0)}}
-const chips=Array.from({length:420},()=>({on:false})),drip=Array.from({length:420},()=>({on:false}));let chipN=0,dripN=0;const tmpC=new THREE.Color(),tmpM=new THREE.Matrix4(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion(),tmpV=V3(0,0,0),tmpS=V3(1,1,1);
+const chips=Array.from({length:420},()=>({on:false}));let chipN=0;const tmpC=new THREE.Color(),tmpM=new THREE.Matrix4(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion(),tmpV=V3(0,0,0),tmpS=V3(1,1,1);
 function chip(x,y,c){const i=chipN=(chipN+1)%420;Object.assign(chips[i],{on:true,x,y,z:6+R()*14,vx:(R()-.5)*330,vy:-110-R()*260,vz:20+R()*60,r:R()*TAU,w:(R()-.5)*16,s:2.4+R()*3.4,t:0});chipM.setColorAt(i,tmpC.set(c));chipM.instanceColor.needsUpdate=true}
 const puffT=tex(64,64,(g,w)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},0);
 const puffs=Array.from({length:40},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,opacity:0}));s.visible=false;scene.add(s);return{s,on:false}});let puffN=0;
 function smoke(x,y,z,size,grow,life,op,c=0xfff2dc){const p=puffs[puffN=(puffN+1)%puffs.length];Object.assign(p,{on:true,x,y,z,size,grow,life,op,t:0,vx:(R()-.5)*24,vy:-12-R()*26});p.s.material.color.set(c);p.s.visible=true}
 const dust=(x,y,size)=>smoke(x+(R()-.5)*18,y+(R()-.5)*8,-34,size+R()*10,70,.6+R()*.3,.42);
-function particles(dt){for(let i=0;i<420;i++){const p=chips[i];if(p.on){p.t+=dt;p.vy+=1250*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.w*dt;if(p.t>1.3){p.on=false;setI(chipM,i,0,0,0,0)}else{tmpE.set(p.r,p.r*.7,p.r*1.3);tmpQ.setFromEuler(tmpE);tmpV.set(p.x,-p.y,p.z);tmpS.setScalar(p.s*clamp((1.3-p.t)*4,0,1));tmpM.compose(tmpV,tmpQ,tmpS);chipM.setMatrixAt(i,tmpM)}}
-  const d=drip[i];if(d.on){d.t+=dt;d.vy+=1000*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>1450||d.t>1.5){d.on=false;dropS.hide(i)}else dropS.put(i,d.x,d.y,-13)}}
- chipM.instanceMatrix.needsUpdate=true;dropS.done();
+function particles(dt){for(let i=0;i<420;i++){const p=chips[i];if(p.on){p.t+=dt;p.vy+=1250*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.w*dt;if(p.t>1.3){p.on=false;setI(chipM,i,0,0,0,0)}else{tmpE.set(p.r,p.r*.7,p.r*1.3);tmpQ.setFromEuler(tmpE);tmpV.set(p.x,-p.y,p.z);tmpS.setScalar(p.s*clamp((1.3-p.t)*4,0,1));tmpM.compose(tmpV,tmpQ,tmpS);chipM.setMatrixAt(i,tmpM)}}}
+ chipM.instanceMatrix.needsUpdate=true;
  for(const p of puffs)if(p.on){p.t+=dt;const k=p.t/p.life;if(k>=1){p.on=false;p.s.visible=false;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.s.position.set(p.x,-p.y,p.z);p.s.scale.setScalar(p.size+p.grow*p.t);p.s.material.opacity=p.op*(1-k)*Math.min(1,k*8)}}
 
 let combo=0,drops=0,creakT=0,hissT=2,game=null,level=0,intro=0,shake=0,idle=0,lastPop=-9,endShown=false,readySent=false,firstHint=true,anim=null,hint=null,down=null,picked=-1,demoT=0;
 const DEMO=/^#demo/.test(location.hash);
-function start(l){level=l;game=new Board(l);idle=0;endShown=false;anim=null;hint=null;picked=-1;lastP0=lastWall=-1;$('end').style.display='none';cv.classList.remove('dim');firstHint=l===0}
+function start(l){level=l;game=new Board(l);idle=0;endShown=false;anim=null;hint=null;picked=-1;drops=0;$('end').style.display='none';cv.classList.remove('dim');firstHint=l===0}
 start(0);
 
 /* sound */
@@ -537,7 +590,7 @@ $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 function onEvents(){for(const e of game.ev){
  if(e.k==='pop'){e.cells.forEach((i,n)=>{const[x,y]=cellXY(i),c=SK.chips[e.types[n]];for(let m=0;m<9;m++)chip(x+(R()-.5)*18,y+(R()-.5)*18,c[m%3]);smoke(x,y,10,16,90,.28,.6,0xffffff)});
   combo=T-lastPop<1.2?combo+1:0;lastPop=T;SND.pop(e.types[0],e.cells.length,combo);navigator.vibrate?.(e.cells.length>3?22:12);shake=Math.min(.3,.06+e.cells.length*.02)}
- if(e.k==='drop'){drops++;const i=dripN=(dripN+1)%420;Object.assign(drip[i],{on:true,x:e.x,y:e.y,vx:(R()-.5)*22,vy:60+R()*60,t:0})}
+ if(e.k==='smash'){const[x,y]=cellXY(e.cells[0]),c=SK.chips[e.types[0]];for(let m=0;m<9;m++)chip(x+(R()-.5)*18,y+(R()-.5)*18,c[m%3]);SND.pop(e.types[0],3,0);shake=.4}
  // the trap closes: a white cloud swallows him
  if(e.k==='lose'){shake=.5;SND.lose();for(let i=0;i<16;i++)smoke(game.wall+16+R()*44,ROOM.b-8-R()*135,-20+R()*26,46+R()*26,40,1.1+R()*.5,.95,0xffffff)}
  if(e.k==='shuffle'){hint=null;SND.swap();setTimeout(()=>SND.swap(),120);for(let i=0;i<N;i+=5)if(game.tiles[i]){const[x,y]=cellXY(i);smoke(x,y,10,16,60,.3,.5,0xffffff)}}
@@ -546,7 +599,7 @@ function onEvents(){for(const e of game.ev){
 
 /* the camera. A view is a middle point and the size that must fit; tall phones see more above and below.
    At z 0 one unit is always sc pixels, so a tap turns into a cell with plain arithmetic */
-let sc=1,ox=0,oy=0,dpr=1,sunK='';const PUZZLE=[338,406.5,580,833];
+let sc=1,ox=0,oy=0,dpr=1,sunK='';const PUZZLE=[CX,CY,580,833];
 function resize(){dpr=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);ui.width=innerWidth*dpr;ui.height=innerHeight*dpr;sunK=''}
 addEventListener('resize',resize);resize();
 function look(x,y,w,h,kx=0,ky=0){sc=Math.min(innerWidth/w,innerHeight/h);ox=innerWidth/2-x*sc;oy=Math.max(0,innerHeight-h*sc)*.62-(y-h/2)*sc;
@@ -558,7 +611,7 @@ function look(x,y,w,h,kx=0,ky=0){sc=Math.min(innerWidth/w,innerHeight/h);ox=inne
    Rows: time, feet x, y, turn on the screen, turn about himself (degrees), pose */
 const later=K=>K.map(r=>[r[0]+SK.ob,...r.slice(1)]);
 const KING=SK.kingA.concat(later([[4.25,1039,176,-58,0,'slide'],[4.5,817,318,-52,0,'slide'],[4.75,742,402,-38,5,'glide'],[5.1,724,424,-36,5,'glide'],[5.6,702,428,-38,5,'glide'],[6.25,662,424,-46,0,'glide'],[6.75,626,420,-57,0,'lie'],[7.25,592,416,-67,0,'lie'],[7.7,566,413,-75,0,'lie'],[7.98,532,412,-79,0,'lie'],[8.2,392,416,-60,0,'lie'],[8.4,346,430,-22,-20,'sit'],[8.65,324,433,-4,-55,'stand'],[9,317,433,0,-92,'reach'],[9.4,316,433,0,-104,'push']]));
-const CAM=SK.camA.concat(later([[4.25,1059,237,637,796],[4.5,925,285,486,608],[4.75,838,336,450,562],[5.1,826,342,438,548],[6.25,788,350,434,543],[7.25,722,350,434,543],[7.7,690,352,434,543],[8,615,369,438,548],[8.12,523,381,500,630],[8.28,408,401,592,780],[8.46,340,406.5,581,833],[8.8,...PUZZLE],[9.4,...PUZZLE]].filter(r=>r[0]>SK.from)));
+const CAM=SK.camA.concat(later([[4.25,1059,237,637,796],[4.5,925,285,486,608],[4.75,838,336,450,562],[5.1,826,342,438,548],[6.25,788,350,434,543],[7.25,722,350,434,543],[7.7,690,352,434,543],[8,615,369,438,548],[8.12,523,381,500,630],[8.28,408,401,592,780],[8.46,328,409.4,581,833],[8.8,...PUZZLE],[9.4,...PUZZLE]].filter(r=>r[0]>SK.from)));
 const CHASE=track([[2600,385],[1700,385],[1200,386],[900,385],[790,384],[735,376],[697,345],[679,300],[676,240],[676,0],[676,-700],[676,-1390]]);
 const HEAD=(SK.headA||[]).concat(later([[3.5,1760,385],[4.25,1147,385],[4.5,1009,385],[4.75,925,385],[5.6,872,385],[6.25,834,385],[7.25,768,382],[7.7,738,377],[8,715,362],[8.25,684,322],[8.6,676,262],[9.4,676,130]])).filter((r,i,a)=>!i||r[0]>a[i-1][0]).map(([t,x,y])=>[t,CHASE.near(x,y)]);
 let nose=HEAD[HEAD.length-1][1],icue=0;const RAD=Math.PI/180;
@@ -597,7 +650,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/
   if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=.9;const m=game.best();if(m)trySwap(m.a,m.b)}
   game.update(dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
   onEvents();
-  if(game.state==='play'){for(let n=Math.min(3,Math.ceil(drops/6));n>0;n--)if(R()<.7)SND.rattle();drops=0;
+  if(game.state==='play'){if(game.out>drops&&R()<.55)SND.rattle();drops=game.out;
    if(game.push>2&&(creakT-=dt)<=0){creakT=.28;SND.creak()}if((hissT-=dt)<=0){hissT=4+R()*3;SND.hiss()}}}
  const kx=shake>0?(R()-.5)*shake*22:0,ky=shake>0?(R()-.5)*shake*22:0;shake=Math.max(0,shake-dt);
  if(intro>=0){look(key(CAM,intro,1),key(CAM,intro,2),key(CAM,intro,3),key(CAM,intro,4),kx,ky);opening(intro,playing?dt:0)}
@@ -614,7 +667,9 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}}
 // everything of the puzzle that moves with the rules
 function at3(g,dt){pebbles(g);board(g);particles(dt);plank.position.set(g.wall+(g.push>2?(R()-.5)*1.2:0),-(ROOM.t+ROOM.b)/2,-D/2);
- CT.at(g.s,pt);shove.position.set(pt.x,-pt.y,-D/2+4);shove.rotation.z=Math.atan2(-pt.ty,pt.tx)-.12;SER2.set(CT,g.s-9,6000,44,-64,Math.PI/2-.25,.05,T,1.06,42)}
+ // the serpent's board reaches from wall to wall, and its head is right behind it
+ const w=way(g.s,W2),over=Math.max(0,g.s-LEN),[x,y]=back(w.x-w.ty*(w.r-w.l)/2,w.y+over+w.tx*(w.r-w.l)/2);shove.position.set(x,-y,-D/2+4);shove.rotation.z=Math.atan2(-w.ty,w.tx);shove.scale.y=(w.l+w.r)/DEEP/(PW-3);SER2.set(CT,g.s/DEEP-7,6000,44,-64,Math.PI/2-.25,.05,T,1.06,42)}
+const W2={};
 function showEnd(){endShown=true;const win=game.state==='win';parent.postMessage({adslop:win?'win':'lose',l:level},'*');SK.end(win);
  $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');
  if(!win){cv.classList.add('dim');SND.thud();navigator.vibrate?.(60)}$('end').className=win?'won':'lost';$('end').style.display='flex'}
