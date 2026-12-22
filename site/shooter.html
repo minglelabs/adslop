@@ -425,7 +425,10 @@ class Siege{
    F.turn-=Math.sign(F.turn)*Math.min(dt,Math.abs(F.turn));
    // the horde: the front man walks until he meets somebody and keeps abreast of his neighbours, the others follow one another
    if(run){for(const m of Q)m.z-=(6+m.j*2)*dt;while(Q.length&&Q[Q.length-1].z<BACK-3)Q.pop()}
-   else if(Q.length){const f=Q[0],met=a&&a.in&&a.z-f.z<=MEET+.02;let v=walk*(f.z>ZG2-1?1.7:1);
+   else if(Q.length){
+    // reds left standing ahead of the line, most of all along the snow at both sides where no blue man has room to get in, are cut down from the flank until their file is level with the rest
+    if(level&&Q[0].z>A+.3&&Q.length>1&&!(a&&a.in)&&(F.flank=(F.flank||0)-dt)<=0){let by=false;for(let i=Math.max(0,c-12);i<=Math.min(NC-1,c+12)&&!by;i++)by=N[i].men.length>0&&N[i].men[0].in;if(by){F.flank=.035+.03*this.rnd();this.fall(F.x,Q[0].z,true);Q.shift()}}
+    const f=Q[0],met=a&&a.in&&a.z-f.z<=MEET+.02;let v=walk*(f.z>ZG2-1?1.7:1);
     if(mad)v=3;else if(level&&f.z>A+.35)v=0;else if(F.turn<0)v=1.6;else if(f.z<FAR&&!met)v=CHARGE;else if(F.turn>0)v=0;else if(f.z>A+.25)v*=.2;else if(f.z<A-.2)v*=1.9;
     if(!met||mad)f.z=Math.min(F.end,mad?.6:9,f.z+v*dt);
     let need=MEET;for(const m of M)need+=m.cav?HGAP:GAP;const over=need-(lim-f.z);
