@@ -80,19 +80,21 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 <script id="logic">
 /* Game rules, no drawing. The squad stands at z=0 and moves left and right (x).
    Night levels: +1 boxes flow down the left lane like water, a gate with a counter on the right hides +99 boxes,
-   one unbroken red army fills the middle lane all the way to the horizon with a boss in it and pours out through the opening beside a wooden fence
-   as one column that bends toward the squad,
-   and damage gates (x3, x10...) stand in front of the army: arrows that fly through them hit that many times harder.
+   one unbroken red army fills the middle lane all the way to the horizon with a boss in it and pours out through the opening beside a wooden fence;
+   from there every soldier runs at the squad, wherever it stands, and takes one archer with him when he reaches it,
+   and number gates (x3, x10...) stand in front of the army: one arrow that flies through comes out as that many arrows.
    Day level: the squad runs through pairs of number gates. */
 const X0=-4.4,X1=4.4,LEFT=-3.6,RIGHT=3.15,GATE_Z=-9,GATE_X=[1.75,4.6],MID=[-2.6,1.6],SLOT=1.9,RSLOT=2.4;
-const ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-92;
+const CHARGE=1.8,ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-92;
 // a wooden fence closes the left part of the army lane on the gate line (as in the ad): the army pours out through the opening from OPEN to MID[1]
 const OPEN=-1.05;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:3,boss:42000,bossSp:2.4,big:10,flow:6.2,amps:[3,10]},
+ {kind:'night',gate:300,army:1260,march:.45,hp:2.5,boss:42000,bossSp:1.4,big:10,flow:6.2,amps:[3,10]},
  {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
- {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:285000,bossSp:2.6,big:11,flow:6.5,amps:[5,100,3]}];
-const RATE=.75,SHOT_SP=24,RANGE=17;
+ {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:285000,bossSp:1.5,big:11,flow:6.5,amps:[5,100,3]}];
+const RATE=.75,SHOT_SP=24,RANGE=17,SHOTS=900; // SHOTS: arrows in the air at most; past that, split arrows are fewer and heavier
+// where archer i stands around the squad's middle
+function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*r,Math.sin(a)*r*.75]}
 const squadR=n=>.3+.16*Math.sqrt(Math.min(n,300));
 function apply(op,v,n){return Math.max(0,Math.floor(op==='+'?n+v:op==='-'?n-v:op==='x'?n*v:n/v))}
 // the damage gates split the army lane into equal parts
@@ -126,25 +128,30 @@ class Army{
   const top=this.left.length?this.left[this.left.length-1].z:1;if(top>FAR+SLOT)this.left.push({id:this.id++,z:top-SLOT});
   if(!this.gate.up){this.right.forEach((b,i)=>{const s=-i*RSLOT;b.z=b.z<s?Math.min(s,b.z+7*dt):s});this.rightCd-=dt;
    if(this.right.length&&this.right[0].z>-.15&&p.x+r>RIGHT-.7&&this.rightCd<=0){const b=this.right.shift();this.rightCd=.3;p.n+=99;ev.push({k:'gain',v:99,x:RIGHT,b})}}
-  // the red army marches; past the gate line the front spills out toward the squad and trades one for one
-  for(let i=this.reds.length;i--;){const e=this.reds[i];e.z+=L.march*dt;
-   // the lane narrows to the opening over the last few steps before the gate line
-   if(e.z<=GATE_Z+.05){const t=Math.max(0,Math.min(1,(e.z-GATE_Z+4)/3.4)),k=t*t*(3-2*t);e.x=e.l+(OPEN+.18+(e.l-MID[0])*(MID[1]-.1-OPEN-.18)/(MID[1]-MID[0])-e.l)*k}
-   if(e.z>GATE_Z){const k=Math.min(1,(e.z-GATE_Z)/4.5),tx=p.x+(e.l-(MID[0]+MID[1])/2)*.5;e.x+=(tx-e.x)*Math.min(1,dt*1.6*k)}
-   if(e.z>-r*.8-.2&&Math.abs(e.x-p.x)<r+.25){this.reds.splice(i,1);p.n--;ev.push({k:'clash',x:e.x,z:e.z});if(p.n<=0)return this.lose()}
-   else if(e.z>1.5){this.reds.splice(i,1);p.n--;if(p.n<=0)return this.lose()}}
+  // the red army marches; past the gate line each soldier runs at the squad and trades one for one, only by touching it
+  for(let i=this.reds.length;i--;){const e=this.reds[i];
+   if(e.z<=GATE_Z){e.z+=L.march*dt;
+    // the lane narrows to the opening over the last few steps before the gate line
+    const t=Math.max(0,Math.min(1,(e.z-GATE_Z+4)/3.4)),k=t*t*(3-2*t);e.x=e.l+(OPEN+.18+(e.l-MID[0])*(MID[1]-.1-OPEN-.18)/(MID[1]-MID[0])-e.l)*k;continue}
+   // out in the open: down the bridge until he is close, then straight at the squad at a run, from any side
+   const side=(e.l-(MID[0]+MID[1])/2)/(MID[1]-MID[0])*2,gap=Math.max(0,-e.z-r),near=Math.max(0,Math.min(1,1.5-gap/4)),dx=(p.x+side*r*.8-e.x)*near,dz=-e.z,d=Math.hypot(dx,dz)||1,v=L.march+CHARGE*near;
+   e.a=Math.atan2(dx,dz);e.x+=dx/d*v*dt;e.z+=dz/d*v*dt;
+   if(Math.hypot(e.x-p.x,e.z)<r+.22){this.reds.splice(i,1);p.n--;ev.push({k:'clash',x:e.x,z:e.z});if(p.n<=0)return this.lose()}}
   // the boss keeps pace with the army, and strides out once nobody is in front of him
   const B=this.boss;if(B.hp>0){B.hit=Math.max(0,B.hit-dt);const front=this.reds.length&&this.reds[0].z>B.z+1;
-   if(B.z<-r-.9)B.z+=(front?L.march:L.bossSp)*dt*(B.hit>0?.7:1);if(B.z>GATE_Z)B.x+=(p.x-B.x)*Math.min(1,dt*.9);
-   if(B.z>=-r-1){B.cd-=dt;if(B.cd<=0){B.cd=.15;const k=Math.max(2,Math.ceil(p.n*.08));p.n-=k;ev.push({k:'smash',n:k});if(p.n<=0)return this.lose()}}}
+   if(B.z<-r-.9)B.z+=(front?L.march:L.bossSp)*dt*(B.hit>0?.7:1);if(B.z>GATE_Z)B.x+=(p.x-B.x)*Math.min(1,dt*(B.z>-r-3?3:1));
+   if(B.z>=-r-1&&Math.abs(B.x-p.x)<r+1.2){B.cd-=dt;if(B.cd<=0){B.cd=.15;const k=Math.max(2,Math.ceil(p.n*.08));p.n-=k;ev.push({k:'smash',n:k});if(p.n<=0)return this.lose()}}}
   // every archer fires; many archers share fewer, heavier arrows
   this.fire+=p.n*RATE*dt;const per=Math.max(1,p.n*RATE/32);
   while(this.fire>=per){this.fire-=per;this.shoot(per)}
   // arrows fly dead straight up the bridge and hit the first thing in their column
   for(let i=this.shots.length;i--;){const s=this.shots[i],z0=s.z;s.z-=SHOT_SP*dt;
-   // flying through a damage gate multiplies the arrow
-   if(z0>AMP_Z&&s.z<=AMP_Z&&s.x>MID[0]&&s.x<MID[1]){const v=ampAt(L,s.x);if(v>1){s.dmg*=v;s.amp=v;ev.push({k:'amp',x:s.x,v})}}
-   let hit=null,hz=-1e9;const nr=Math.min(this.reds.length,260);
+   // one arrow in, v arrows out: they fan out over the width of the gate and fly straight on
+   if(s.to!==undefined)s.x+=(s.to-s.x)*Math.min(1,dt*9);
+   if(z0>AMP_Z&&s.z<=AMP_Z&&s.x>MID[0]&&s.x<MID[1]){const v=ampAt(L,s.x);if(v>1){ev.push({k:'amp',x:s.x,v});
+     const m=Math.max(1,Math.min(v,SHOTS-this.shots.length)),lo=s.x>OPEN?OPEN+.1:MID[0]+.1,hi=MID[1]-.1,w=v>=50?2:.85,a=Math.max(lo,s.x-w),b=Math.min(hi,s.x+w),d=s.dmg*v/m;s.dmg=d;s.amp=v;s.to=s.x;
+     for(let q=1;q<m;q++)this.shots.push({id:this.id++,x:s.x,to:a+(b-a)*(q-.5)/(m-1),z:s.z-Math.random()*1.1,from:AMP_Z,dmg:d,amp:v})}}
+   let hit=null,hz=-1e9;const nr=Math.min(this.reds.length,420);
    for(let j=0;j<nr;j++){const e=this.reds[j];if(e.z>hz&&e.z<=z0+.15&&e.z>=s.z-.15&&Math.abs(e.x-s.x)<.3){hit=e;hz=e.z}}
    const bz=B.z+.6,gz=GATE_Z+.3;
    if(B.hp>0&&Math.abs(s.x-B.x)<1.1&&z0>=bz&&s.z<=bz&&bz>hz){this.shots.splice(i,1);B.hp-=s.dmg;B.hit=.1;ev.push({k:'bosshit'});if(B.hp<=0){B.hp=0;ev.push({k:'bossdie'})}continue}
@@ -154,8 +161,9 @@ class Army{
    if(s.z<-RANGE-2)this.shots.splice(i,1)}
   if(!this.reds.length&&B.hp<=0&&!this.winT)this.winT=1.2;
   if(this.winT>0&&(this.winT-=dt)<=0){this.state='win';ev.push({k:'win'})}}
- shoot(dmg){const p=this.p,r=this.r,x=p.x+(Math.random()-.5)*Math.min(r,1.6)*1.3,z=(Math.random()-.5)*r*.6;
-  this.shots.push({id:this.id++,x,z,dmg,amp:1});this.ev.push({k:'shot'})}
+ shoot(dmg){// each arrow leaves the bow of one of the archers
+   const p=this.p,n=Math.min(p.n,300),[fx,fz]=formation(n,Math.floor(Math.random()*n)),z=fz-.1;
+   this.shots.push({id:this.id++,x:p.x+fx,z,from:z,dmg,amp:1});this.ev.push({k:'shot'})}
  hitRed(e,dmg){this.carry=(this.carry||0)+dmg;const HP=this.L.hp;let k=Math.floor(this.carry/HP);this.carry-=k*HP;if(!k){this.ev.push({k:'nick',x:e.x,z:e.z});return}
   const kill=j=>{const d=this.reds.splice(j,1)[0];this.kills++;this.ev.push({k:'die',x:d.x,z:d.z})};
   // heavy arrows take out the soldiers around the one they hit
@@ -321,8 +329,8 @@ const boltTex=ctex(32,256,(c,w,h)=>{for(let y=0;y<h;y++){const t=y/h,a=t<.05?t/.
    const g=Math.round(215+40*core-30*t),b=Math.round(235*core*Math.max(0,1-t*1.4));c.fillStyle=`rgba(255,${g},${b},${Math.min(1,(core+body*.75)*a)})`;c.fillRect(x,y,1,1)}}});
 const boltGeo=new THREE.PlaneGeometry(.44,3.3);boltGeo.translate(0,-1.1,0);boltGeo.rotateX(-Math.PI/2);const haloGeo=new THREE.PlaneGeometry(.8,.8);haloGeo.rotateX(-Math.PI/2);haloGeo.translate(0,0,-.42);
 const haloTex=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,252,220,1)');g.addColorStop(.35,'rgba(255,214,50,.6)');g.addColorStop(1,'rgba(255,170,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
-const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}),320),
- glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}),160);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
+const arrI=inst(boltGeo,new THREE.MeshBasicMaterial({map:boltTex,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}),SHOTS+60),
+ glwI=inst(haloGeo,new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}),SHOTS+60);arrI.castShadow=glwI.castShadow=false;arrI.renderOrder=glwI.renderOrder=4;
 // the glow of the bows over the squad, and of the arrows where they land
 const glowMat=o=>new THREE.SpriteMaterial({map:haloTex,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,opacity:o,fog:false});
 const bowGlow=new THREE.Sprite(glowMat(0)),hitGlow=new THREE.Sprite(glowMat(0));bowGlow.renderOrder=hitGlow.renderOrder=5;scene.add(bowGlow,hitGlow);
@@ -452,7 +460,6 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
  cam={p,H:v.hc*Math.cos(p),L:v.k-v.hc*sp,follow:v.follow};camera.fov=2*Math.atan(h/2/(fc*Math.cos(p)))*180/Math.PI;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
-function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*r,Math.sin(a)*r*.75]}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p,night=g.L.kind==='night';
  if(keys.size){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);g.tx=p.x+d*1.5}
  if(DEMO&&g.state==='play')demo(g);
@@ -463,7 +470,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(e.k==='die'){if(Math.random()<.4)burst(e.x,.35,e.z,3,Math.random()<.5?mats.spark:mats.fire,2.4,.09,.3,2.6);if(dieSnd<=0){play('hit',.22,rnd(.85,1.2));dieSnd=.07}}
   if(e.k==='gain'){burst(e.x,.5,e.b.z,e.v>1?18:6,mats.spark,3,.1,.4,3);
    pop('+'+e.v,p.x,1.8,-.4,e.v>1?'#ffd23a':'#9fd0ff');if(e.v>1){shake=.18;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'triangle',.1),i*60))}else sfx(880+Math.min(p.n,40)*12,.07,'sine',.1,1.4)}
-  if(e.k==='clash'){if(Math.random()<.5)burst(e.x,.4,e.z,4,mats.dust,2,.09,.3,2);if(Math.random()<.3)noise(.05,.04,1500)}
+  if(e.k==='clash'){burst(e.x,.4,e.z,3,mats.red,2.6,.1,.4,3);burst((e.x+p.x)/2,.4,e.z/2,3,mats.blueD,2.6,.1,.4,3);if(Math.random()<.3)noise(.05,.04,1500)}
   if(e.k==='fence'){if(Math.random()<.25)burst(e.x,.6,GATE_Z+.2,2,mats.woodL,2,.08,.4,2);if(gateSnd<=0){play('wood',.2,rnd(1.05,1.2));gateSnd=.11}}
   if(e.k==='gatehit'&&gateV){hitT=.12;hitX=(GATE_X[0]+GATE_X[1])/2;hitZ=GATE_Z+.3;gateV.shake=.08;if(gateSnd<=0){play('wood',.3,rnd(.92,1.08));gateSnd=.11}}
   if(e.k==='open'){burst((GATE_X[0]+GATE_X[1])/2,.6,GATE_Z,34,mats.woodL,4,.18,.9,4);shake=.35;noise(.3,.3,200);sfx(140,.35,'sine',.12,.5);gateV.drop=0.001}
@@ -497,7 +504,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
    else gateV.door.rotation.y=-(hurt*.1+(gateV.shake>0?rnd(0,.05+hurt*.2):0))}
   // red army
   let za=1e9,zb=-1e9;
-  for(const e of g.reds){if(rn>=RED_N)break;const bob=Math.abs(Math.sin(clock*10+e.id))*.04;tmp.position.set(e.x,bob,e.z);tmp.rotation.set(0,0,Math.sin(clock*10+e.id)*.06);tmp.scale.setScalar(.9);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++;
+  for(const e of g.reds){if(rn>=RED_N)break;const bob=Math.abs(Math.sin(clock*10+e.id))*.04;tmp.position.set(e.x,bob,e.z);tmp.rotation.set(0,e.a||0,Math.sin(clock*10+e.id)*.06);tmp.scale.setScalar(.9);tmp.updateMatrix();redB.setMatrixAt(rn,tmp.matrix);rn++;
    if(e.z<za)za=e.z;if(e.z<GATE_Z&&e.z>zb)zb=e.z}
   spread(carpet,za-.2,Math.min(GATE_Z-.14,zb+.2));
   // the rear guard keeps its distance behind the boss, stops short of the gate line, and runs when he falls
@@ -520,9 +527,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(world.children[0])world.children[0].material.map.offset.y=-(g.dist/TILE)%1;if(scroll)scroll.position.z=g.dist%4}
  redB.count=rn;redB.instanceMatrix.needsUpdate=true;
  // arrows: glowing yellow streaks
- let an=0;for(const s of g.shots){if(an>=160)break;const k=s.amp>1?1+Math.min(1.6,Math.log10(s.amp)*.9):1;tmp.position.set(s.x,.7,s.z);tmp.rotation.set(.22,0,0);tmp.scale.set(k,1,k);tmp.updateMatrix();arrI.setMatrixAt(an*2,tmp.matrix);tmp.scale.setScalar(k);tmp.updateMatrix();glwI.setMatrixAt(an,tmp.matrix);
-  tmp.position.set(s.x+(hash(s.id,1)-.5)*.34,.6,s.z+1.3+hash(s.id,2));tmp.scale.set(k*.7,1,k*.8);tmp.updateMatrix();arrI.setMatrixAt(an*2+1,tmp.matrix);an++}
- arrI.count=an*2;glwI.count=an;arrI.instanceMatrix.needsUpdate=glwI.instanceMatrix.needsUpdate=true;
+ // the tail never reaches back past the bow (or the gate) the arrow came from
+ let an=0;for(const s of g.shots){if(an>=SHOTS+60)break;const k=s.amp>1?.62:.9,len=Math.max(.06,Math.min(s.amp>1?.6:.8,(s.from-s.z)/2.75));
+  tmp.position.set(s.x,.7,s.z);tmp.rotation.set(0,0,0);tmp.scale.set(k,1,len);tmp.updateMatrix();arrI.setMatrixAt(an,tmp.matrix);tmp.scale.setScalar(k*.8);tmp.updateMatrix();glwI.setMatrixAt(an,tmp.matrix);an++}
+ arrI.count=glwI.count=an;arrI.instanceMatrix.needsUpdate=glwI.instanceMatrix.needsUpdate=true;
  hitT-=dt;const firing=night&&p.n>0&&g.state==='play'&&(playing||DEMO);
  bowGlow.material.opacity=firing?(.3+.12*Math.sin(clock*47))*Math.min(1,.3+p.n/25):0;bowGlow.position.set(p.x,.8,-.1);bowGlow.scale.setScalar(2+Math.min(3,g.r)*1.5);
  hitGlow.material.opacity=firing&&hitT>0?.55+.25*Math.sin(clock*61):0;hitGlow.position.set(hitX,.9,hitZ);hitGlow.scale.setScalar(3.4);
@@ -538,10 +546,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
 const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[],DEMO=!!H[1];if(DEMO){$('tip').style.display='none';$('start').style.display='none'}
 function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
 function demo(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
- // grab +1s, hold the army back behind the biggest damage gate when it gets close, break the gate, take the +99s
- const f=g.reds.length?g.reds[0].z:-99;
- if(!g.gate.up&&g.right.length)g.tx=RIGHT;
- else if(f>-4.5||g.hold&&f>-7.2||(g.boss.hp>0&&g.boss.z>-12&&!g.gate.up)){g.hold=true;g.tx=bestAmp(g.L)}
+ // grab +1s, meet the army behind the biggest number gate before it gets close, break the gate, take the +99s
+ const b=g.boss;let f=-99;for(const e of g.reds)if(e.z>f)f=e.z;
+ if(b.hp>0&&b.z>-13&&p.n>150)g.tx=bestAmp(g.L);
+ else if(!g.gate.up&&g.right.length&&f<-3.5)g.tx=RIGHT;
+ else if(f>-5.8||g.hold&&f>-7.6){g.hold=true;g.tx=bestAmp(g.L)}
  else{g.hold=false;g.tx=p.n<40?LEFT:g.gate.up?3.5:bestAmp(g.L)}}
 build(H[2]?H[2]-1:0);requestAnimationFrame(frame);
 </script>

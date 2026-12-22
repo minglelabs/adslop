@@ -4,7 +4,10 @@ const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
 const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'양동이 포대',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
-const page=fs.readFileSync(path.join(__dirname,'site/index.html')),ice=fs.readFileSync(path.join(__dirname,'site/ice.html')),king=fs.readFileSync(path.join(__dirname,'site/king.html')),pumpkin=fs.readFileSync(path.join(__dirname,'site/pumpkin.html')),castle=fs.readFileSync(path.join(__dirname,'site/castle.html')),carjam=fs.readFileSync(path.join(__dirname,'site/carjam.html')),shooter=fs.readFileSync(path.join(__dirname,'site/shooter.html')),army=fs.readFileSync(path.join(__dirname,'site/army.html')),bridge=fs.readFileSync(path.join(__dirname,'site/bridge.html')),horde=fs.readFileSync(path.join(__dirname,'site/horde.html')),wool=fs.readFileSync(path.join(__dirname,'site/wool.html')),net=fs.readFileSync(path.join(__dirname,'site/net.html')),pour=fs.readFileSync(path.join(__dirname,'site/pour.html'));
+let page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour;
+const load=()=>{[page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour]=['index','ice','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour'].map(k=>fs.readFileSync(path.join(__dirname,'site',k+'.html')))};load();
+// a page edited while the server runs is served on the next reload, without a restart
+{let t;fs.watch(path.join(__dirname,'site'),()=>{clearTimeout(t);t=setTimeout(()=>{try{load()}catch(e){console.error('reload',e.message)}},300)}).on('error',()=>{}).unref()}
 // What a visitor sent stays in memory for 15 minutes so a game can be built from it.
 const recent=new Map();setInterval(()=>{for(const[k,c]of recent)if(Date.now()-c.t>9e5)recent.delete(k)},60000).unref();
 let hits=new Map(),asks=new Map();setInterval(()=>hits=new Map(),60000).unref();setInterval(()=>asks=new Map(),600000).unref();
@@ -104,6 +107,13 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/wool')return send(200,wool,maker.HEADERS);
   if(url==='/p/net')return send(200,net,maker.HEADERS);
   if(url==='/p/pour')return send(200,pour,maker.HEADERS);
+  // the ads the home cards play: files in data/ads/cards, never in the repository. Safari only plays video that answers byte ranges.
+  const ad=url.match(/^\/ads\/([a-z]+)\.mp4$/);
+  if(ad)return fs.stat(path.join(DIR,'ads/cards',ad[1]+'.mp4'),(e,st)=>{if(e)return send(404);
+    const f=path.join(DIR,'ads/cards',ad[1]+'.mp4'),r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||''),a=r?+r[1]:0,b=r&&r[2]?Math.min(+r[2],st.size-1):st.size-1,h={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'max-age=3600'};
+    if(a>b)return send(416,'',{'Content-Range':'bytes */'+st.size});
+    res.writeHead(r?206:200,{'X-Content-Type-Options':'nosniff',...h,'Content-Length':b-a+1,...(r?{'Content-Range':`bytes ${a}-${b}/${st.size}`}:{})});
+    if(req.method==='HEAD')return res.end();fs.createReadStream(f,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res)});
   if(url==='/health')return send(200,'ok');
   if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
   if(url==='/stats'){
