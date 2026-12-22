@@ -89,7 +89,7 @@ const CHARGE=1.8,ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-92;
 // a wooden fence closes the left part of the army lane on the gate line (as in the ad): the army pours out through the opening from OPEN to MID[1]
 const OPEN=-1.05;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:2.5,boss:42000,bossSp:1.4,big:10,flow:6.2,amps:[3,10]},
+ {kind:'night',gate:300,army:1260,march:.45,hp:2,boss:42000,bossSp:1.4,big:10,flow:6.2,amps:[3,10]},
  {kind:'day',start:4,pairs:[[['x',7],['-',5]],[['/',2],['+',15]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
  {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:285000,bossSp:1.5,big:11,flow:6.5,amps:[5,100,3]}];
 const RATE=.75,SHOT_SP=24,RANGE=17,SHOTS=900; // SHOTS: arrows in the air at most; past that, split arrows are fewer and heavier
@@ -161,8 +161,9 @@ class Army{
    if(s.z<-RANGE-2)this.shots.splice(i,1)}
   if(!this.reds.length&&B.hp<=0&&!this.winT)this.winT=1.2;
   if(this.winT>0&&(this.winT-=dt)<=0){this.state='win';ev.push({k:'win'})}}
- shoot(dmg){// each arrow leaves the bow of one of the archers
-   const p=this.p,n=Math.min(p.n,300),[fx,fz]=formation(n,Math.floor(Math.random()*n)),z=fz-.1;
+ shoot(dmg){// each arrow leaves the bow of one of the archers; in a wide squad those near the middle shoot, so that the arrows still fit through one gate
+   const p=this.p,n=Math.min(p.n,300),at=()=>formation(n,Math.floor(Math.random()*n));let q=at();for(let i=0;i<12&&Math.abs(q[0])>1;i++)q=at();
+   const[fx,fz]=q,z=fz-.1;
    this.shots.push({id:this.id++,x:p.x+fx,z,from:z,dmg,amp:1});this.ev.push({k:'shot'})}
  hitRed(e,dmg){this.carry=(this.carry||0)+dmg;const HP=this.L.hp;let k=Math.floor(this.carry/HP);this.carry-=k*HP;if(!k){this.ev.push({k:'nick',x:e.x,z:e.z});return}
   const kill=j=>{const d=this.reds.splice(j,1)[0];this.kills++;this.ev.push({k:'die',x:d.x,z:d.z})};
