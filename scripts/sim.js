@@ -123,6 +123,12 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  for(const[ammo,dmg]of[[9e4,60],[2e5,1e3],[2e8,1e6]]){const g=new Pour(0,seeded(5));g.foes=[{id:0,kind:'boss',x:300,y:190,hp:1e9,max:1e9,v:0,hit:0,seen:true}];g.ammo=ammo;g.burn=.12;g.fire=0;g.spawn=99;g.sent=99;g.update(1/60);if(1e9-g.foes[0].hp!==dmg)throw new Error('pour bean damage at '+ammo+': '+(1e9-g.foes[0].hp))}
  for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Pour(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
   console.log('pour',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','chiefs',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('pour level '+l+' broken')}}
+// cave cannon runs in its own page: on every level the bot, which leads the sliding x555, takes the key and then breaks the white bar, must win at least two runs of three; a cannon left where it starts must always lose; x555 must make 555 real rounds
+{const s=require('fs').readFileSync('site/cart.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Cart,BOT}=new Function(s+';return{Cart,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ {const g=new Cart(0,seeded(5)),to=[],b={x:120,y:339,vx:0,vy:-600,n:1,g:0};g.shots=[];g.balls=[];g.born=0;g.mult(b,555,false,to);const n=b.n+to.reduce((a,o)=>a+o.n,0);if(n!==555||to.length!==554)throw new Error('cart x555 made '+n+' rounds in '+(to.length+1)+' pieces')}
+ for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Cart(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
+  console.log('cart',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','bosses',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('cart level '+l+' broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 4 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Wool}=new Function(s+';return{Wool}')();

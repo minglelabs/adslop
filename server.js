@@ -2,10 +2,10 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
-const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'양동이 포대',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
+const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
-let page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour;
-const load=()=>{[page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour]=['index','ice','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour'].map(k=>fs.readFileSync(path.join(__dirname,'site',k+'.html')))};load();
+let page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour,cart;
+const load=()=>{[page,ice,king,pumpkin,castle,carjam,shooter,army,bridge,horde,wool,net,pour,cart]=['index','ice','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart'].map(k=>fs.readFileSync(path.join(__dirname,'site',k+'.html')))};load();
 // a page edited while the server runs is served on the next reload, without a restart
 {let t;fs.watch(path.join(__dirname,'site'),()=>{clearTimeout(t);t=setTimeout(()=>{try{load()}catch(e){console.error('reload',e.message)}},300)}).on('error',()=>{}).unref()}
 // What a visitor sent stays in memory for 15 minutes so a game can be built from it.
@@ -22,7 +22,7 @@ function parse(body){
   return r}
 
 function summarize(lines){
-  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0},king:{start:0,win:0,lose:0},pumpkin:{start:0,win:0,lose:0},castle:{start:0,win:0,lose:0},carjam:{start:0,win:0,lose:0},shooter:{start:0,win:0,lose:0},army:{start:0,win:0,lose:0},bridge:{start:0,win:0,lose:0},horde:{start:0,win:0,lose:0},wool:{start:0,win:0,lose:0},net:{start:0,win:0,lose:0},pour:{start:0,win:0,lose:0}};
+  const V=new Map(),fit={yes:0,no:0,none:0,make:0,made:0,makefail:0},games={ice:{start:0,win:0,lose:0},pin:{start:0,win:0,lose:0},run:{start:0,win:0,lose:0},tower:{start:0,win:0,lose:0},king:{start:0,win:0,lose:0},pumpkin:{start:0,win:0,lose:0},castle:{start:0,win:0,lose:0},carjam:{start:0,win:0,lose:0},shooter:{start:0,win:0,lose:0},army:{start:0,win:0,lose:0},bridge:{start:0,win:0,lose:0},horde:{start:0,win:0,lose:0},wool:{start:0,win:0,lose:0},net:{start:0,win:0,lose:0},pour:{start:0,win:0,lose:0},cart:{start:0,win:0,lose:0}};
   for(const s of lines){let e;try{e=JSON.parse(s)}catch{continue}
     const v=V.get(e.v)||{starts:0,attach:false,ref:'direct',t:e.t};V.set(e.v,v);
     if(e.n==='visit'&&e.r&&v.ref==='direct')v.ref=e.r;
@@ -115,6 +115,7 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/wool')return game(wool);
   if(url==='/p/net')return game(net);
   if(url==='/p/pour')return game(pour);
+  if(url==='/p/cart')return game(cart);
   // pictures, films and models of the games: site/assets/<game>/<file>, made by the scripts in tools/art
   const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4|bin|json))$/);
   if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
