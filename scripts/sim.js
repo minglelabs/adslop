@@ -117,11 +117,12 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   if(out)throw new Error('siege soldiers outside the field: '+out);if(bulge>1)throw new Error('siege line broken through only in the middle: '+bulge.toFixed(2));
   if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
   console.log('siege',name,g.state,'t='+t.toFixed(0)+'s','towers',g.fired);if(g.state!==want)throw new Error('siege broken')}}
-// bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win; a bucket left where it starts must lose
+// bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const l of[0,1,2])for(const play of[true,false])for(const k of[11,977,4021]){const g=new Pour(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
-  console.log('pour',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s');if(g.state!==(play?'win':'lose'))throw new Error('pour level '+l+' broken')}}
+ for(const[ammo,dmg]of[[9e4,60],[2e5,1e3],[2e8,1e6]]){const g=new Pour(0,seeded(5));g.foes=[{id:0,kind:'boss',x:300,y:190,hp:1e9,max:1e9,v:0,hit:0,seen:true}];g.ammo=ammo;g.burn=.12;g.fire=0;g.spawn=99;g.sent=99;g.update(1/60);if(1e9-g.foes[0].hp!==dmg)throw new Error('pour bean damage at '+ammo+': '+(1e9-g.foes[0].hp))}
+ for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Pour(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
+  console.log('pour',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','chiefs',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('pour level '+l+' broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Wool}=new Function(s+';return{Wool}')();
