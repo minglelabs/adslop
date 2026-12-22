@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Bucket Battery</title>
-<meta name="claude:search" content="Portrait 2D physics game in a cutaway view. On a sunset cliff a raccoon gunner with a brass cannon holds off crabs and a hermit crab carrying a lighthouse. In the sea cave below, drag a bucket left and right to drop cannonballs into a net that tears when full, through multiply gates and into a pipe that carries them up as ammo. Bold outlined cartoon look, three levels, eleven languages.">
+<meta name="claude:search" content="Portrait 2D physics game in a cutaway view. On a sunset cliff a raccoon gunner with a brass cannon holds off a huge crowd of crabs and hermit-crab chiefs carrying lighthouses. In the sea cave below, drag a bucket left and right to drop cannonballs into a net that tears at ten and spills through five x35 gates, or onto a sliding x555 gate; a pipe carries them up as ammo. Bold outlined cartoon look, three levels, eleven languages.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#16323f;font:800 15px/1.25 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -49,27 +49,33 @@ const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[
 if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
 </script>
 <script id="logic">
-/* Game rules, no drawing. The screen is 360 wide and 720 tall. Above ground (y<GY) a gunner holds a cliff path against crabs that walk in from the right.
+/* Game rules, no drawing. The screen is 360 wide and 720 tall. Above ground (y<GY) a gunner holds a cliff path against a crowd of crabs that walks in from the right, with a chief in it every few seconds; the level is won when the last chief falls.
    Below is a sea cave: the player slides a bucket that drops one cannonball after another. Balls that cross a gate multiply, then everything rolls into the
    pipe's mouth, rides the pipe up and becomes the gunner's ammo. Three ways to pour:
    - the net on the left holds nothing back until NEED balls lie in it; then it tears and the lot falls through a stack of gates at once
    - the two small gates on the right always work, for a little
    - the big gate near the floor is worth the most but slides from side to side, so a drop has to be timed
-   A ball carries a count n, so thousands of balls are drawn as at most CAPB. */
-const GY=212,X0=78,X1=332,BY=268,NX=[X0,166],NY=352,MOUTH=[186,226],MY=628,G=760,CAPB=230,R=5.5,TRIP=.9,CREW=74,DROP=.4,MAG=700;
-const NETG=[392,418,444,470],SIDE=[[400,2],[458,3]],SX=274,BIGY=540,BIGW=27;
+   The gate numbers are the ad's: five x35 under a net that holds 10, x2 and x3 on the right, a sliding x555.
+   A ball carries a count n, so billions of balls are drawn as at most CAPB. */
+const GY=212,X0=78,X1=332,BY=268,NX=[X0,166],NY=352,MOUTH=[186,226],MY=628,G=760,CAPB=230,R=5.5,TRIP=.9,CREW=74,DROP=.7,FAR=860,EDGE=372,FEVER=1500,HIT=60;
+const NETG=[386,407,428,449,470],SIDE=[[400,2],[458,3]],SX=274,BIGY=540,BIGW=25;
 const LV=[
- {need:14,more:5,net:3,big:12,sp:62,boss:2100,bossT:26,hp:4,grow:.2,gap:.62,v:19,balls:170},
- {need:17,more:6,net:3,big:15,sp:84,boss:3100,bossT:28,hp:5,grow:.3,gap:.55,v:21,balls:190},
- {need:20,more:7,net:3,big:20,sp:108,boss:3900,bossT:30,hp:6,grow:.38,gap:.5,v:23,balls:210}];
+ // boss: hit points of each chief in turn, one every `every` seconds from `first`; gap: seconds between crabs
+ {need:10,net:35,big:555,sp:60,boss:[1300,2000,2800],first:7,every:11,hp:13,grow:.5,gap:.2,v:19,balls:100},
+ {need:10,net:35,big:555,sp:80,boss:[1600,2300,3000,3800],first:6,every:10,hp:15,grow:.6,gap:.18,v:20,balls:120},
+ {need:10,net:35,big:555,sp:100,boss:[1900,2500,3100,3800,4600],first:5,every:9.5,hp:16,grow:.62,gap:.16,v:21,balls:140}];
 const floorY=x=>x<MOUTH[0]?MY-(MOUTH[0]-x)*.36:x>MOUTH[1]?MY-(x-MOUTH[1])*.36:1e9;
 class Pour{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
-  this.x=206;this.tx=206;this.cool=.6;this.left=this.L.balls;this.balls=[];this.net=0;this.need=this.L.need;this.torn=0;this.pipe=[];this.ammo=12;this.fire=0;
-  this.foes=[];this.spawn=.5;this.boss=null;this.bossDone=false;this.id=0;this.kills=0;this.bigX=200;this.shake=0}
+  this.x=206;this.tx=206;this.cool=.6;this.left=this.L.balls;this.balls=[];this.net=0;this.need=this.L.need;this.torn=0;this.pipe=[];this.ammo=60;this.fire=0;this.burn=0;
+  this.foes=[];this.spawn=0;this.sent=0;this.down=0;this.id=0;this.kills=0;this.bigX=200;this.shake=0;
+  // the crowd is already on its way: it reaches from the edge of the screen far off to the right
+  for(let x=300;x<FAR;x+=this.L.v*this.L.gap)this.crab(x);this.chiefs()}
  bigAt(t){const a=X0+BIGW+22,b=X1-BIGW-14,w=(b-a)*2,p=((t*this.L.sp+90)%w+w)%w;return a+(p<b-a?p:w-p)}
- add(kind,hp){this.foes.push({id:this.id++,kind,x:392,y:GY-22+this.r()*20-(kind==='boss'?0:0),hp,max:hp,v:kind==='boss'?15:this.L.v+this.r()*5,hit:0})}
- mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,CAPB-this.balls.length));let left=tot;
+ crab(x){const hp=Math.round(this.L.hp+this.L.grow*(this.t+Math.max(0,x-EDGE)/this.L.v));this.foes.push({id:this.id++,kind:'crab',x:x+this.r()*14,y:GY-46+this.r()*40,hp,max:hp,v:this.L.v*(.94+this.r()*.12),hit:0})}
+ // chief number i crosses the screen's edge at first+i*every seconds
+ chiefs(){const L=this.L;while(this.sent<L.boss.length){const x=EDGE+20+15*(L.first+this.sent*L.every-this.t);if(x>FAR)return;const hp=L.boss[this.sent++];this.foes.push({id:this.id++,kind:'boss',x,y:GY-22,hp,max:hp,v:15,hit:0,seen:false})}}
+ mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,90,CAPB-this.balls.length));let left=tot;
   for(let i=0;i<k;i++){const n=Math.floor(left/(k-i));left-=n;if(!i){b.n=n;continue}
    this.balls.push({x:b.x+(this.r()-.5)*16,y:b.y+this.r()*7,vx:(this.r()-.5)*90,vy:b.vy*(.5+this.r()*.5),n,g:b.g,net:false})}}
  update(dt){this.t+=dt;
@@ -84,26 +90,25 @@ class Pour{
    // the post right of the net and the ends of the small gates
    if(b.y>NY-14&&b.y<492){if(b.x<NX[1]+4+R&&b.x>NX[1]-4){b.x=NX[1]+4+R;b.vx=Math.abs(b.vx)*.4+14}else if(b.x<=NX[1]-4&&b.x>NX[1]-4-R){b.x=NX[1]-4-R;b.vx=-Math.abs(b.vx)*.4}}
    if(!this.torn&&b.x<NX[1]&&y0<=NY&&b.y>NY){b.net=true;b.x=X0+10+(this.net*29+this.r()*9)%(NX[1]-X0-24);b.y=NY-R-Math.floor(this.net/6)*7-this.r()*3;b.vx=b.vy=0;this.net+=b.n;this.ev.push({k:'net',left:this.need-this.net});
-    if(this.net>=this.need){this.torn=2.2;this.net=0;this.need+=this.L.more;for(const q of this.balls)if(q.net){q.net=false;q.vy=20;q.vx=(this.r()-.5)*40}this.ev.push({k:'tear'})}continue}
-   if(b.x<NX[1])for(let j=0;j<4;j++)if(y0<=NETG[j]&&b.y>NETG[j]&&!(b.g>>j&1)){b.g|=1<<j;this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}
-   if(b.x>SX)for(let j=0;j<2;j++)if(y0<=SIDE[j][0]&&b.y>SIDE[j][0]&&!(b.g>>(4+j)&1)){b.g|=16<<j;this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:4+j,x:b.x,y:b.y})}
-   if(y0<=BIGY&&b.y>BIGY&&Math.abs(b.x-this.bigX)<BIGW&&!(b.g>>6)){b.g|=64;if(b.n<4||!(b.g&15)){this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}}
+    if(this.net>=this.need){this.torn=2.2;this.net=0;for(const q of this.balls)if(q.net){q.net=false;q.vy=20;q.vx=(this.r()-.5)*40}this.ev.push({k:'tear'})}continue}
+   if(b.x<NX[1])for(let j=0;j<5;j++)if(y0<=NETG[j]&&b.y>NETG[j]&&!(b.g>>j&1)){b.g|=1<<j;this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}
+   if(b.x>SX)for(let j=0;j<2;j++)if(y0<=SIDE[j][0]&&b.y>SIDE[j][0]&&!(b.g>>(5+j)&1)){b.g|=32<<j;this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:5+j,x:b.x,y:b.y})}
+   if(y0<=BIGY&&b.y>BIGY&&Math.abs(b.x-this.bigX)<BIGW&&!(b.g>>7)){b.g|=128;this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}
    const f=floorY(b.x);if(b.y>f-R){b.y=f-R;b.vy=0;const d=b.x<MOUTH[0]?1:-1;b.vx+=(d*150-b.vx)*Math.min(1,dt*7)}
    if(b.y>MY+4){this.balls.splice(i,1);this.pipe.push({t:0,n:b.n,o:this.r()})}}
-  for(let i=this.pipe.length-1;i>=0;i--){const p=this.pipe[i];if((p.t+=dt/TRIP)>=1){this.pipe.splice(i,1);this.ammo=Math.min(MAG,this.ammo+p.n);this.ev.push({k:'load',n:p.n})}}
+  for(let i=this.pipe.length-1;i>=0;i--){const p=this.pipe[i];if((p.t+=dt/TRIP)>=1){this.pipe.splice(i,1);this.ammo+=p.n;if(this.ammo>FEVER)this.burn=Math.max(this.burn,.12,Math.log(this.ammo/FEVER)/28);this.ev.push({k:'load',n:p.n})}}
   // foes
   const L=this.L;
-  if((this.spawn-=dt)<=0&&!this.bossDone){this.spawn+=L.gap*(this.boss?1.5:Math.max(.42,1-this.t*.014));this.add('crab',Math.round(L.hp+L.grow*this.t))}
-  if(!this.boss&&this.t>=L.bossT){this.add('boss',L.boss);this.boss=this.foes[this.foes.length-1];this.ev.push({k:'boss'})}
-  for(const f of this.foes){f.x-=f.v*(f.kind==='boss'&&f.x<290?.55:1)*dt;f.hit=Math.max(0,f.hit-dt*6)}
-  // the gunner: the more ammo waits, the heavier each shot
-  if((this.fire-=dt)<=0&&this.ammo>0&&this.foes.length){let a=Math.max(1,Math.ceil(this.ammo/16));this.fire=this.ammo>60?.075:.2;
-   const q=this.foes.filter(f=>f.x<(f.kind==='boss'?318:372)).sort((p,s)=>p.x-s.x);if(q.length){this.ammo-=a;let d=a*2.4;this.ev.push({k:'shot',a,x:q[0].x,y:q[0].y,big:q[0].kind==='boss'});
-    for(const f of q){const h=Math.min(d,f.hp);f.hp-=h;f.hit=1;d-=h;if(f.kind!=='boss')f.x+=Math.min(3,h*.2);if(d<=0)break}}else this.fire=.05}
-  for(let i=this.foes.length-1;i>=0;i--){const f=this.foes[i];if(f.hp>0)continue;this.foes.splice(i,1);this.kills++;this.ev.push({k:'kill',x:f.x,y:f.y,boss:f.kind==='boss'});if(f.kind==='boss'){this.bossDone=true;this.state='win';this.ev.push({k:'win'});return}}
+  for(this.spawn-=dt;this.spawn<=0;this.spawn+=L.gap)this.crab(FAR);this.chiefs();
+  for(const f of this.foes){f.x-=f.v*(f.kind==='boss'&&f.x<290?.6:1)*dt;if(f.kind==='boss'&&!f.seen&&f.x<EDGE){f.seen=true;this.ev.push({k:'boss'})}f.hit=Math.max(0,f.hit-dt*6)}
+  // the gunner: the more ammo waits, the heavier each shot. Past FEVER every shot hits as hard as it can, and the heap burns down in about three seconds however big it was
+  if((this.fire-=dt)<=0&&this.ammo>0&&this.foes.length){const hot=this.ammo>FEVER,a=Math.max(1,Math.ceil(this.ammo*(hot?this.burn:.045)));if(!hot)this.burn=0;this.fire=this.ammo>60?.075:.16;
+   const q=this.foes.filter(f=>f.x<(f.kind==='boss'?340:EDGE)).sort((p,s)=>p.x-s.x);if(q.length){this.ammo=Math.max(0,this.ammo-a);let d=Math.min(HIT,a);this.ev.push({k:'shot',a,x:q[0].x,y:q[0].y,big:q[0].kind==='boss'});
+    for(const f of q){const h=Math.min(d,f.hp);f.hp-=h;f.hit=1;d-=h;if(f.kind!=='boss')f.x+=Math.min(3,h*.12);if(d<=0)break}}else this.fire=.05}
+  for(let i=this.foes.length-1;i>=0;i--){const f=this.foes[i];if(f.hp>0)continue;this.foes.splice(i,1);this.kills++;this.ev.push({k:'kill',x:f.x,y:f.y,boss:f.kind==='boss'});if(f.kind==='boss'&&++this.down===L.boss.length){this.state='win';this.ev.push({k:'win'});return}}
   if(this.foes.some(f=>f.x<CREW+(f.kind==='boss'?26:14))){this.state='lose';this.ev.push({k:'lose'})}}}
-/* Plays by itself. It pours into the net while the path is clear; when something gets close it times its drops onto the big sliding gate. */
-const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0)));if(near>215&&g.torn<.3||g.need-g.net<4&&near>130)return 118;
+/* Plays by itself. It pours into the net when there is time to fill it before anything gets close; otherwise it times its drops onto the big sliding gate. */
+const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0)));if(g.need-g.net<=(near-105)/17)return 118;
  const x=g.bigAt(g.t+.72+Math.max(0,g.cool));return x<176?206:x};
 </script>
 <script>
@@ -116,7 +121,7 @@ let sd=7;const sr=(a=0,b=1)=>{sd=sd*16807%2147483647;return a+sd/2147483647*(b-a
 const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 const poly=(g,p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()};
 const txt=(g,s,x,y,size,fill='#fff',line=INK)=>{g.font=`900 ${size}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.26;g.strokeStyle=line;g.strokeText(s,x,y);g.fillStyle=fill;g.fillText(s,x,y)};
-function resize(){DPR=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;cv.style.width=w+'px';cv.style.height=h+'px';S=Math.min(w/360,h/720);OX=(w-360*S)/2;OY=(h-720*S)*.4;paint()}
+function resize(){DPR=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;cv.style.width=w+'px';cv.style.height=h+'px';S=Math.min(w/360,h/720);OX=(w-360*S)/2;OY=(h-720*S)*.4;paint();crabSheet()}
 addEventListener('resize',resize);
 /* ---- the still picture ---- */
 function paint(){bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const g=bg.getContext('2d'),k=S*DPR;g.setTransform(k,0,0,k,OX*DPR,OY*DPR);sd=7;
@@ -144,7 +149,7 @@ function paint(){bg=document.createElement('canvas');bg.width=cv.width;bg.height
  const wood=(p)=>{g.fillStyle='#a8705a';poly(g,p);g.fill();g.strokeStyle=INK;g.lineWidth=3;g.stroke()};
  g.fillStyle='#0f2632';poly(g,[X0-4,floorY(X0),MOUTH[0],MY,MOUTH[0],B,L,B,L,floorY(X0)]);g.fill();poly(g,[X1+4,floorY(X1),MOUTH[1],MY,MOUTH[1],B,Rt,B,Rt,floorY(X1)]);g.fill();
  wood([X0-6,floorY(X0)-2,MOUTH[0]-2,MY,MOUTH[0]-2,MY+17,X0-6,floorY(X0)+17]);wood([X1+6,floorY(X1)-2,MOUTH[1]+2,MY,MOUTH[1]+2,MY+17,X1+6,floorY(X1)+17]);
- wood([X1,GY+22,X1+400,GY+22,X1+400,B,X1,B]);g.strokeStyle='rgba(43,26,46,.35)';g.lineWidth=2;for(let y=GY+50;y<B;y+=43){g.beginPath();g.moveTo(X1+2,y+sr(-3,3));g.lineTo(Rt,y+sr(-3,3));g.stroke()}
+ wood([X1,GY+22,X1+1600,GY+22,X1+1600,B,X1,B]);g.strokeStyle='rgba(43,26,46,.35)';g.lineWidth=2;for(let y=GY+50;y<B;y+=43){g.beginPath();g.moveTo(X1+2,y+sr(-3,3));g.lineTo(Rt,y+sr(-3,3));g.stroke()}
  wood([X0-9,GY+22,X0,GY+22,X0,floorY(X0)+4,X0-9,floorY(X0)+4]);
  // the posts beside the net and under the small gates
  wood([NX[1]-4,NY-14,NX[1]+4,NY-14,NX[1]+4,492,NX[1]-4,492]);for(const[y]of SIDE)wood([SX-8,y-15,SX,y-15,SX,y+15,SX-8,y+15]);
@@ -160,6 +165,8 @@ function pipe(g){const run=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin=
 const along=t=>{let len=[],sum=0;for(let i=1;i<PATH.length;i++){const l=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);len.push(l);sum+=l}let d=t*sum;for(let i=0;i<len.length;i++){if(d<=len[i]||i===len.length-1){const k=d/len[i];return[PATH[i][0]+(PATH[i+1][0]-PATH[i][0])*k,PATH[i][1]+(PATH[i+1][1]-PATH[i][1])*k]}d-=len[i]}};
 /* ---- moving things ---- */
 const shotPic=(()=>{const m=document.createElement('canvas');m.width=m.height=48;const g=m.getContext('2d');g.scale(3,3);g.fillStyle=INK;g.beginPath();g.arc(8,8,6.6,0,TAU);g.fill();const q=g.createRadialGradient(6,5.5,.5,8,8,6);q.addColorStop(0,'#fff6c8');q.addColorStop(.35,'#ffc845');q.addColorStop(1,'#e0701c');g.fillStyle=q;g.beginPath();g.arc(8,8,5.5,0,TAU);g.fill();return m})();
+// 1234 -> 1.2K, 52521875 -> 53M
+const big=n=>{n=Math.floor(n);let u=0;while(n>=1000&&u<5){n/=1000;u++}return(u&&n<9.95?n.toFixed(1):String(Math.round(n)))+['','K','M','B','T','Q'][u]};
 const ball=(x,y,s=1)=>c.drawImage(shotPic,x-8*s,y-8*s,16*s,16*s);
 function gate(x,y,w,h,s,col,glow,f){c.save();if(glow){const o=c.createRadialGradient(x,y,4,x,y,54);o.addColorStop(0,'rgba(255,90,210,.6)');o.addColorStop(1,'rgba(255,90,210,0)');c.fillStyle=o;c.fillRect(x-54,y-54,108,108)}const q=c.createLinearGradient(0,y-h/2,0,y+h/2);q.addColorStop(0,f>0?'#fff':'#fff8');q.addColorStop(.18,col);q.addColorStop(1,col);c.fillStyle=col;c.globalAlpha=.92;c.fillRect(x-w/2,y-h/2,w,h);c.fillStyle=q;c.fillRect(x-w/2,y-h/2,w,h);c.globalAlpha=Math.min(1,f);c.fillStyle='#fff';c.fillRect(x-w/2,y-h/2,w,h);c.restore();c.strokeStyle=INK;c.lineWidth=2;c.strokeRect(x-w/2,y-h/2,w,h);txt(c,s,x,y+.5,h*.86*(1+f*.25))}
 function bucket(x,y,n){c.save();c.translate(x,y);
@@ -177,15 +184,19 @@ function gunner(x,y,r,a){c.save();c.translate(x,y);const bob=Math.sin(T*5)*.8;
  c.fillStyle='#a79bb0';for(const s of[-19,-4]){c.beginPath();c.arc(s,-45,4.6,0,TAU);c.fill();c.stroke()}c.beginPath();c.ellipse(-11,-35,13.5,11.5,0,0,TAU);c.fill();c.stroke();c.fillStyle='#3b3040';c.beginPath();c.ellipse(-8,-34,11,4.8,.05,0,TAU);c.fill();c.fillStyle='#fff';for(const s of[-12,-3]){c.beginPath();c.arc(s,-34.5,2.7,0,TAU);c.fill()}c.fillStyle='#111';for(const s of[-11.2,-2.2]){c.beginPath();c.arc(s,-34.3,1.5,0,TAU);c.fill()}c.fillStyle='#efe6ea';c.beginPath();c.ellipse(0,-29,5,3.6,0,0,TAU);c.fill();c.fillStyle='#111';c.beginPath();c.arc(4,-30.5,1.8,0,TAU);c.fill();
  c.fillStyle='#e8433f';c.beginPath();c.moveTo(-24,-39);c.quadraticCurveTo(-11,-52,2,-40);c.quadraticCurveTo(-11,-44,-24,-39);c.fill();c.stroke();poly(c,[-24,-39,-33,-35+Math.sin(T*9)*2,-28,-42]);c.fill();c.stroke();c.restore();
  // the brass gun, fatter when a lot of ammo waits
- const f=1+Math.min(.45,a/900);c.save();c.translate(12-r*7,-15);c.scale(f,f);const q=c.createLinearGradient(0,-8,0,8);q.addColorStop(0,'#ffe9a8');q.addColorStop(.4,'#e9a23d');q.addColorStop(1,'#9a5418');c.fillStyle=q;rr(c,-10,-7.5,32,15,5);c.fill();c.stroke();rr(c,19,-9.5,7,19,2.5);c.fill();c.stroke();c.restore();
+ const f=1+Math.min(.6,Math.log10(1+a)*.1);c.save();c.translate(12-r*7,-15);c.scale(f,f);const q=c.createLinearGradient(0,-8,0,8);q.addColorStop(0,'#ffe9a8');q.addColorStop(.4,'#e9a23d');q.addColorStop(1,'#9a5418');c.fillStyle=q;rr(c,-10,-7.5,32,15,5);c.fill();c.stroke();rr(c,19,-9.5,7,19,2.5);c.fill();c.stroke();c.restore();
  c.fillStyle='#7a4630';c.beginPath();c.arc(8,-5,7.5,0,TAU);c.fill();c.stroke();c.fillStyle='#ffd15a';c.beginPath();c.arc(8,-5,2.4,0,TAU);c.fill();
  if(r>.25){c.save();c.translate(44*f,-15);c.scale(.6+r,.6+r);c.fillStyle='#fff3b0';c.beginPath();for(let i=0;i<14;i++){const a=i*TAU/14+T*20,d=i%2?6:15;c.lineTo(Math.cos(a)*d,Math.sin(a)*d)}c.fill();c.restore()}c.restore()}
-function crab(f){const w=Math.sin(T*13+f.id*2),y=f.y+16;c.save();c.translate(f.x,y);c.fillStyle='rgba(60,20,40,.28)';c.beginPath();c.ellipse(0,1,13,3,0,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=1.9;
+function crabPic(c,A,w){c.fillStyle='rgba(60,20,40,.28)';c.beginPath();c.ellipse(0,1,13,3,0,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=1.9;
  for(const s of[-1,1])for(let i=0;i<3;i++){c.beginPath();c.moveTo(s*7,-6);c.lineTo(s*(11+i*2),-7+i*2);c.lineTo(s*(12+i*2.4)+w*(i%2?1.5:-1.5),1);c.stroke()}
- const A=f.hit>.5?'#fff':['#2fb7a3','#7a5be0','#e2577e'][f.id%3];c.translate(0,-w*.8);for(const s of[-1,1]){c.fillStyle=A;c.beginPath();c.arc(s*13,-15+w*s*1.6,5.4,s>0?-1:-2.1+Math.PI*0-.1,s>0?4.2:3.2);c.fill();c.stroke();c.beginPath();c.moveTo(s*7,-10);c.lineTo(s*11,-13);c.stroke()}
+ c.translate(0,-w*.8);for(const s of[-1,1]){c.fillStyle=A;c.beginPath();c.arc(s*13,-15+w*s*1.6,5.4,s>0?-1:-2.1+Math.PI*0-.1,s>0?4.2:3.2);c.fill();c.stroke();c.beginPath();c.moveTo(s*7,-10);c.lineTo(s*11,-13);c.stroke()}
  c.fillStyle=A;c.beginPath();c.ellipse(0,-9,11,7.6,0,0,TAU);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-3,-12.5,4.5,1.9,-.3,0,TAU);c.fill();
  for(const s of[-3.6,2.6]){c.beginPath();c.moveTo(s,-15);c.lineTo(s-.6,-19);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(s-.6,-20.5,3,0,TAU);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.arc(s-1.7,-20.3,1.3,0,TAU);c.fill()}
- if(f.hp<f.max){c.fillStyle=INK;c.fillRect(-11,-31,22,4.4);c.fillStyle='#ff5a4e';c.fillRect(-10,-30,20*f.hp/f.max,2.4)}c.restore()}
+}
+// a crowd is drawn from ready-made pictures: three colours by six steps of the walk, and white ones for a hit
+let crabs=null;const STEP=6,CW=40,CH=36;
+function crabSheet(){crabs=[];const k=S*DPR;for(const A of['#2fb7a3','#7a5be0','#e2577e','#fff'])for(let i=0;i<STEP;i++){const m=document.createElement('canvas');m.width=Math.ceil(CW*k);m.height=Math.ceil(CH*k);const g=m.getContext('2d');g.setTransform(k,0,0,k,CW/2*k,(CH-5)*k);crabPic(g,A,Math.sin(i/STEP*TAU));crabs.push(m)}}
+function crab(f){const y=f.y+16,i=Math.floor(T*13/TAU*STEP+f.id*2)%STEP;c.drawImage(crabs[(f.hit>.5?3:f.id%3)*STEP+i],f.x-CW/2,y-CH+5,CW,CH);c.fillStyle=INK;c.fillRect(f.x-11,y-31,22,4);c.fillStyle='#ff4a3e';c.fillRect(f.x-10,y-30,20*f.hp/f.max,2)}
 // the hermit crab chief carries a broken lighthouse for a shell
 function chief(f){const w=Math.sin(T*5);c.save();c.translate(f.x,GY+3);if(f.hit>.6)c.translate(rnd(-1,1),0);c.fillStyle='rgba(60,20,40,.32)';c.beginPath();c.ellipse(8,0,50,7,0,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=3;c.lineJoin='round';
  c.save();c.translate(18,-22+w*1.2);c.rotate(.16+w*.02);for(let i=0;i<4;i++){const a=27-i*3.6,b=a-3.6,y=-i*17;c.fillStyle=i%2?'#e8433f':'#fff1e0';poly(c,[-a,y,a,y,b,y-17,-b,y-17]);c.fill();c.stroke()}c.fillStyle='#5b6d86';rr(c,-17,-75,34,8,2);c.fill();c.stroke();const q=c.createRadialGradient(0,-84,2,0,-84,34);q.addColorStop(0,'rgba(255,250,190,.95)');q.addColorStop(1,'rgba(255,230,120,0)');c.fillStyle=q;c.beginPath();c.arc(0,-84,34,0,TAU);c.fill();c.fillStyle='#ffe66b';rr(c,-9,-90,18,15,2);c.fill();c.stroke();c.fillStyle='#e8433f';poly(c,[-14,-90,0,-104,14,-90]);c.fill();c.stroke();c.fillStyle='#3b3040';rr(c,-6,-16,12,16,5);c.fill();c.restore();
@@ -194,7 +205,7 @@ function chief(f){const w=Math.sin(T*5);c.save();c.translate(f.x,GY+3);if(f.hit>
  for(const[x,y,s,a]of[[-41,-24+w*4,1.35,.2],[-32,-50-w*5,1,-.5]]){c.save();c.translate(x,y);c.rotate(a+w*.12);c.scale(s,s);c.beginPath();c.moveTo(9,7);c.quadraticCurveTo(-13,17,-19,-3);c.lineTo(-7,2);c.lineTo(-15,-13);c.quadraticCurveTo(10,-16,12,0);c.closePath();c.fill();c.stroke();c.restore()}
  for(const s of[-22,-9]){c.beginPath();c.moveTo(s,-38);c.lineTo(s-3,-51);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(s-3,-54,6,0,TAU);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.arc(s-5.4,-53.4,2.7,0,TAU);c.fill();c.beginPath();c.lineWidth=3.4;c.moveTo(s-10,-61+(s<-15?0:3));c.lineTo(s+3,-61+(s<-15?4:0));c.stroke();c.lineWidth=3}
  c.beginPath();c.arc(-20,-22,6,.3,2.6);c.stroke();c.restore();
- const bx=clamp(f.x-30,96,226);c.fillStyle=INK;rr(c,bx,60,124,13,5);c.fill();c.fillStyle='#5b2438';rr(c,bx+2.5,62.5,119,8,3);c.fill();c.fillStyle='#ff4f45';rr(c,bx+2.5,62.5,Math.max(3,119*f.hp/f.max),8,3);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.fillRect(bx+4,63.5,Math.max(0,116*f.hp/f.max),2)}
+ const bx=Math.max(96,innerWidth>innerHeight?f.x-50:clamp(f.x-30,96,226));if(f.x>EDGE+40&&innerWidth<=innerHeight)return;c.fillStyle=INK;rr(c,bx,60,124,13,5);c.fill();c.fillStyle='#5b2438';rr(c,bx+2.5,62.5,119,8,3);c.fill();c.fillStyle='#ff4f45';rr(c,bx+2.5,62.5,Math.max(3,119*f.hp/f.max),8,3);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.fillRect(bx+4,63.5,Math.max(0,116*f.hp/f.max),2)}
 function netDraw(){const g=game,k=g.net/g.need,on=g.torn<=0;sag+=(k*9-sag)*.2;c.lineJoin='round';
  if(on){const col=`rgb(${Math.round(240)},${Math.round(232-150*k)},${Math.round(214-120*k)})`;c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=2.4;const P=new Path2D();P.moveTo(NX[0],NY);P.quadraticCurveTo((NX[0]+NX[1])/2-2,NY+sag*2,NX[1]-4,NY);P.lineTo(NX[1]-4,NY+15);P.quadraticCurveTo((NX[0]+NX[1])/2-2,NY+17+sag*2,NX[0],NY+15);P.closePath();c.fill(P);c.save();c.clip(P);c.lineWidth=1;c.strokeStyle='rgba(80,40,50,.3)';for(let i=-3;i<16;i++){c.beginPath();c.moveTo(NX[0]+i*8,NY-4);c.lineTo(NX[0]+i*8+26,NY+38);c.moveTo(NX[0]+i*8+26,NY-4);c.lineTo(NX[0]+i*8,NY+38);c.stroke()}c.restore();c.lineWidth=2.4;c.strokeStyle=INK;c.stroke(P);txt(c,String(g.need-g.net),(NX[0]+NX[1])/2-2,NY+8+sag,13+(k>.8?Math.sin(T*18)*1.5:0),'#fff')}
  else{const a=Math.min(1,(2.2-g.torn)*5);c.fillStyle='#f08a72';c.strokeStyle=INK;c.lineWidth=2;for(const s of[0,1]){const x=s?NX[1]-4:NX[0],d=s?-1:1;poly(c,[x,NY,x+d*18,NY+4+a*9,x+d*9,NY+15+a*18,x+d*3,NY+20+a*8,x,NY+15]);c.fill();c.stroke()}}}
@@ -202,15 +213,17 @@ function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,
  // the load riding the pipe
  for(const p of g.pipe){const[x,y]=along(p.t);ball(x+(p.o-.5)*5,y,.72)}
  // above ground
- const fs=[...g.foes].sort((a,b)=>(a.kind==='boss'?0:a.y)-(b.kind==='boss'?0:b.y));for(const f of fs)f.kind==='boss'?chief(f):crab(f);
+ const Rt=(innerWidth-OX)/S+60,fs=g.foes.filter(f=>f.x<Rt).sort((a,b)=>(a.kind==='boss'?0:a.y)-(b.kind==='boss'?0:b.y)||b.x-a.x);for(const f of fs)f.kind==='boss'?chief(f):crab(f);
  gunner(CREW-20,GY+4,recoil,g.ammo);
  for(const p of parts)if(p.k==='shot'){c.strokeStyle='rgba(255,220,120,.85)';c.lineWidth=2.5*p.s;c.beginPath();c.moveTo(p.x-p.vx*.03,p.y);c.lineTo(p.x,p.y);c.stroke();ball(p.x,p.y,.5+p.s*.25)}
  // an ammo plate over the gunner
- {const a=g.ammo,s=a>=MAG?'MAX':String(Math.floor(a)),low=a<6;c.fillStyle=INK;rr(c,20,118,64,22,8);c.fill();c.fillStyle=low?(T%.4<.2?'#e8433f':'#7a2a34'):'#3a2540';rr(c,22,120,60,18,6);c.fill();ball(33,129,.85);txt(c,s,59,129.5,13,a>=MAG?'#ffe45a':'#fff')}
+ {const a=g.ammo,s=big(a),low=a<6,hot=a>FEVER;c.fillStyle=INK;rr(c,20,118,64,22,8);c.fill();c.fillStyle=low?(T%.4<.2?'#e8433f':'#7a2a34'):'#3a2540';rr(c,22,120,60,18,6);c.fill();ball(33,129,.85);txt(c,s,59,129.5,hot?14.5+Math.sin(T*22):13,hot?'#ffe45a':'#fff')}
+ // one little lighthouse for every chief of this level, gray once it has fallen
+ {const n=g.L.boss.length;for(let i=0;i<n;i++){const x=(innerWidth-OX-92)/S-(n-1-i)*17,y=(26-OY)/S;c.save();c.translate(x,y);c.globalAlpha=i<g.down?.4:1;c.strokeStyle=INK;c.lineWidth=2;c.fillStyle=i<g.down?'#8a8494':'#e8433f';poly(c,[-6,8,-4,-6,4,-6,6,8]);c.fill();c.stroke();c.fillStyle=i<g.down?'#8a8494':'#ffe66b';c.fillRect(-3,-11,6,5);c.strokeRect(-3,-11,6,5);c.restore()}}
  // the cave
- NETG.forEach((y,j)=>{gate((NX[0]+NX[1]-4)/2,y,NX[1]-4-NX[0],18,'×'+g.L.net,'#20b38e',0,flash[j]||0)});
- SIDE.forEach(([y,m],j)=>gate((SX+X1)/2,y,X1-SX,18,'×'+m,'#3f8df0',0,flash[4+j]||0));
- {const x=g.bigX,h=bigF;c.save();c.strokeStyle='rgba(255,255,255,.16)';c.setLineDash([3,6]);c.lineWidth=2;c.beginPath();c.moveTo(X0+22,BIGY);c.lineTo(X1-14,BIGY);c.stroke();c.restore();gate(x,BIGY,BIGW*2,23,'×'+g.L.big,`hsl(${318+Math.sin(T*3)*22} 88% 58%)`,1,h);for(const s of[-1,1]){c.fillStyle='#dfe7f2';c.strokeStyle=INK;c.lineWidth=2.2;rr(c,x+s*(BIGW+3)-4,BIGY-17,8,34,3);c.fill();c.stroke()}}
+ NETG.forEach((y,j)=>{gate((NX[0]+NX[1]-4)/2,y,NX[1]-4-NX[0],17,'×'+g.L.net,'#20b38e',0,flash[j]||0)});
+ SIDE.forEach(([y,m],j)=>gate((SX+X1)/2,y,X1-SX,18,'×'+m,'#3f8df0',0,flash[5+j]||0));
+ {const x=g.bigX,h=bigF;c.save();c.strokeStyle='rgba(255,255,255,.16)';c.setLineDash([3,6]);c.lineWidth=2;c.beginPath();c.moveTo(X0+22,BIGY);c.lineTo(X1-14,BIGY);c.stroke();c.restore();gate(x,BIGY,BIGW*2,21,'×'+g.L.big,`hsl(${318+Math.sin(T*3)*22} 88% 58%)`,1,h);for(const s of[-1,1]){c.fillStyle='#dfe7f2';c.strokeStyle=INK;c.lineWidth=2.2;rr(c,x+s*(BIGW+3)-4,BIGY-17,8,34,3);c.fill();c.stroke()}}
  for(const b of g.balls)if(!b.net){if(b.vy>240){c.strokeStyle='rgba(255,196,80,.5)';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(b.x,b.y-b.vy*.05);c.lineTo(b.x,b.y);c.stroke()}ball(b.x,b.y,b.n>1?1.12:.95)}else ball(b.x,b.y+sag*1.6*(1-((b.x-116)/52)**2),.95);
  netDraw();
  bucket(g.x,BY,g.left);
@@ -227,10 +240,10 @@ function events(){for(const e of game.ev){
   else if(e.k==='net'){sfx(260+(1-e.left/game.need)*420,.09,'sine',.09,1.2);noise(.025,.05,1200)}
   else if(e.k==='tear'){shake=.8;noise(.3,.35,500);sfx(180,.4,'sawtooth',.08,2.6);dots(118,NY+10,'#f08a72',22,150);toast={s:tr('tear'),t:0,y:318,z:30,c:'#ffe45a'};netN=0}
   else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){bigF=1;shake=Math.max(shake,.45);dots(e.x,BIGY,'#ff7ad0',14,150);nums.push({s:'×'+game.L.big,x:e.x,y:BIGY-24,t:0,life:.8,z:26,c:'#ff9ae0'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
-   if(e.k==='gate'&&T-gateT>.035){gateT=T;sfx([523,622,740,880,587,784][e.j]*rnd(.98,1.02),.07,'triangle',.05,1.3)}}
+   if(e.k==='gate'&&T-gateT>.035){gateT=T;sfx([523,622,740,880,1046,587,784][e.j]*rnd(.98,1.02),.07,'triangle',.05,1.3)}}
   else if(e.k==='load'){if(T-loadT>.05){loadT=T;sfx(rnd(300,360),.05,'square',.02,1.5);dots(42,GY-8,'#ffd15a',1,40)}}
-  else if(e.k==='shot'){recoil=1;const s=Math.min(2.6,.7+e.a*.09);parts.push({k:'shot',x:92,y:GY-12,vx:900,vy:(e.y+4-GY+12)/Math.max(.1,(e.x-92)/900)*.5,t:0,life:Math.max(.03,(e.x-92)/900),s});if(T-shotT>.055){shotT=T;sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.003),.06,700)}dots(e.x-6,e.big?e.y-14:e.y,'#ffe08a',2,70)}
-  else if(e.k==='kill'){dots(e.x,e.y+4,'#ff7a5c',e.boss?70:9,e.boss?240:110);sfx(e.boss?90:rnd(380,460),e.boss?.9:.1,e.boss?'sawtooth':'triangle',.07,.4);if(e.boss){shake=1.4;noise(.4,.7,150)}}
+  else if(e.k==='shot'){recoil=1;const s=Math.min(2.6,.7+e.a*.04);parts.push({k:'shot',x:92,y:GY-12,vx:900,vy:(e.y+4-GY+12)/Math.max(.1,(e.x-92)/900)*.5,t:0,life:Math.max(.03,(e.x-92)/900),s});if(T-shotT>.055){shotT=T;sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.0015),.06,700)}dots(e.x-6,e.big?e.y-14:e.y,'#ffe08a',2,70)}
+  else if(e.k==='kill'){dots(e.x,e.y+4,'#ff7a5c',e.boss?70:9,e.boss?240:110);sfx(e.boss?90:rnd(380,460),e.boss?.9:.1,e.boss?'sawtooth':'triangle',.07,.4);if(e.boss){toast={s:game.down+' / '+game.L.boss.length,t:0,y:150,z:34,c:'#ffe45a'};shake=1.4;noise(.4,.7,150)}}
   else if(e.k==='boss'){shake=.8;toast={s:tr('boss'),t:0,y:150,z:30,c:'#ff6a5a'};[110,104,98].forEach((f,i)=>sfx(f,.35,'sawtooth',.09,.8,i*.28));noise(.2,.5,120)}
   else if(e.k==='win'){[523,659,784,1047,1319].forEach((f,i)=>sfx(f,.24,'triangle',.09,1,i*.1));for(let i=0;i<80;i++)parts.push({k:'dot',x:rnd(30,330),y:rnd(60,300),vx:rnd(-80,80),vy:rnd(-180,-30),t:0,life:rnd(.8,1.7),c:['#ffd15a','#ff7ad0','#5cbcc4','#fff'][i&3],s:rnd(3,6)})}
   else if(e.k==='lose'){shake=1.2;noise(.3,.5,200);sfx(330,.6,'sawtooth',.07,.3);sfx(110,.7,'square',.06,.5,.3)}}
@@ -241,7 +254,7 @@ function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
  if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*60,X0,X1)}game.update(dt)}
  events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='dot')p.vy+=300*dt}
  for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>nums[i].life)nums.splice(i,1);
- if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);for(let i=0;i<6;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
+ if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);for(let i=0;i<7;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.3)showEnd(game.state==='win');
  if(!ready){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
 function start(l){level=l;game=new Pour(l);game.bigX=game.bigAt(0);parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
