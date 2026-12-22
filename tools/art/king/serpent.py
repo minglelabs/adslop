@@ -3,9 +3,14 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from world import *
 R0, PITCH = 41., 37.
 
-def skin(name, gloss=.42):
+def skin(name, gloss=.42, shaft=0.):
     m = mat(name, rough=gloss, spec=.24, sss=.10); m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (.5, 1., .15)
     a = node(m, 'ShaderNodeVertexColor', layer_name='col'); link(m, a.outputs[0], bsdf(m).inputs['Base Color'])
+    if shaft:                                                                                       # darker while it climbs the shaft on the right
+        e = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, e.outputs['Position'], s.inputs[0]); f = []
+        for axis, a0, a1 in (('Z', -360, -290), ('X', 590, 630), ('X', 780, 730)): r = node(m, 'ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); r.inputs['From Min'].default_value = a0*U; r.inputs['From Max'].default_value = a1*U; link(m, s.outputs[axis], r.inputs[0]); f.append(r.outputs[0])
+        p = node(m, 'ShaderNodeMath', operation='MULTIPLY'); link(m, f[0], p.inputs[0]); link(m, f[1], p.inputs[1]); q = node(m, 'ShaderNodeMath', operation='MULTIPLY'); link(m, p.outputs[0], q.inputs[0]); link(m, f[2], q.inputs[1])
+        x = node(m, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); link(m, q.outputs[0], x.inputs[0]); link(m, a.outputs[0], x.inputs[6]); x.inputs[7].default_value = (1-shaft, 1-shaft, 1-shaft, 1); link(m, x.outputs[2], bsdf(m).inputs['Base Color'])
     x = node(m, 'ShaderNodeTexNoise'); x.inputs['Scale'].default_value = 9; x.inputs['Detail'].default_value = 3; g = node(m, 'ShaderNodeTexCoord'); link(m, g.outputs['Object'], x.inputs['Vector'])
     b = node(m, 'ShaderNodeBump'); b.inputs['Strength'].default_value = .22; b.inputs['Distance'].default_value = .02; link(m, x.outputs['Fac'], b.inputs['Height']); link(m, b.outputs[0], bsdf(m).inputs['Normal']); return m
 def colours(o, c):
@@ -67,10 +72,8 @@ def head(npz, m):
             for l in range(n): g = l/n*2*math.pi; v.append(np.array(c)+r*(a*math.cos(q)+math.sin(q)*(u*math.cos(g)*1.0+w*math.sin(g)))*np.array(sc))
         f = [(i*n+l, i*n+(l+1) % n, (i+1)*n+(l+1) % n, (i+1)*n+l) for i in range(k) for l in range(n)]; return raw('ball', v, f, mt)
     ball_((18, -17, 0), 1, dark, (26, 5, 17)); white = mat('eye', '#f2c593', rough=.25, spec=.5); black = mat('pupil', '#0b0909', rough=.12, spec=.6); shine = mat('shine', '#ffffff', rough=.2, emit='#ffffff')
-    for z in (1, -1):
-        E = Z['eye'] if 'eye' in Z else (21., -4., 22., 13.); c = np.array((E[0], E[1], z*E[2])); r = E[3]; a = np.array((.66, .20, z*.86)) if 'eye' not in Z else np.array((.52, .36, z*.78)); q = (1, 1.14 if 'eye' not in Z else 1.24, 1); ball_(c, r, white, q); ball_(c, r*1.03, black, q, 32, .18, a); g = a+np.array((.20, .22 if "eye" not in Z else .02, 0)); g /= np.linalg.norm(g); ball_(c+g*r*1.008, r*.16, shine, (1, 1, 1), 16)
-        if 'eye' in Z:                                                                                 # the heavy lid that makes it look angry
-            l = ball_(c, r*1.13, m, q, 40, .25, (.38, .92, z*.30)); colours(l, np.tile(np.array([[.47, .66, .14]]), (len(l.data.vertices), 1)))
+    for z in (1, -1) if 'blind' not in Z else ():
+        E = Z['eye'] if 'eye' in Z else (21., -4., 22., 13.); c = np.array((E[0], E[1], z*E[2])); r = E[3]; a = np.array((.66, .20, z*.86)) if 'eye' not in Z else np.array((.50, .40, z*.78)); q = (1, 1.14 if 'eye' not in Z else 1.34, 1); ball_(c, r, white, q); ball_(c, r*1.03, black, q, 32, .18 if 'eye' not in Z else .205, a); g = a+np.array((.20, .22 if "eye" not in Z else .02, 0)); g /= np.linalg.norm(g); ball_(c+g*r*1.008, r*.16, shine, (1, 1, 1), 16)
     return e
 def place(e, pos, fwd, up, scale=1.):
     """puts the head at a game position, looking along fwd with up on top"""

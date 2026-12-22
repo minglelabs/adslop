@@ -1,12 +1,12 @@
 """The still parts of the puzzle's screen: blender -P layers.py -- all|front|shade|wood out.png"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from world import *
-X0, X1, Y0, Y1, PPU = -510, 1160, -340, 1060, 2.2
+X0, X1, Y0, Y1, PPU = -510, 1160, -340, 1060, float(os.environ.get('PPU', 2.2))
 def shot(px, x0=X0, x1=X1, y0=Y0, y1=Y1):
     """the game's own camera, showing more to every side: the lens is shifted so that the vanishing point stays put"""
     s = bpy.context.scene; w, h = x1-x0, y1-y0; c = camera(CX, CY, w, h, DIST, px); m = max(w, h); c.data.shift_x = ((x0+x1)/2-CX)/h; c.data.shift_y = -((y0+y1)/2-CY)/h; return c
 if __name__ == '__main__':
-    kind, out = args()[:2]; s = reset(160 if kind != 'shade' else 256)
+    kind, out = args()[:2]; s = reset(int(os.environ.get('SPP', 160 if kind != 'shade' else 256)))
     if kind == 'wood':
         # the boards: a long plank lying across the picture, 400 x 40 units
         world('#fff3e2', .55); sun(.1, .5, .95, 1.7, 40); r, H, W = rng(4), 400, 2000; y, x = np.mgrid[0:H, 0:W].astype(float); g = noise2(H, W, (24, 3), 5, 3)*.6+noise2(H, W, (90, 5), 6, 2)*.4; ring = np.sin((y/H*9+noise2(H, W, (3, 4), 7, 2)*5)*2*math.pi)*.5+.5

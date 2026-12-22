@@ -62,7 +62,7 @@ function allowed(req){
 const server=http.createServer((req,res)=>{
   const url=req.url.split('?')[0],send=(c,b='',h={})=>{res.writeHead(c,{'X-Content-Type-Options':'nosniff',...h});res.end(req.method==='HEAD'?undefined:b)},html={'Content-Type':'text/html; charset=utf-8'};
   // our own games run with our origin and may load their pictures and films from this server; games made from an ad (/g/...) stay in the sandbox and may load nothing
-  const own=maker.HEADERS['Content-Security-Policy'].replace('sandbox allow-scripts; ','').replace('img-src',"img-src 'self'").replace('media-src',"media-src 'self'"),game=page=>send(200,page,{...maker.HEADERS,'Content-Security-Policy':own});
+  const own=maker.HEADERS['Content-Security-Policy'].replace('sandbox allow-scripts; ','').replace('img-src',"img-src 'self'").replace('media-src',"media-src 'self'")+"; connect-src 'self'",game=page=>send(200,page,{...maker.HEADERS,'Content-Security-Policy':own});
   // a file from the disk. Safari only plays video that answers byte ranges
   const file=(f,h)=>fs.stat(f,(e,st)=>{if(e||!st.isFile())return send(404);
     const r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||''),a=r?+r[1]:0,b=r&&r[2]?Math.min(+r[2],st.size-1):st.size-1;
@@ -115,9 +115,9 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/wool')return game(wool);
   if(url==='/p/net')return game(net);
   if(url==='/p/pour')return game(pour);
-  // pictures and films of the games: site/assets/<game>/<file>, made by the scripts in tools/art
-  const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4))$/);
-  if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':art[2]==='mp4'?'video/mp4':'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
+  // pictures, films and models of the games: site/assets/<game>/<file>, made by the scripts in tools/art
+  const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4|bin|json))$/);
+  if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
   // the ads the home cards play: files in data/ads/cards, never in the repository
   const ad=url.match(/^\/ads\/([a-z]+)\.mp4$/);
   if(ad)return file(path.join(DIR,'ads/cards',ad[1]+'.mp4'),{'Content-Type':'video/mp4','Cache-Control':'max-age=3600'});

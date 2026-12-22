@@ -23,8 +23,11 @@ def hash_(i): i &= M32; i = imul(i ^ i >> 15, 0x2c1b3c6d); i = imul(i ^ i >> 12,
 P = Image.open(R+'/site/assets/king/pebbles.webp').convert('RGBA'); c = P.width//8; L = np.asarray(Image.open(R+'/site/assets/king/light.webp').convert('RGB')).astype(np.float32)/255; l0, t0, l1, t1 = art['light']
 S = [(CX+(x-CX)*ZF, CY+(y-CY)*ZF, r, i) for x, y, r, i in J['stones']]; k = K/2; o = Image.new('RGBA', (round((X1-X0)*K), round((Y1-Y0)*K))); D = ImageDraw.Draw(o)
 for x, y, r, i in S: q = r*1.55; D.ellipse([(x-q-X0)*K, (y-q-Y0)*K, (x+q-X0)*K, (y+q-Y0)*K], fill=(8, 6, 8, 255))
-for x, y, r, i in S:
-    p = i & 63; w = round(3*r*1.25*K); g = np.asarray(P.crop(((p & 7)*c, (p >> 3)*c, (p & 7)*c+c, (p >> 3)*c+c)).resize((w, w), Image.LANCZOS)).astype(np.float32).copy(); v = .90+hash_((i & 255)+7)*.18
-    lx, ly = min(max((x-l0)/(l1-l0), 0), .999)*L.shape[1], min(max((y-t0)/(t1-t0), 0), .999)*L.shape[0]; g[..., :3] *= np.array((v, v*.99, v*.965))*L[int(ly), int(lx)]*1.34; g = Image.fromarray(np.clip(g, 0, 255).astype(np.uint8), 'RGBA'); a, b = round((x-X0)*K-w/2), round((y-Y0)*K-w/2)
+def put(x, y, r, p, tint):
+    global o
+    w = round(3*r*1.25*K); g = np.asarray(P.crop(((p & 7)*c, (p >> 3)*c, (p & 7)*c+c, (p >> 3)*c+c)).resize((w, w), Image.LANCZOS)).astype(np.float32).copy()
+    lx, ly = min(max((x-l0)/(l1-l0), 0), .999)*L.shape[1], min(max((y-t0)/(t1-t0), 0), .999)*L.shape[0]; g[..., :3] *= np.array(tint)*L[int(ly), int(lx)]*1.34; g = Image.fromarray(np.clip(g, 0, 255).astype(np.uint8), 'RGBA'); a, b = round((x-X0)*K-w/2), round((y-Y0)*K-w/2)
     if a > -w and b > -w and a < o.width and b < o.height: t = Image.new('RGBA', (w, w)); t.paste(o.crop((a, b, a+w, b+w))); t.alpha_composite(g); o.paste(t, (a, b))
+for x, y, i, v in J['deeper']: put(CX+(x-CX)*ZF, CY+(y-CY)*ZF, 7.4/1.25, i, (v, v*.98, v*.97))      # the stones behind the stones
+for x, y, r, i in S: v = .93+hash_((i & 255)+7)*.11; put(x, y, r, i & 63, (v, v*.99, v*.965))
 o.save(sys.argv[3]+'/pile.png'); json.dump([X0, Y0, X1, Y1], open(sys.argv[3]+'/pile.json', 'w')); print(o.size, min(y for _, y, _, _ in S))

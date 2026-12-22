@@ -74,11 +74,11 @@ def slither(at0, s, L, skin, head, R=38., k=.80, gap=112., turn=None, jaw=0., li
     """one body and its head with the nose at s; the last stretch thins out to a point. turn: looks (this much towards the viewer, this much up) and leans its top at the viewer; gap: how far behind the nose the plates begin; lift: the head and neck are held this much above the floor"""
     def at(l):
         p, t, u = at0(l)
-        if lift: q = np.clip((np.asarray(l, float)-(s-270*k))/(190*k), 0, 1); p = p-np.array((0, lift*.22, 0))*(q*q*(3-2*q))[:, None]
+        if lift: q = np.clip((np.asarray(l, float)-(s-270*k))/(190*k), 0, 1); p = p-np.array((0, lift*.22, -30*(turn is not None)))*(q*q*(3-2*q))[:, None]
         return p, t, u
     end = s-L; o = serpent.body(at, s-gap*k, int((L-gap*k)/serpent.PITCH/.94)+1, skin, R, taper=lambda l: np.clip((l-end)/190., .14, 1)**.75*(neck+(1-neck)*np.clip((s-gap*k-l)/(130 if turn else 75), 0, 1))); p, _, u = at(np.array([s-64*k])); a, b = at0(np.array([s-105*k]))[0][0], at0(np.array([s-12*k]))[0][0]; f = nrm(b-a); u = u[0]
     if turn: w, up_, lean = turn; f = nrm(f+np.array((0, -up_, -w))); u = np.array((0, -1., -lean))
-    serpent.place(head, p[0]-np.array((0, lift*.78, 0)), f, u, k)
+    serpent.place(head, p[0]-np.array((0, lift*.78, 30*(turn is not None))), f, u, k)
     for c in head.children:
         if c.name.startswith('jaw') or c.name.startswith('under'): c.rotation_euler = (0, 0, -jaw)
     return o
@@ -86,7 +86,7 @@ def slither(at0, s, L, skin, head, R=38., k=.80, gap=112., turn=None, jaw=0., li
 # ---- the second shot: the game's own castle
 def set_b(M, arm_, D):
     w = mat('plank', rough=.62, spec=.25); r, H, W = rng(4), 400, 2000; g = noise2(H, W, (24, 3), 5, 3)*.6+noise2(H, W, (90, 5), 6, 2)*.4; k = np.clip(g*.8+.1, 0, 1)[..., None]; a = np.array((92, 62, 44.))*(1-k)+np.array((136, 98, 74.))*k; tiled(w, image('wood', a.transpose(1, 0, 2)/255), 80, 400, 0, 0, 'zy', image('woodh', k[..., 0].T, False), .5)
-    box(239.5, ROOM_T+1, -1, 252.5, FLOOR-.3, 160, w, 1.2)
+    box(239.5, ROOM_T+1, -1, 254.5, FLOOR-.3, 160, w, 1.2)
     b = BOARD; flat(D+'/board.png', b['x'], b['y'], b['x']+b['c']*b['t'], b['y']+b['r']*b['t'], -.6)
     z, (x0, y0, x1, y1) = pebbles.ZS, json.load(open(D+'/pile.json')); k = 1+z/DIST; flat(D+'/pile.png', CX+(x0-CX)*k, CY+(y0-CY)*k, CX+(x1-CX)*k, CY+(y1-CY)*k, z, True)
 def flat(path, x0, y0, x1, y1, z, clear=False):
@@ -107,14 +107,14 @@ def _s(f, kind, v):
 _S = np.array([_s(*n) for n in NOSE_B])[:, None]
 def snake_b(f, skin, head):
     at = serpent.frames(np.concatenate([_w, np.full((len(_w), 1), Z_B)], 1), (0, -1, -.45)); s = float(keys.pchip([n[0] for n in NOSE_B], _S, f)[0]); w = lambda *a: float(np.interp(f, a[0], a[1]))
-    return slither(at, s, 2400, skin, head, 42, 1.03, gap=104, neck=.74, turn=(w([118, 150, 240, 262], [.34, .38, .38, .15]), w([118, 200, 236, 244, 262], [-.06, 0, .06, .12, .3]), .24), jaw=w([118, 180, 204, 230, 237, 242, 247, 253], [-.21, -.20, -.08, .02, .25, .22, .04, -.16]), lift=w([118, 140, 190, 236, 246, 256, 262], [3, 5, 16, 27, 24, 8, 0]))
+    return slither(at, s, 2400, skin, head, w([110, 236, 262], [51, 51, 43]), 1.03, gap=112, neck=w([110, 236, 262], [.60, .60, .72]), turn=(w([118, 150, 240, 262], [.34, .38, .38, .15]), w([118, 200, 236, 244, 262], [-.06, 0, .06, .12, .3]), .40), jaw=w([118, 180, 204, 230, 237, 242, 247, 253], [-.21, -.20, -.08, .02, .25, .22, .04, -.16]), lift=w([118, 140, 190, 236, 246, 256, 262], [3, 5, 16, 27, 24, 8, 0]))
 SHUT = ([0, 236, 239, 241, 243, 245, 247, 249, 300], [0, 0, 6.4, 10.4, 36, 61, 85, 90, 90])
 def shut(f):
     """how far the steel arm has swung shut, 0..1"""
     return float(keys.pchip(SHUT[0], np.array(SHUT[1], float)[:, None], f)[0])/90
 
 def run():
-    D, out, shot, *r = args(); L = [int(v) for v in r[0].split(',')] if ',' in r[0] else list(range(int(r[0]), int(r[1])+1, int(r[2]) if len(r) > 2 else 1)); s = reset(SPP); M = materials() if shot == 'B' else materials(BRICK_A, *TONE_A); skin = serpent.skin('snake'); cam = camera(CX, CY, 650, 813, DIST, 1.3); g = King(D+'/king.npz'); tr = dict(A=keys.track(keys.A), B=keys.track(keys.B)); head = serpent.head(D+('/head.npz' if shot == 'A' else '/head2.npz'), skin)
+    D, out, shot, *r = args(); L = [int(v) for v in r[0].split(',')] if ',' in r[0] else list(range(int(r[0]), int(r[1])+1, int(r[2]) if len(r) > 2 else 1)); s = reset(SPP); M = materials() if shot == 'B' else materials(BRICK_A, *TONE_A, sink=False); skin = serpent.skin('snake', shaft=0. if shot == 'A' else .30); cam = camera(CX, CY, 650, 813, DIST, 1.3); g = King(D+'/king.npz'); tr = dict(A=keys.track(keys.A), B=keys.track(keys.B)); head = serpent.head(D+('/head.npz' if shot == 'A' else '/head2.npz'), skin)
     if shot == 'A':
         c = set_a(M); lights(); world('#fff3e2', .62); top = lid(M, 375, 552.5, 68); at, nose, LN = snake_a(c); way2 = serpent.frames([(2600, 961), (-3000, 961)][:2], (0, -1, -.35))
     else: wall(M); frame(M); arm_ = arm(M); gate(M); lights(); set_b(M, arm_, D)

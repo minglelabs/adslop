@@ -66,11 +66,11 @@ class King:
     def ik(a, w, l1, l2, pole):
         d = w-a; L = min(np.linalg.norm(d), (l1+l2)*.995); u = nrm(d); x = (l1*l1-l2*l2+L*L)/(2*L); h = math.sqrt(max(l1*l1-x*x, 0)); q = np.asarray(pole, float); q = nrm(q-u*(q@u)); return a+u*x+q*h, a+u*L
 
-    def pose(self, x=0, y=FLOOR, z=70, yaw=0, tilt=None, pelvis=((0, 48, 0), (0, 0, 0)), chest=(0, 0, 0), chest_off=(0, 0, 0), head=(0, 0, 0), look=(0, 0), hands=None, feet=None, face='face', brows=0., swing=(0, 0, 0), elbows=None, knees=None, squash=1., blink=0., scale=1., arm=1., neck=(0, 0, 0), roll=0., sag=0.):
-        """angles in degrees, places in his own axes. hands / feet: his left then his right: (place, rotation matrix or angles, kind). roll tips him clockwise on the screen, around his feet; sag lets the coat hang by the real down"""
+    def pose(self, x=0, y=FLOOR, z=70, yaw=0, tilt=None, pelvis=((0, 48, 0), (0, 0, 0)), chest=(0, 0, 0), chest_off=(0, 0, 0), head=(0, 0, 0), look=(0, 0), hands=None, feet=None, face='face', brows=0., swing=(0, 0, 0), elbows=None, knees=None, squash=1., blink=0., scale=1., arm=1., neck=(0, 0, 0), roll=0., sag=0., long=1.31, tall=1.):
+        """angles in degrees, places in his own axes. hands / feet: his left then his right: (place, rotation matrix or angles, kind). roll tips him clockwise on the screen, around his feet; sag lets the coat hang by the real down; long is the coat's length, tall stretches his trunk"""
         self.clear(); c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); R = np.array([[c, 0, s], [0, -1, 0], [s, 0, -c]])
         R = R if tilt is None else R @ euler(*tilt); a = math.radians(roll); R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) @ R; self.root = (R*scale, np.array([x, y, z], float)); g = self
-        Pp = np.array(pelvis[0], float); Rp = euler(*pelvis[1]); Rc = Rp @ euler(*chest); up0, up1 = Rp[:, 1], Rc[:, 1]; H = 58.
+        Pp = np.array(pelvis[0], float); Rp = euler(*pelvis[1]); Rc = Rp @ euler(*chest); up0, up1 = Rp[:, 1], Rc[:, 1]; H = 58.*tall
         Pc = Pp+(up0+up1)/2*H+Rp @ np.array(chest_off, float); m0, m1 = up0*H, up1*H                      # the neck's root
         def center(h):
             h = np.asarray(h, float)[..., None]; a = 2*h**3-3*h**2+1; b = h**3-2*h**2+h; c_ = -2*h**3+3*h**2; d = h**3-h**2; o = a*Pp+b*m0+c_*Pc+d*m1; lo = np.minimum(h, 0); hi = np.maximum(h-1, 0); return np.where(h < 0, Pp+m0*lo, np.where(h > 1, Pc+m1*hi, o))
@@ -92,7 +92,7 @@ class King:
             p0, A = front(hb, 0, .2); g.surf('button', np.array([[p0+A @ np.array((2.55*math.sin(t)*math.cos(a), 2.55*math.sin(t)*math.sin(a), 1.7*math.cos(t))) for a in np.linspace(0, 2*math.pi, 20, endpoint=False)] for t in np.linspace(0.01, 1.75, 10)]), hx('#f9ad14'), 'gold')
         q = np.array([.86, .875, .91, .96, 1.0, 1.03]); e = np.array([-.4, 1.3, 1.9, 2.2, 2.0, .2]); w = np.linspace(0, 2*math.pi, 64, endpoint=False); dip = (np.cos(w)*.5+.5)**3*.10; g.surf('collar', tor(q[:, None]-dip*np.linspace(1, .1, 6)[:, None], w*np.ones((6, 1)), e[:, None]), hx('#e9a90c'), 'cloth', sub=1)
         # the coat: open at the front, hanging free below the hips
-        n, k = 40, 57; c_ = np.linspace(0, 1, n); hh = 1.0-c_*1.31; op = np.interp(c_, [0, .12, .35, .62, .8, 1], [.46, .54, .66, .74, .84, .96]); f = op[:, None]+(2*math.pi-2*op[:, None])*np.linspace(0, 1, k)
+        n, k = 40, 57; c_ = np.linspace(0, 1, n); hh = 1.0-c_*long/tall; op = np.interp(c_, [0, .12, .35, .62, .8, 1], [.46, .54, .66, .74, .84, .96]); f = op[:, None]+(2*math.pi-2*op[:, None])*np.linspace(0, 1, k)
         ext = np.interp(c_, [0, .05, .14, .5, .72, 1.0], [1.6, 2.0, 2.2, 2.6, 4.0, 8.6]); swg = S((c_-.62)/.38)[:, None, None]*(np.asarray(swing, float)); fold = S((c_-.55)/.45)[:, None]*(1.05*np.sin(f*7+.6)+.7*np.sin(f*11.3+2)); fold = fold+.35*np.sin(f*5+c_[:, None]*14)*S((c_-.1)/.2)[:, None]
         coat = tor(np.maximum(hh, -.42)[:, None]*np.ones(k), f, ext[:, None]+fold)+swg; low = np.maximum(-.02-hh, 0)[:, None, None]*H; grav = np.array(pelvis_down(Rp, tilt)); grav = nrm(grav*(1-sag)+sag*(R.T @ np.array((0, 1., 0)))); coat = coat+low*(grav-(-up0))*.75
         # the coat lies over his legs instead of cutting through them

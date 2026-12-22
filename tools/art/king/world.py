@@ -52,7 +52,17 @@ def band(ppu=8):
     for a in (.2, .86): c = np.where((np.abs(y-a) < .025)[..., None], dk, c)
     c = c*(1+(noise2(H, W, (3, 40), 5, 2)-.5)*.14)[..., None]; return np.clip(c/255, 0, 1), w, h
 
-def materials(k=1., front=(1, 1, 1), back=(1, 1, 1), soft=(0., 0.), gold=('#e79a14', '#c98a0c')):
+def sinking(m, stops, room='#c98a0c', low='#ffb40a'):
+    """the inner sides. In the stones' channel they darken the deeper they lie: stops are (how deep, 0 to 1, colour); down in the king's room and on the right they are gold, and brighter still under the board"""
+    g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); a = node(m, 'ShaderNodeMath', operation='DIVIDE'); a.inputs[1].default_value = D*U; link(m, s.outputs['Y'], a.inputs[0])
+    c = node(m, 'ShaderNodeValToRGB'); link(m, a.outputs[0], c.inputs[0]); e = c.color_ramp.elements
+    while len(e) < len(stops): e.new(.5)
+    for q, (at, col) in zip(e, stops): q.position = at; q.color = lin(col)
+    def between(axis, a0, a1): r = node(m, 'ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); r.inputs['From Min'].default_value = a0*U; r.inputs['From Max'].default_value = a1*U; link(m, s.outputs[axis], r.inputs[0]); return r.outputs[0]
+    def mixed(f, c0, col): x = node(m, 'ShaderNodeMix', data_type='RGBA'); link(m, f, x.inputs[0]); link(m, c0, x.inputs[6]); x.inputs[7].default_value = lin(col); return x.outputs[2]
+    k = node(m, 'ShaderNodeMath', operation='MAXIMUM'); link(m, between('Z', -225, -300), k.inputs[0]); link(m, between('X', 600, 680), k.inputs[1])
+    link(m, mixed(between('Z', -FLOOR+4, -FLOOR-4), mixed(k.outputs[0], c.outputs[0], room), low), bsdf(m).inputs['Base Color']); return m
+def materials(k=1., front=(1, 1, 1), back=(1, 1, 1), soft=(0., 0.), gold=('#e79a14', '#c98a0c'), sink=True):
     """k: how large the bricks are; front, back, soft, gold: how the ad's other shot tints them, their joints and the edges"""
     M = {}; size = dict(ppu=5/k, w=88*PX*k, h=44.1*PX*k)
     a, h, w, t = bricks('front', tone=front, soft=soft[0], **size); ia, ih = image('brick', a), image('brickh', h, False)
@@ -61,6 +71,7 @@ def materials(k=1., front=(1, 1, 1), back=(1, 1, 1), soft=(0., 0.), gold=('#e79a
     M['dark'] = mat('dark', rough=.75, spec=.2); tiled(M['dark'], ia, w, t, 6, 3, 'xy', ih, 1.4)
     M['rim'] = mat('rim', gold[0], rough=.42, spec=.4)
     M['side'] = mat('side', gold[1], rough=.55, spec=.3)
+    if sink: sinking(M['side'], [(0, '#d0960f'), (.11, '#cc920f'), (.19, '#8a5d07'), (.4, '#583803'), (.7, '#301d02'), (1, '#1a0f01')])
     M['yellow'] = mat('yellow', '#f4b80c', rough=.34, spec=.5, coat=.2)
     M['groove'] = mat('groove', '#6b3a08', rough=.9, spec=.1)
     b, w, h = band(); M['band'] = mat('band', rough=.5, spec=.3); tiled(M['band'], image('band', b), w, h, 487*PX, FLOOR, 'xy')
