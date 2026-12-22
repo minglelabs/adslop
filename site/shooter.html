@@ -102,7 +102,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const CANNON=(()=>{
 const Z1=-4.6,Z2=-9.4,Z99=-19.6,ZFAR=-64, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor (the ad's proportions, the sand is 11.44 wide)
  PEN=2.35,LANE=2.8,BOXZ=-4.85,          // half width between the gate posts; the gold boxes start this far from the middle; their front face
- PER=10.5,FULL=100,HOLD=6,LINE=.78;     // blue shots per unit of depth; most the field holds; blue needed to stand still; how far the small guns can push
+ PER=10.5,FULL=100,HOLD=6,LINE=.78,BOSSES=2;     // blue shots per unit of depth; most the field holds; blue needed to stand still; how far the small guns can push
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const VOLLEY=[[[0,0]],
  [[-.5,0],[0,0],[.5,0],[-.5,.5],[0,.5],[.5,.5]],
@@ -116,9 +116,12 @@ class Cannon{
   this.rows=[];this.pend=0;this.rowT=0;          // blue rows marching up from the upper gate {z,n}
   this.stock=0;                                  // blue holding the line, counted in shots that went through both gates
   this.c=1.65;                                   // where red meets blue: 1 = x99 gate, 0 = upper x20 gate, -.5 = lower gate, -1 = the cannon
-  this.flow=0;this.pen=0;this.boss=null;this.kills=0}
+  this.flow=0;this.pen=0;this.boss=null;this.downs=0;this.wait=0;this.kills=0}   // downs = bosses beaten, wait = seconds before the next may come
  lineZ(c=this.c){return c>=0?Z2+(Z99-Z2)*c:c>=-.5?Z2+(Z2-Z1)*2*c:Z1*2*(c+1)}
  backZ(){return Math.min(Z2-.5,this.lineZ(Math.min(this.c,1))+.3+this.stock/PER)}
+ /* The 300 box pays back at once: its first salvo empties the red field to far behind the x99 gate, fills the blue line and fells a boss who is there. */
+ blast(){const b=this.boss;this.ev.push({k:'blast',z:this.lineZ()});this.c=Math.max(this.c,2.6);this.stock=FULL;if(b&&b.hp>0)this.fell()}
+ fell(){const b=this.boss;b.hp=0;b.gone=1.5;this.downs++;this.ev.push({k:'bossDead',z:b.z})}
  update(dt){
   if(this.state==='flood'){this.t+=dt;this.c=Math.min(3,this.c+.85*dt);this.stock=FULL;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
   if(this.state==='smash'){this.t+=dt;if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
@@ -131,7 +134,7 @@ class Cannon{
    if(this.c<=1&&s.z<=lz+.4){this.stock+=s.in?.5:.08;gone=true}                    // ran straight into the red line
    else if(ax>=LANE){const k=s.x<0?'L':'R';
     if(this.box[k]>0){if(s.z<=BOXZ){gone=true;this.box[k]--;this.ev.push({k:'hit',side:k,x:s.x,left:this.box[k]});
-      if(!this.box[k]){this.gun=Math.max(this.gun,k==='L'?1:2);this.ev.push({k:'unlock',side:k,gun:this.gun})}}}
+      if(!this.box[k]){this.gun=Math.max(this.gun,k==='L'?1:2);this.ev.push({k:'unlock',side:k,gun:this.gun});if(k==='R')this.blast()}}}
     else if(s.z<=Z2+.5){gone=true;if(k==='R')this.pend+=.05;else this.ev.push({k:'puff',x:s.x,z:Z2+.5})}}
    else if(ax>=PEN){if(s.z<=Z1+.3){gone=true;this.ev.push({k:'puff',x:s.x,z:Z1+.3})}}
    else if(!s.in&&s.z<=Z1){s.in=1;if(!this.lit[0]){this.lit[0]=true;this.ev.push({k:'lit',i:0})}this.ev.push({k:'gate',i:0,x:s.x})}
@@ -142,23 +145,24 @@ class Cannon{
   const bz=this.backZ();
   for(let i=this.rows.length-1;i>=0;i--){const r=this.rows[i];r.z-=5*dt;if(r.z<=bz||this.c<0){this.stock+=r.n;this.rows.splice(i,1)}}
   /* The line. Red presses harder as time passes and the closer blue stands to the x99 gate. */
-  const b=this.boss;
-  if(!b&&(this.t>=38||(this.gun===2&&this.c<=1&&this.c>=.97))){this.boss={z:Z99-8.4,hp:360,max:360,on:false};this.ev.push({k:'boss'})}
-  let need=Math.min(2+.33*this.t,18)*(.4+.6*clamp(this.c,0,1))+(this.c>LINE+.02?22:0),bossNeed=0;
+  if(this.boss&&this.boss.hp<=0&&this.downs<BOSSES&&(this.boss.gone-=dt)<=0){this.boss=null;this.wait=4}
+  const b=this.boss,won=this.downs>=BOSSES;
+  if(!b&&(this.wait-=dt)<=0&&(this.downs?this.c<=1:this.t>=32||(this.gun===2&&this.c<=1&&this.c>=.97))){const hp=this.downs?700:360;this.boss={z:Z99-8.4,hp,max:hp,on:false};this.ev.push({k:'boss'})}
+  let need=Math.min(2+.42*this.t,24)*(.4+.6*clamp(this.c,0,1))+(this.c>LINE+.02?22:0),bossNeed=0;
   if(b&&b.hp>0){if(!b.on){b.z+=3.6*dt;if(b.z>=this.lineZ()-.8){b.on=true;this.ev.push({k:'bossOn'})}}
    if(b.on){b.z=this.lineZ()-.5;bossNeed=25;need+=25}}
-  if(this.c>1&&!(b&&b.hp<=0))this.c=Math.max(this.c-.16*dt,this.stock>0?1:-9);
+  if(this.c>1&&!won)this.c=Math.max(this.c-.16*dt,this.stock>0?1:-9);
   else{
    const use=Math.min(this.stock,need*dt);this.stock-=use;this.kills+=use*40;
-   if(bossNeed){b.hp-=use/need*(8+.55*this.flow);if(b.hp<=0){b.hp=0;this.ev.push({k:'bossDead',z:b.z})}}
-   const k=this.stock>=HOLD?(this.stock-HOLD)/10:this.stock/HOLD-1,top=b&&b.hp<=0?1.001:this.flow>30?1:LINE,
+   if(bossNeed){b.hp-=use/need*(8+.55*this.flow);if(b.hp<=0)this.fell()}
+   const k=this.stock>=HOLD?(this.stock-HOLD)/10:this.stock/HOLD-1,top=this.downs>=BOSSES?1.001:this.flow>30?1:LINE,
     nc=this.c+(k>=0?.22*Math.min(1,k):(bossNeed?.2:.16)*Math.max(-1,k))*dt;
    this.c=nc>top?Math.max(top,Math.min(nc,this.c-.16*dt)):nc;
    this.stock=Math.min(this.stock,FULL);
-   if(this.c>=1&&b&&b.hp<=0){this.state='flood';this.end=2.6;this.lit[2]=true;this.ev.push({k:'flood'})}
+   if(this.c>=1&&this.downs>=BOSSES){this.state='flood';this.end=2.6;this.lit[2]=true;this.ev.push({k:'flood'})}
    else if(this.c<=-1){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!bossNeed})}}}}
 /* Plays by itself: one barrel on the left box first, then keeps the line fed and spends the rest on the 300 box. */
-const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;
+const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;if(g.boss&&g.box.R<140)return 4;
  const low=g.c<=1&&(g.stock<(BOT.c?46:14)||g.c<.6);BOT.c=low;return low?0:4};
 return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,PER,FULL,HOLD,LINE,clamp,VOLLEY,Cannon,BOT}})();
 
@@ -168,7 +172,7 @@ return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,PER,FULL,HOLD,LINE,clamp,VOLLEY,Cannon,BOT}}
    A boss lands on the plateau edge and walks down; blue has to wear its HP down before it reaches the gate. */
 const CLIFF=(()=>{
 const ZG=-4.5,BOXZ=-4.15,GW=1.75,BX=2.05,   // the gate line; front face of the gold boxes; half width of the gate; the boxes start this far from the middle
- CAP=14,HOLD=1,BOSS_T=28.5,F0=.33,DMG=3;                   // blue shots the whole path holds; blue needed to stand still; the boss lands at this second
+ CAP=14,HOLD=1,BOSS_T=28.5,F0=.33,DMG=3,BHP=1000,BLOW=500,GRACE=9;                   // blue shots the whole path holds; blue needed to stand still; the boss lands at this second
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const VOLLEY=[[[0,0]],
  [[0,0],[-.32,.4],[.32,.4],[-.64,.8],[0,.8],[.64,.8],[-.96,1.2],[-.32,1.2],[.32,1.2],[.96,1.2]],
@@ -184,13 +188,17 @@ class Cliff{
   this.S=0;                                                  // blue standing at the front, counted in shots that went through the gate
   this.f=F0;                                                 // where red meets blue on the path
   this.flow=0;this.boss=null;this.bossDead=false}
+ /* The 300 crate pays back at once: its first salvo clears the whole path, fills it with blue and throws the boss back to the plateau with half his HP gone. */
+ blast(){const b=this.boss;this.ev.push({k:'blast',s:this.f});this.S=CAP;
+  if(b&&b.hp>0){b.hp=Math.max(1,b.hp-BLOW);b.hit=.4;if(b.slam<=0){b.s=1.04;b.on=false;b.wait=Math.max(b.wait,3);b.next=3.2;this.f=.9}}
+  else this.f=.985}
  update(dt){
   if(this.state==='flood'){this.t+=dt;this.f=Math.min(2.6,this.f+.55*dt);this.S=CAP;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
   if(this.state==='smash'){this.t+=dt;if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
   if(this.state!=='play')return;
   this.t+=dt;
   this.x+=clamp(clamp(this.tx,-4.1,4.1)-this.x,-16*dt,16*dt);
-  if(this.up&&(this.up.t-=dt)<=0){this.gun=Math.max(this.gun,this.up.gun);this.up=null;this.cool=.25;this.ev.push({k:'levelup',gun:this.gun})}
+  if(this.up&&(this.up.t-=dt)<=0){this.gun=Math.max(this.gun,this.up.gun);this.up=null;this.cool=.25;this.ev.push({k:'levelup',gun:this.gun});if(this.gun===2)this.blast()}
   if((this.cool-=dt)<=0){this.cool+=COOL[this.gun];const v=VOLLEY[this.gun];for(const[a,b]of v)this.shots.push({x:this.x+a,z:-1.2+b});this.ev.push({k:'shot',n:v.length})}
   let through=0;
   for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],ax=Math.abs(s.x);s.z-=8*dt;let gone=false;
@@ -207,7 +215,7 @@ class Cliff{
   this.S=Math.min(this.S,Math.max(Math.max(this.f,0)*CAP+3,this.boss&&this.boss.on?6:0));
   /* The boss drops onto the mouth of the path and wipes the blue front with a slam. The red army stays behind him from then on: he stands at the mouth
      for a while, then walks down. Blue that reaches him wears his HP down and slows him; every few seconds he slams again and halves it. */
-  if(!this.boss&&!this.bossDead&&this.t>=BOSS_T){this.boss={s:1.04,hp:360,max:360,on:false,slam:1.5,wait:7.5,next:3.2,eat:0};this.ev.push({k:'boss'})}
+  if(!this.boss&&!this.bossDead&&this.t>=BOSS_T){this.boss={s:1.04,hp:BHP,max:BHP,on:false,slam:1.5,wait:7.5,next:3.2,eat:0};this.ev.push({k:'boss'})}
   const b=this.boss;
   if(b&&b.hp>0&&b.slam>0){if((b.slam-=dt)<=0){const nf=Math.min(this.f,.62);this.S=Math.max(0,this.S-(this.f-nf)*CAP)*.25;this.f=nf;this.march=this.march.filter(m=>m.s<.4);this.ev.push({k:'slam'})}}
   if(b&&b.hp>0&&b.slam<=0){
@@ -222,14 +230,15 @@ class Cliff{
      if(go){this.f-=(.12-.07*Math.min(1,b.eat/10))*dt;b.s=this.f+.05}
      if(this.f<=0){this.f=0;this.state='smash';this.end=2.2;this.ev.push({k:'smash'})}}}}
   else{
-   const need=this.bossDead?.8:1.8+4*clamp(this.f,0,1),use=Math.min(this.S,need*dt);this.S-=use;
+   const need=this.bossDead?.8:1.8+4*clamp(this.f,0,1)+.05*this.t,use=Math.min(this.S,need*dt);this.S-=use;
    const k=this.S>=HOLD?(this.S-HOLD)/1.2:this.S/HOLD-1,top=this.bossDead?1.02:.985;
-   this.f=clamp(this.f+(k>=0?.12*Math.min(1,k):.06*Math.max(-1,k))*dt,Math.min(this.f,F0),Math.max(F0,top));
+   this.f=clamp(this.f+(k>=0?.12*Math.min(1,k):.06*Math.max(-1,k))*dt,this.bossDead||this.t<GRACE?Math.min(this.f,F0):0,Math.max(F0,top));
+   if(this.f<=0&&!this.bossDead){this.state='smash';this.end=2.2;this.ev.push({k:'smash'})}   // the horde itself came down to the gate
    if(this.bossDead&&this.f>=1){this.state='flood';this.end=2.8;this.ev.push({k:'flood'})}}
   if(b&&b.hit>0)b.hit-=dt}}
 /* Plays by itself: levels up on the 10 box, pushes blue up the path and spends the spare shots on the 300 box, then keeps the gate fed until the boss is down. */
 const BOT=g=>{if(g.gun===0&&!g.up)return g.box.L?-3.2:0;
- if(g.boss||g.bossDead||!g.box.R)return 0;
+ if(g.bossDead||!g.box.R)return 0;if(g.boss)return g.box.R<170||g.boss.wait>0?3.2:0;
  BOT.gate=BOT.gate?g.S<Math.max(g.f,0)*CAP+2.5:g.S<3||g.f<.5&&g.S<6;return BOT.gate?0:3.2};
 return{ZG,BOXZ,GW,BX,CAP,HOLD,BOSS_T,F0,clamp,VOLLEY,COOL,Cliff,BOT}})();
 
@@ -246,8 +255,8 @@ const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner face
  ZS=-2.2,ZN=-7.6,ZG=-3.4,HOLD=-7.2,        // corridor: south end, north end (its mouth), the x20 gate, where blue stands when it holds
  X0=-.15,XMAX=3.7,SP=3.4,RATE=.5,          // the cannon's first spot and reach; squads run this fast and leave this often
  SCAP=4,RB=.52,                            // blocks the corridor holds; how deep one block stands
- E0=.25,E2=.0012,VR=1.2,VB=1,              // red eats this many blocks a second, plus E2 times the seconds played squared; red's and blue's walking speed in the corridor
- W99=6,EP0=5,EP1=.12,PFULL=60,PCAP=72,RMAX=6.2,   // blocks one squad is worth after x99; what red eats on open ground; the stock that fills the half circle of radius RMAX
+ E0=.3,E2=.0015,VR=1.2,VB=1,              // red eats this many blocks a second, plus E2 times the seconds played squared; red's and blue's walking speed in the corridor
+ W99=12,EP0=8,EP1=.3,PFULL=120,PCAP=160,RMAX=6.2,   // blocks one squad is worth after x99; what red eats on open ground; the stock that fills the half circle of radius RMAX
  CH=.1,LOSE=-.75;                          // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game
 // A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
 // and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
@@ -708,6 +717,8 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='unlock'){const B=boxes[e.side],bx=B.g.position.x,bz=B.g.position.z;burst(bx,1.2,bz,GOLD3,70,6,10);burst(bx,1.2,bz,0x7fc0ff,30,5,8);puff(bx,.8,bz,12,1.7,1.3);scene.remove(B.g);showGun(e.gun);shake=.25;tune([523,659,784,1047,1319],'triangle',.1,.07,.22);noise(.16,.25,500)}
   else if(e.k==='puff'){burst(e.x,.4,e.z,0xd9d2c8,2,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
   else if(e.k==='boss'){boss.visible=true;boss.rotation.set(-.3,0,0);boss.position.y=0;bossDraw(1);puff(0,1,g.boss.z,8,1.6,1.4);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='blast'){shake=.8;play('boom',1,.6);noise(.35,.7,180);tune([523,784,1047,1568],'triangle',.12,.07,.3);
+   for(let z=e.z;z>Z99-14;z-=1.6){burst(rnd(-4,4),.8,z,0xff5a10,9,6,9);burst(rnd(-4,4),.8,z,0xd01030,9,6,9);burst(rnd(-4,4),.8,z,0xffd23a,5,5,8);puff(rnd(-4,4),.8,z,2,2.2,1.8)}}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5);}
   else if(e.k==='bossDead'){burst(0,2,e.z,0xd92a2a,70,6,9);burst(0,2.5,e.z,0xcfd6de,40,5,9);puff(0,1.5,e.z,10,1.8,1.5);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
   else if(e.k==='flood'){lightGate(2,true);tune([523,659,784,1047,1319,1568],'triangle',.1,.09,.25)}
@@ -1014,6 +1025,7 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='levelup'){for(const k of['L','R'])if(!g.box[k])boxes[k].g.visible=false;showGun(e.gun);lvT=1.3;burst(g.x,1,0,0x9fd4ff,50,5,8);tune([659,784,1047,1319,1568],'triangle',.1,.07,.24)}
   else if(e.k==='puff'){burst(e.x,.4,e.z,0xd9d2c8,2,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
   else if(e.k==='boss'){boss.visible=true;bossDraw(g.boss.hp,g.boss.max);sfx(95,1.2,'sawtooth',.13,.45);sfx(62,1.3,'square',.07,.6);noise(.1,.9,150)}
+  else if(e.k==='blast'){shake=.8;gateFlash=1;play('boom',1,.6);noise(.35,.7,180);for(let q=0;q<=1;q+=.07){const p=at(q);burst(p.x,.8,p.z,0xff5a10,9,5,9);burst(p.x,.8,p.z,0xd01030,9,5,9);burst(p.x,.8,p.z,0xffd23a,5,4,8);puff(p.x,.8,p.z,rnd(-1,1),rnd(1,2),rnd(-1,1),rnd(2,3),rnd(.6,1))}}
   else if(e.k==='slam'){const p=at(g.boss.s);shake=.7;play('boom',.9,.7);noise(.3,.5,200);slamFx(p.x,p.z);for(let a=0;a<28;a++)burst(p.x+Math.cos(a*TAU/28)*2.2,.4,p.z+Math.sin(a*TAU/28)*2.2,a%2?0xb8afa4:0x3d4149,3,4,6)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5)}
   else if(e.k==='bossDead'){const p=at(e.s);burst(p.x,2,p.z,0xd92a2a,70,6,9);burst(p.x,2.5,p.z,0xcfd6de,50,5,9);slamFx(p.x,p.z);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
@@ -1065,6 +1077,8 @@ function frame(dt){const g=game;clock+=dt;
     bossArm.rotation.x=b.on?-.9+1.2*Math.max(0,Math.sin(clock*6)):-.75+.2*Math.sin(clock*4);
     if(b.slam<=0&&(stepT-=dt)<=0){stepT=.52;if(playing&&g.state==='play'){play('boom',b.on?.3:.2,b.on?1.1:1.3);shake=Math.max(shake,b.on?.1:.06)}}}}
   else if(boss.rotation.x<1.5){boss.rotation.x=Math.min(1.5,boss.rotation.x+dt*3.5);boss.position.y=0}}
+ // the horde without the boss breaks the cannon too
+ if(over&&!broken&&!bossUp&&g.end<1){broken=1;shake=.5;play('boom',.8,.8);noise(.3,.4,300);slamFx(g.x,0);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xffc36b,40,7,10)}
  if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.25,(broken-1)*.4);cannon.scale.setScalar(Math.max(.75,1-(broken-1)*.3))}
  stepPts(dt);stepFx(dt);
  // camera: high behind the cannon at the ad's angle; it follows the cannon a quarter of the way
