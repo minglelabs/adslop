@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Portrait 2D match-3 swap puzzle inside an orange pumpkin. A king in a purple robe with a white beard is trapped in a small dark room between an orange plank and a steel wall of spikes. A green leafy caterpillar pushes a long S-shaped channel full of gray pebbles; the pebbles press the plank toward the king. Below is a 12x8 board of red block, green leaf and yellow crown tiles. Dragging a tile onto its neighbour lines up three or more of a kind; the matched tiles break and leave holes (nothing falls), pebbles pour through the holes and drop into a pit under the board. Drain the channel before the king is pushed onto the spikes; if he is, a round red FAIL stamp slams down. Starts like the ad: inside the pumpkin a hand with an awl carves a row of pale spikes at the foot of the chute the king lies on while cubes of pumpkin drop beside a waiting caterpillar, the king slides down, runs from the caterpillar under a spike block, lands in the trap room as its spike wall swings shut, and the view pulls back to the puzzle.">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#e06a14;font:800 15px/1.2 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#2a1608;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e06a14;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#2a1608;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
 @keyframes pop{50%{transform:scale(1.12)}}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
@@ -434,7 +434,7 @@ function drawParts(dt){for(const p of parts){p.t+=dt;if(p.ring){cx.strokeStyle=`
   else if(p.icon){p.r+=p.vr*dt;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.beginPath();cx.rect(p.half?0:-17,-17,17,34);cx.clip();cx.drawImage(ICON[p.icon],-17,-17,34,34);cx.restore()}
   else{p.r+=p.vr*dt;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.beginPath();cx.moveTo(-p.s,-p.s*.4);cx.lineTo(p.s,-p.s*.2);cx.lineTo(0,p.s*.8);cx.closePath();cx.fill();cx.restore()}}
  cx.globalAlpha=1;parts=parts.filter(p=>p.t<p.life&&p.y<H+300)}
-function caption(text,y=58){cx.font='900 30px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';const w=cx.measureText(text).width+44,kf=Math.min(1,(W-20)/w);cx.save();cx.translate(W/2,y);cx.scale(kf,kf);cx.translate(-W/2,-y);cx.fillStyle='rgba(255,255,255,.95)';rr(W/2-w/2,y-28,w,54,27);cx.fill();cx.fillStyle='#2a1608';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,W/2,y+1);cx.restore()}
+function caption(text,y=58){cx.font='700 28px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';const w=cx.measureText(text).width+44,kf=Math.min(1,(W-20)/w);cx.save();cx.translate(W/2,y);cx.scale(kf,kf);cx.translate(-W/2,-y);cx.fillStyle='rgba(255,255,255,.95)';rr(W/2-w/2,y-28,w,54,27);cx.fill();cx.fillStyle='#2a1608';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,W/2,y+1);cx.restore()}
 // the white glove drags one tile onto its neighbour
 function swipeHint(a,b,t){const[ax,ay]=cellXY(a),[bx,by]=cellXY(b),k=(t%1.3)/1.3,m=ease(clamp((k-.2)/.5,0,1)),x=lerp(ax,bx,m),y=lerp(ay,by,m);
  cx.globalAlpha=clamp(Math.min(k*6,(1-k)*6),0,1);cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=3;rr(ax-B.t/2+2,ay-B.t/2+2,B.t-4,B.t-4,6);cx.stroke();

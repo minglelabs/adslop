@@ -8,11 +8,11 @@
 <meta property="og:title" content="The game from the ad, actually playable">
 <meta property="og:description" content="Play right away, no install, no ads">
 <meta name="claude:search" content="Mobile web mini-game arcade that lets people actually play the games shown in misleading social media game ads. Attach an ad screenshot or pick one of the ad cards (zombie bridge shooter with number gates and a caged werewolf in 3D, archer squad breaking a +99 gate on a night bridge in 3D, one 3D cannon lane defense with maps: cannon firing soldiers through x20 gates and shooting gold boxes for bigger guns, a second cannon map on a cliff road with a x99 gate, 10 and 300 crates, Level UP and a boss walking down the path; frozen-lake fishing village in 3D, netting a river full of tuna beside a waterfall and grinding it into steaks for a hungry crowd in 3D, cherry-blossom castle defense with crossbow towers in 3D, red-horde desert outpost defense with arrow-barrel towers in 3D, pull the pin, multiply-gate crowd runner, number tower, save-the-king pebble puzzle, save-the-king puzzle inside a carved pumpkin with an awl and a caterpillar, bucket of cannonballs poured through a net and multiply gates into a pipe that feeds a raccoon gunner's cannon, wool-snake unravelling puzzle with knitted arrow blocks, car-jam parking lot puzzle with a huge crowd) and it starts at once, with no install and no ads. Korean interface, bold yellow and pale blue look.">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 /* Layout: one phone column; loud ad cards on a quiet page, then a full-screen game */
 :root{--bg:#dfe9ef;--ink:#13232f;--paper:#fff;--sign:#ffd02b;--fail:#e5372f;--mute:#4b6170;
---display:"Black Han Sans","Apple SD Gothic Neo",sans-serif;--body:"Gothic A1","Apple SD Gothic Neo",sans-serif;color-scheme:light}
+--body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color-scheme:light}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--body);word-break:keep-all}
@@ -22,7 +22,7 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 #home{height:100%;min-height:560px;display:flex;flex-direction:column;gap:14px;padding:16px 0 14px;max-width:1080px;margin:0 auto}
 #home>.brand,#home>h1,.cta{margin:0 18px}
-#home h1{font-size:clamp(36px,10.6vw,64px)}
+#home h1{font-size:clamp(25px,7vw,40px)}
 #rail{flex:1;min-height:0;position:relative}
 #find{max-width:600px;margin:0 auto;padding:12px 18px 48px;display:grid;gap:18px}
 .backlink{justify-self:start;border:0;background:none;font-weight:800;min-height:44px;padding:0 8px 0 0}
@@ -33,8 +33,8 @@ button{cursor:pointer}
 @media(hover:hover){.nav.on{display:block}}
 #frame{border:0;width:100%;height:100%;background:var(--ink)}
 #making{margin:0;background:var(--paper);border-radius:14px;padding:14px;font-weight:700}
-.brand{font:400 24px/1 var(--display)}
-h1{font:400 clamp(42px,12.5vw,76px)/1.04 var(--display);margin:0;text-wrap:balance}
+.brand{font:800 20px/1.2 var(--body);letter-spacing:-.01em}
+h1{font:800 clamp(28px,7.8vw,46px)/1.28 var(--body);letter-spacing:-.025em;margin:0;text-wrap:balance}
 h1 mark{background:var(--sign);color:inherit;padding:0 .1em}
 .lead{margin:10px 0 0;color:var(--mute);max-width:34em}
 .attach{background:var(--paper);border-radius:14px;padding:14px;display:grid;gap:10px;max-width:560px}
@@ -53,7 +53,7 @@ textarea{font:inherit;color:inherit;font-size:17px;width:100%;border:1.5px solid
 #found{display:grid;gap:12px;max-width:560px}#found .lead{margin:0}#foundCard canvas{width:100%;display:block;border-radius:14px;aspect-ratio:360/290}
 button:disabled{opacity:.55;cursor:default}
 #status{margin:0;font-size:15px}
-h2{font:400 25px/1.2 var(--display);margin:0}
+h2{font:700 21px/1.35 var(--body);letter-spacing:-.015em;margin:0}
 .cards{height:100%;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;padding:0 18px;scrollbar-width:none}
 .cards::-webkit-scrollbar{display:none}
 .card{flex:0 0 min(80%,330px);min-width:0;scroll-snap-align:start;border:0;padding:0;text-align:left;background:var(--paper);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;height:100%}
@@ -75,8 +75,6 @@ h2{font:400 25px/1.2 var(--display);margin:0}
 .row{display:flex;gap:8px}.row .btn{flex:1}
 html:lang(th),html:lang(th) body{line-height:1.45}
 /* i18n: the display font only has Latin and Hangul, so other scripts use a heavy system font; CJK and Thai may wrap anywhere */
-html:not(:lang(ko)):not(:lang(en)):not(:lang(id)):not(:lang(tl)){--display:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
-html:not(:lang(ko)):not(:lang(en)):not(:lang(id)):not(:lang(tl)) :is(h1,h2){font-weight:900}
 html:not(:lang(ko)) h1{font-size:clamp(34px,10vw,60px)}
 html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overflow-wrap:anywhere}
 html[dir=rtl] .cards{direction:ltr}html[dir=rtl] .card span{direction:rtl}
@@ -146,7 +144,7 @@ const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get(
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
 if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
-const F=s=>/^(ko|en|id|tl)$/.test(LANG)?`${s}px "Black Han Sans","Apple SD Gothic Neo",sans-serif`:`900 ${s}px system-ui,"Apple SD Gothic Neo",sans-serif`;
+const F=s=>`800 ${s}px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif`;
 
 function label(c,t,x,y,size,fill='#fff',line='#13232f'){c.font=F(size);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=size/4.5;c.strokeStyle=line;c.strokeText(t,x,y);c.fillStyle=fill;c.fillText(t,x,y)}
 function box(c,x,y,w,h,r,fill){c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
@@ -629,7 +627,7 @@ for(const{k,mode,ad}of CARDS){const g=GAMES[k];
 function previews(){for(const{k,mode}of CARDS)preview(k,$('card-'+k).querySelector('canvas'),mode)}
 function preview(k,el,mode){const g=GAMES[k],c=el.getContext('2d');c.setTransform(2,0,0,2,0,-(el.height>700?g.tall:g.crop)*2);
  if(g.pic)return(g.pics?.[mode]||g.pic)(c);const d=new g.C(k==='run'?0:1);if(k==='run'){d.pos=430;d.n=24}d.draw(c,0)}
-previews();document.fonts?.load('20px "Black Han Sans"','0123×÷'+tr('gold')+tr('towerN')).then(previews).catch(()=>{});
+previews();document.fonts?.load('800 20px "Pretendard Variable"','0123×÷'+tr('gold')+tr('towerN')).then(previews).catch(()=>{});
 function start(k,l=0,mode){if(GAMES[k].url){kind=k;level=l;return playMade(GAMES[k].url+'?lang='+LANG+(GAMES[k].pics?.[mode]?'&m='+mode:''),GAMES[k].hints?.[mode]||GAMES[k].hint,{k,l})}kind=k;level=l;cur=new GAMES[k].C(l);shown=false;play(false);$('hint').textContent=cur.hint();fit();last=performance.now();track('start',{k,l})}
 // Views: home (ad rail) -> find (attach) -> play. The browser's back button moves between them.
 let view='home',madeUrl=null;
