@@ -12,6 +12,12 @@ canvas{display:block}
 #lv{position:fixed;top:10px;right:12px;padding:6px 12px;border-radius:8px;background:rgba(20,13,16,.62);font-size:14px;pointer-events:none}
 #start{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:13vh;cursor:pointer}
 #start span,#end button{background:#d2952f;color:#fff;border:3px solid #140d10;box-shadow:inset 0 3px 0 #f0c05a,inset 0 -5px 0 #94601a,0 4px 0 #140d10;border-radius:8px;text-shadow:0 2px 0 #140d10}
+/* the two games of this kind: pour from a cup, or shoot a cannon */
+#kind{position:fixed;top:52px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+#kind button{width:78px;padding:4px 2px 5px;border:3px solid #17110f;border-radius:8px;background:rgba(36,22,16,.72);font:inherit;color:inherit;font-size:13px;line-height:1.2;cursor:pointer}
+#kind i{display:block;width:44px;height:44px;margin:0 auto 2px;background:url(/assets/cart/kinds.webp?v=1) 0 0/200% 100%}
+#kind [data-k=cart] i{background-position:100% 0}
+#kind .on{border-color:#ffd83a;background:rgba(36,22,16,.9)}
 #start span{padding:15px 30px;font-size:24px;font-weight:800;animation:pop 1s infinite}
 @keyframes pop{50%{transform:scale(1.07)}}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:rgba(20,13,16,.62)}
@@ -29,24 +35,24 @@ html:lang(th),html:lang(th) body{line-height:1.45}
 </head>
 <body>
 <canvas id="c"></canvas><div id="lv"></div>
-<div id="start"><span data-tr="start"></span></div>
+<div id="start"><div id="kind"><button data-k="pour" class="on"><i></i><b data-tr="cup"></b></button><button data-k="cart"><i></i><b data-tr="cart"></b></button></div><span data-tr="start"></span></div>
 <div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
 <script id="i18n">
 /* i18n. I18N holds every string this page shows, in 11 languages; the code under it is the same in every site/*.html (see wool.html). Call tr() from the drawing script, not from #logic. */
 const I18N={
-en:{title:"Cup Battery",start:"Tap to start",level:"Level {n}",tip:"Drag to move the cup",tear:"RIIIP!",boss:"The chief is here!",king:"KING CHIEF!",win:"CLEAR!",lose:"FAILED",winP:"Level {n} cleared. The road is safe again.",loseP:"Fill the paper strip while the road is clear, and time your drops onto the sliding gate when they get close.",next:"Next level",again:"Play again",retry:"Try again"},
-ko:{title:"종이컵 포대",start:"탭해서 시작",level:"레벨 {n}",tip:"끌어서 컵을 움직여요",tear:"찌이익!",boss:"대장이 나타났다!",king:"왕대장 돌진!",win:"성공!",lose:"실패",winP:"레벨 {n} 성공. 길을 지켜냈어요.",loseP:"길이 비었을 때 종이띠를 채우고, 적이 가까우면 움직이는 문에 타이밍을 맞춰 떨어뜨려 보세요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
-ja:{title:"紙コップ砲台",start:"タップでスタート",level:"レベル {n}",tip:"ドラッグでカップを動かそう",tear:"ビリビリッ！",boss:"ボスが来た！",king:"大ボス襲来！",win:"クリア！",lose:"失敗",winP:"レベル {n} クリア。道を守りきった。",loseP:"道が空いているうちに紙の帯をいっぱいにして、敵が近づいたら動くゲートにタイミングよく落とそう。",next:"次へ",again:"もう一回",retry:"もう一度"},
-'zh-Hans':{title:"纸杯炮台",start:"点击开始",level:"第 {n} 关",tip:"拖动来移动纸杯",tear:"撕啦！",boss:"首领来了！",king:"首领之王！",win:"过关！",lose:"失败",winP:"第 {n} 关通过。道路守住了。",loseP:"路上没敌人时装满纸带，敌人靠近时看准时机投进移动的门。",next:"下一关",again:"再玩一次",retry:"再来一次"},
-'zh-Hant':{title:"紙杯砲台",start:"點擊開始",level:"第 {n} 關",tip:"拖動來移動紙杯",tear:"撕啦！",boss:"首領來了！",king:"首領之王！",win:"過關！",lose:"失敗",winP:"第 {n} 關通過。道路守住了。",loseP:"路上沒敵人時裝滿紙帶，敵人靠近時看準時機投進移動的門。",next:"下一關",again:"再玩一次",retry:"再來一次"},
-vi:{title:"Pháo đài cốc giấy",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo để di chuyển cốc",tear:"RÁCH RỒI!",boss:"Thủ lĩnh tới rồi!",king:"VUA THỦ LĨNH!",win:"QUA MÀN!",lose:"THẤT BẠI",winP:"Qua màn {n}. Con đường đã an toàn.",loseP:"Đổ đầy dải giấy khi đường còn trống, và canh thả đúng cổng di động khi địch đến gần.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
-th:{title:"ป้อมแก้วกระดาษ",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเพื่อเลื่อนแก้ว",tear:"ขาดแล้ว!",boss:"หัวหน้ามาแล้ว!",king:"ราชาหัวหน้า!",win:"ผ่าน!",lose:"ล้มเหลว",winP:"ผ่านด่าน {n} ปกป้องถนนไว้ได้",loseP:"เติมแถบกระดาษให้เต็มตอนทางยังว่าง และกะจังหวะหย่อนลงประตูที่เลื่อนเมื่อศัตรูเข้าใกล้",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
-id:{title:"Meriam Gelas Kertas",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Geser untuk menggerakkan gelas",tear:"SOBEK!",boss:"Bosnya datang!",king:"RAJA BOS!",win:"BERHASIL!",lose:"GAGAL",winP:"Level {n} selesai. Jalan aman lagi.",loseP:"Isi pita kertas saat jalan masih kosong, dan jatuhkan tepat ke gerbang yang bergerak saat musuh mendekat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
-tl:{title:"Kanyon at Baso",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag para igalaw ang baso",tear:"PUNIT!",boss:"Nandito na ang pinuno!",king:"HARI NG PINUNO!",win:"PANALO!",lose:"BIGO",winP:"Tapos ang level {n}. Ligtas na ulit ang daan.",loseP:"Punuin ang papel na harang habang walang kalaban, at i-timing ang hulog sa gumagalaw na gate kapag malapit na sila.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
-ar:{title:"مدفعية الكوب",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب لتحريك الكوب",tear:"تمزّقت!",boss:"وصل الزعيم!",king:"ملك الزعماء!",win:"نجحت!",lose:"فشلت",winP:"اكتمل المستوى {n}. أصبح الطريق آمنًا.",loseP:"املأ الشريط الورقي عندما يكون الطريق خاليًا، وأسقط الرصاص على البوابة المتحركة في الوقت المناسب عندما يقترب الأعداء.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
-arz:{title:"مدفعية الكوباية",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب عشان تحرك الكوباية",tear:"اتقطعت!",boss:"الزعيم وصل!",king:"ملك الزعما!",win:"كسبت!",lose:"خسرت",winP:"خلصت المستوى {n}. الطريق بقى أمان.",loseP:"املا شريط الورق والطريق فاضي، ولما الأعداء يقربوا ظبط توقيتك على البوابة اللي بتتحرك.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
+en:{title:"Cup Battery",start:"Tap to start",cup:"Cup",cart:"Cannon",level:"Level {n}",tip:"Drag to move the cup",tear:"RIIIP!",boss:"The chief is here!",king:"KING CHIEF!",win:"CLEAR!",lose:"FAILED",winP:"Level {n} cleared. The road is safe again.",loseP:"Fill the paper strip while the road is clear, and time your drops onto the sliding gate when they get close.",next:"Next level",again:"Play again",retry:"Try again"},
+ko:{title:"종이컵 포대",start:"탭해서 시작",cup:"종이컵",cart:"대포",level:"레벨 {n}",tip:"끌어서 컵을 움직여요",tear:"찌이익!",boss:"대장이 나타났다!",king:"왕대장 돌진!",win:"성공!",lose:"실패",winP:"레벨 {n} 성공. 길을 지켜냈어요.",loseP:"길이 비었을 때 종이띠를 채우고, 적이 가까우면 움직이는 문에 타이밍을 맞춰 떨어뜨려 보세요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
+ja:{title:"紙コップ砲台",start:"タップでスタート",cup:"紙コップ",cart:"大砲",level:"レベル {n}",tip:"ドラッグでカップを動かそう",tear:"ビリビリッ！",boss:"ボスが来た！",king:"大ボス襲来！",win:"クリア！",lose:"失敗",winP:"レベル {n} クリア。道を守りきった。",loseP:"道が空いているうちに紙の帯をいっぱいにして、敵が近づいたら動くゲートにタイミングよく落とそう。",next:"次へ",again:"もう一回",retry:"もう一度"},
+'zh-Hans':{title:"纸杯炮台",start:"点击开始",cup:"纸杯",cart:"大炮",level:"第 {n} 关",tip:"拖动来移动纸杯",tear:"撕啦！",boss:"首领来了！",king:"首领之王！",win:"过关！",lose:"失败",winP:"第 {n} 关通过。道路守住了。",loseP:"路上没敌人时装满纸带，敌人靠近时看准时机投进移动的门。",next:"下一关",again:"再玩一次",retry:"再来一次"},
+'zh-Hant':{title:"紙杯砲台",start:"點擊開始",cup:"紙杯",cart:"大砲",level:"第 {n} 關",tip:"拖動來移動紙杯",tear:"撕啦！",boss:"首領來了！",king:"首領之王！",win:"過關！",lose:"失敗",winP:"第 {n} 關通過。道路守住了。",loseP:"路上沒敵人時裝滿紙帶，敵人靠近時看準時機投進移動的門。",next:"下一關",again:"再玩一次",retry:"再來一次"},
+vi:{title:"Pháo đài cốc giấy",start:"Chạm để bắt đầu",cup:"Cốc giấy",cart:"Khẩu pháo",level:"Màn {n}",tip:"Kéo để di chuyển cốc",tear:"RÁCH RỒI!",boss:"Thủ lĩnh tới rồi!",king:"VUA THỦ LĨNH!",win:"QUA MÀN!",lose:"THẤT BẠI",winP:"Qua màn {n}. Con đường đã an toàn.",loseP:"Đổ đầy dải giấy khi đường còn trống, và canh thả đúng cổng di động khi địch đến gần.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
+th:{title:"ป้อมแก้วกระดาษ",start:"แตะเพื่อเริ่ม",cup:"แก้ว",cart:"ปืนใหญ่",level:"ด่าน {n}",tip:"ลากเพื่อเลื่อนแก้ว",tear:"ขาดแล้ว!",boss:"หัวหน้ามาแล้ว!",king:"ราชาหัวหน้า!",win:"ผ่าน!",lose:"ล้มเหลว",winP:"ผ่านด่าน {n} ปกป้องถนนไว้ได้",loseP:"เติมแถบกระดาษให้เต็มตอนทางยังว่าง และกะจังหวะหย่อนลงประตูที่เลื่อนเมื่อศัตรูเข้าใกล้",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
+id:{title:"Meriam Gelas Kertas",start:"Ketuk untuk mulai",cup:"Gelas",cart:"Meriam",level:"Level {n}",tip:"Geser untuk menggerakkan gelas",tear:"SOBEK!",boss:"Bosnya datang!",king:"RAJA BOS!",win:"BERHASIL!",lose:"GAGAL",winP:"Level {n} selesai. Jalan aman lagi.",loseP:"Isi pita kertas saat jalan masih kosong, dan jatuhkan tepat ke gerbang yang bergerak saat musuh mendekat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
+tl:{title:"Kanyon at Baso",start:"I-tap para magsimula",cup:"Baso",cart:"Kanyon",level:"Level {n}",tip:"I-drag para igalaw ang baso",tear:"PUNIT!",boss:"Nandito na ang pinuno!",king:"HARI NG PINUNO!",win:"PANALO!",lose:"BIGO",winP:"Tapos ang level {n}. Ligtas na ulit ang daan.",loseP:"Punuin ang papel na harang habang walang kalaban, at i-timing ang hulog sa gumagalaw na gate kapag malapit na sila.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
+ar:{title:"مدفعية الكوب",start:"اضغط للبدء",cup:"الكوب",cart:"المدفع",level:"المستوى {n}",tip:"اسحب لتحريك الكوب",tear:"تمزّقت!",boss:"وصل الزعيم!",king:"ملك الزعماء!",win:"نجحت!",lose:"فشلت",winP:"اكتمل المستوى {n}. أصبح الطريق آمنًا.",loseP:"املأ الشريط الورقي عندما يكون الطريق خاليًا، وأسقط الرصاص على البوابة المتحركة في الوقت المناسب عندما يقترب الأعداء.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
+arz:{title:"مدفعية الكوباية",start:"دوس عشان تبدأ",cup:"الكوباية",cart:"المدفع",level:"المستوى {n}",tip:"اسحب عشان تحرك الكوباية",tear:"اتقطعت!",boss:"الزعيم وصل!",king:"ملك الزعما!",win:"كسبت!",lose:"خسرت",winP:"خلصت المستوى {n}. الطريق بقى أمان.",loseP:"املا شريط الورق والطريق فاضي، ولما الأعداء يقربوا ظبط توقيتك على البوابة اللي بتتحرك.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -428,7 +434,9 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
  try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
-$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';if(intro)intro.t=0;else playing=true;sfx(660,.08,'triangle',.06,1.5)});
+// the other game of this kind: the home page swaps it in, on its own the page goes there itself
+const swap=k=>{if(parent!==window)parent.postMessage({adslop:'game',k},'*');else location.href='/p/'+k+location.search};
+$('start').addEventListener('click',e=>{unlock();const b=e.target.closest('[data-k]');if(b){if(b.dataset.k!=='pour')swap(b.dataset.k);return}$('start').style.display='none';if(intro)intro.t=0;else playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // drag anywhere: the cup follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.
 addEventListener('pointerdown',e=>{if(!(playing||(intro&&intro.t>=0))||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.55:.85}});
