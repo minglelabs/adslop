@@ -1,15 +1,19 @@
 """The ground of the cannon game's maps, lit in Cycles and seen by the game's own camera:
-  blender -b --factory-startup -P land.py -- <map> <cut> <out.png> [points per unit of slope] [samples]
+  blender -b --factory-startup -P land.py -- <map>[-far] <cut> <out.png> [points per unit of slope] [samples]
+-far is only what lies behind and below the road (water, rocks, the chasm): the game shows it where the view has slid past the edge of the road.
 The game lays the picture back over a few plain boxes with the same outlines (site/shooter.html, land()), so soldiers can walk behind walls and the view can pan a little.
 A cut is a window [x0, x1, y0, y1] in slopes (sideways or up divided by distance) as the camera at EYE sees it while looking at AT. The game's numbers must match CAM below."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 P44 = math.radians(44.8)
-CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0, 0, -9.1), tall=(-.172, .172, -.345, .235), wide=(-.50, .50, -.225, .225)))
+CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0, 0, -9.1), tall=(-.172, .172, -.345, .235), wide=(-.50, .50, -.225, .225)),
+           cliff=dict(eye=(.08, 20.29, 16.69), at=(.08, 0, -6.72), tall=(-.315, .315, -.70, .55), wide=(-.86, .86, -.52, .45)),
+           snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.39, .39, -.68, .78), wide=(-.95, .95, -.53, .58)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
 def daylight(): world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 5, '#fff1dc')
+def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
     n = node(m, 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; g = node(m, 'ShaderNodeNewGeometry'); link(m, g.outputs['Position'], n.inputs['Vector']); return n.outputs[0]
@@ -41,12 +45,23 @@ def stony(name, c, d, l, k=1., side=.42):
     m = mat(name, c, .82, 0, .3); q = ramp(m, noise(m, 2.3*k, 5, .62), [(.30, d), (.5, c), (.74, l)])
     if side < 1: g = node(m, 'ShaderNodeNewGeometry'); z = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Normal'], z.inputs[0]); q = mixc(m, q, ramp(m, z.outputs[2], [(.25, '#%02x%02x%02x' % ((round(255*side**(1/2.2)),)*3)), (.8, '#ffffff')]), 1., 'MULTIPLY')
     link(m, q, bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 5*k, 5, .6), .02), (noise(m, 38*k, 2, .5), .003)); return m
+def edged(m, c, size=.09, k=1.):
+    """worn, lighter edges: where a rounded normal and the true one disagree"""
+    q = bsdf(m).inputs['Base Color']; was = q.links[0].from_socket; g = node(m, 'ShaderNodeNewGeometry'); b = node(m, 'ShaderNodeBevel'); b.samples = 4; b.inputs[0].default_value = size; d = node(m, 'ShaderNodeVectorMath', operation='DOT_PRODUCT'); link(m, g.outputs['Normal'], d.inputs[0]); link(m, b.outputs[0], d.inputs[1])
+    e = node(m, 'ShaderNodeMapRange'); e.inputs[1].default_value = .995; e.inputs[2].default_value = .80; e.inputs[4].default_value = k; link(m, d.outputs['Value'], e.inputs[0]); link(m, mixc(m, was, c, e.outputs[0]), q); return m
 def fogged(m, c, y0, y1):
     """sinks into the colour c between the heights y0 (still clear) and y1 (gone)"""
     t = m.node_tree; out = [n for n in t.nodes if n.type == 'OUTPUT_MATERIAL'][0]; g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); r = node(m, 'ShaderNodeMapRange'); r.inputs[1].default_value = y0; r.inputs[2].default_value = y1; link(m, s.outputs[2], r.inputs[0])
     e = node(m, 'ShaderNodeEmission'); e.inputs[0].default_value = lin(c); x = node(m, 'ShaderNodeMixShader'); link(m, r.outputs[0], x.inputs[0]); link(m, bsdf(m).outputs[0], x.inputs[1]); link(m, e.outputs[0], x.inputs[2]); link(m, x.outputs[0], out.inputs[0]); return m
 def glowing(name, stops, scale):
     m = bpy.data.materials.new(name); m.use_nodes = True; e = node(m, 'ShaderNodeEmission'); link(m, ramp(m, noise(m, scale, 2, .5), stops), e.inputs[0]); link(m, e.outputs[0], [n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0]); return m
+def capped(m, side):
+    """another colour on its upright faces"""
+    q = bsdf(m).inputs['Base Color']; was = q.links[0].from_socket; g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Normal'], s.inputs[0]); e = node(m, 'ShaderNodeMapRange'); e.inputs[1].default_value = .25; e.inputs[2].default_value = .8; link(m, s.outputs[2], e.inputs[0]); link(m, mixc(m, side, was, e.outputs[0]), q); return m
+def along(m, axis, stops):
+    """a colour by where the point lies on one axis of the game: stops = (x or z, colour)"""
+    g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); a, b = stops[0][0], stops[-1][0]; e = node(m, 'ShaderNodeMapRange'); e.inputs[1].default_value = a if axis == 'x' else -a; e.inputs[2].default_value = b if axis == 'x' else -b
+    link(m, s.outputs[0 if axis == 'x' else 1], e.inputs[0]); return ramp(m, e.outputs[0], [((p-a)/(b-a), c) for p, c in stops])
 # ---- shapes
 def ground(x0, x1, z0, z1, m, y=0., n=1): return mesh([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [(0, 1, 2, 3)], m)
 def patch(p, m, y):
@@ -70,21 +85,57 @@ def stones(a, b, h, t, ms, r, L=1.05, y=0., bev=.045, cap=0.):
     a, b = np.array(a, float), np.array(b, float); l = np.linalg.norm(b-a); d = (b-a)/l; yaw = math.degrees(math.atan2(-d[1], d[0])); k = max(1, round(l/L)); w = l/k; cuts = [0]+[w*(i+(r.random()-.5)*.22) for i in range(1, k)]+[l]
     for i in range(k):
         c = (cuts[i]+cuts[i+1])/2; g = cuts[i+1]-cuts[i]-.022; p = a+d*c; H = h+(r.random()-.5)*.045; box(g, H+.3, t*(1+(r.random()-.5)*.05), ms[int(r.integers(len(ms)))], None, T(p[0], y+(H-.3)/2, p[1])@R('y', yaw+(r.random()-.5)*1.4)@R('x', (r.random()-.5)*1.6), bev, 3)
+def walk(pts):
+    """a line of points (x, z) as a function of the way along it, and its length"""
+    p = np.asarray(pts, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    def at(d): return np.array([np.interp(d, l, p[:, j]) for j in (0, 1)])
+    return at, l[-1]
+def row(pts, h, t, ms, r, L=.62, y=0., bev=.045):
+    """a low wall of single blocks along a bent line"""
+    at, l = walk(pts); k = max(1, round(l/L)); cuts = [0]+[l/k*(i+(r.random()-.5)*.22) for i in range(1, k)]+[l]
+    for a, b in zip(cuts, cuts[1:]): stones(at(a), at(b), h, t, ms, r, 9, y, bev)
+def fray(pts, w, r, amp=.07, step=.10):
+    """a bent line with a frayed edge; w = which side the fringe leans to"""
+    at, l = walk(pts); k = max(2, int(l/step)); s = noise2(1, k+1, max(1, int(l/1.3)), int(r.integers(1 << 30)))[0]; o = []
+    for i in range(k+1): d = l*i/k; p = at(d); t = at(min(l, d+.05))-at(max(0, d-.05)); t /= np.linalg.norm(t); o.append(tuple(p+np.array([-t[1], t[0]])*w*(amp*(r.random()*1.3-.3)+.16*(s[i]-.5))))
+    return o
+def slabs(pts, side, ms, r, D=16., w=(1.5, 3.2), h=(2.0, 4.6), thick=1.2, out=.17, lean=.05, base=.10, y=-.02, bev=.06, corner=.35):
+    """a cliff along a line: upright columns of big blocks, no two equally deep. side: 1 = the open air lies to the left of the way the line runs, seen from above with z down the page"""
+    runs = [[pts[0]]]
+    for i in range(1, len(pts)):
+        runs[-1].append(pts[i])
+        if i < len(pts)-1:
+            a, b, c = (np.array(pts[j], float) for j in (i-1, i, i+1)); u, v = b-a, c-b
+            if abs(math.atan2(u[0]*v[1]-u[1]*v[0], float(u@v))) > corner: runs.append([pts[i]])
+    for q in runs:
+        at, l = walk(q); d = 0.
+        while d < l-.01:
+            e = min(l-d, w[0]+(w[1]-w[0])*r.random()); e = l-d if l-d-e < w[0]*.6 else e; a, b = at(d), at(d+e); t = (b-a)/np.linalg.norm(b-a); n = np.array([t[1], -t[0]])*side; yaw = math.degrees(math.atan2(-t[1], t[0])); m = (a+b)/2; top = 0.; o = base+r.random()*out; W = np.linalg.norm(b-a)
+            while top < D:
+                k = h[0]+(h[1]-h[0])*r.random()*(1+.4*(top > 0)); g = max(base, o+(r.random()-.3)*out*.8*(top > 0)); c = m+n*(g-thick/2+lean*top); f = .5+(r.random()-.5)*.24; split = r.random() < .3 and W > 1.9
+                for x, z in (((-W/2+W*f/2, W*f), (W*f/2, W*(1-f))) if split else ((0, W),)): p = c+t*x+n*((r.random()-.5)*.08 if split else 0); box(z-.035, k-.035, thick, ms[int(r.integers(len(ms)))], None, T(p[0], y-top-k/2, p[1])@R('y', yaw+(r.random()-.5)*2.2)@R('x', (r.random()-.5)*2.0), bev, 2)
+                top += k
+            d += e
 def shard(at, size, tilt, m, r, n=16):
     """a big faceted rock"""
     q = rng(int(r.integers(1 << 30))).normal(size=(n, 3)); q /= np.linalg.norm(q, axis=1)[:, None]; b = bmesh.new()
     for p in q: b.verts.new(V(p))
     bmesh.ops.convex_hull(b, input=b.verts); me = bpy.data.meshes.new('shard'); b.to_mesh(me); b.free(); o = bpy.data.objects.new('shard', me); bpy.context.scene.collection.objects.link(o); me.materials.append(m); place(o, T(*at)@R('y', tilt[1])@R('z', tilt[2])@R('x', tilt[0])@S(*size)); return o
 # ---- the maps
-def sand():
+def sand(far=False):
     """a sand road between grass and slate walls, standing in deep dark water. Lengths as in MODES.cannon"""
-    r = rng(7); Z1, Z2, Z99, FAR, BOT = -4.6, -9.4, -19.6, -64, 26; SW, CW, WALL, CWALL, PW = 5.72, 2.6, 6.34, 3.12, 2.68; WATER = '#22323f'
-    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#676d7c', '#565c6a', '#767c8a'), ('#6e7483', '#5d6371', '#7d8391'), ('#616776', '#515764', '#707684')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7, 1), WATER, -.9, -5.5)
+    r = rng(7); Z1, Z2, Z99, FAR, BOT = -4.6, -9.4, -19.6, -64, 26; SW, CW, WALL, CWALL, PW, IN = 5.72, 2.6, 6.34, 3.12, 2.68, .25; WATER = '#22323f'
+    if not far: sand_road(r, Z1, Z2, Z99, FAR, BOT, SW, CW, WALL, CWALL, PW, IN, WATER)
+    RK = fogged(stony('rock', '#4c5a66', '#424f5a', '#586672', .4, 1), WATER, -1.4, -6.0); r = rng(11)
+    for at, size, tilt in (((4.6, -3.6, Z99-7.5), (1.2, 2.6, 4.6), (12, 14, -20)), ((6.4, -5.2, Z99-3.5), (1.4, 3.0, 3.6), (-8, -18, -26)), ((4.6, -4.4, Z99-20), (1.2, 2.8, 5.0), (6, 8, -18)), ((8.4, -6.0, Z99+5), (1.3, 3.0, 3.4), (0, 24, -30)), ((-4.6, -4.8, Z99-13), (1.0, 2.8, 2.0), (12, -30, 24)), ((-8.0, -5.6, Z99+2), (1.1, 2.6, 1.6), (0, 20, 30)), ((8.6, -6.2, Z99-30), (2.0, 3.2, 6), (4, 14, -24)), ((-11, -6.6, 4), (1.6, 2.6, 3), (0, 20, 24)), ((11, -6.6, -6), (1.6, 2.6, 4), (0, -12, -24))): shard(at, size, tilt, RK, r, 14)
+    ground(-130, 130, -170, 60, glowing('water', [(.30, '#1b2a37'), (.52, WATER), (.75, '#293c4b')], .045), -10.5)
+def sand_road(r, Z1, Z2, Z99, FAR, BOT, SW, CW, WALL, CWALL, PW, IN, WATER):
+    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#717787', '#5f6573', '#818795'), ('#787e8e', '#666c7b', '#888e9c'), ('#6b7181', '#5a606e', '#7b818f')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7, 1), WATER, -.9, -5.5)
     SAND = sandy(); GR = mat('grass', '#5f7a34', .85, 0, .2, sheen=.2); link(GR, ramp(GR, noise(GR, 5, 4, .6), [(.3, '#42562a'), (.5, '#536a31'), (.72, '#6a7d3c')]), bsdf(GR).inputs['Base Color']); bumpy(GR, (noise(GR, 22, 3, .6), .03)); BL = mat('blades', '#657d3a', .7, 0, .3)
-    ground(-WALL, WALL, Z99, BOT, GR, -.004); ground(-CWALL, CWALL, FAR, Z99+.02, GR, -.004)
+    ground(-WALL, WALL, Z99, Z2, GR, -.004); ground(-WALL+IN, WALL-IN, Z2, BOT, GR, -.004); ground(-CWALL, CWALL, FAR, Z99+.02, GR, -.004)
     # the sand, frayed where the grass begins
-    t = .25; L = ragged((-SW, BOT), (-SW, Z2+.62), 1, r); R_ = ragged((SW, Z2+.62), (SW, BOT), 1, r); patch(L+ragged((-SW+.05, Z2+.72), (-PW-.32, Z2+.72), 1, r)+[(-PW, Z2+.3), (-PW, Z2-.1), (PW, Z2-.1), (PW, Z2+.3)]+ragged((PW+.32, Z2+.72), (SW-.05, Z2+.72), 1, r)+R_, SAND, 0)
-    l2 = ragged((-SW, Z2-.42), (-SW, Z99+.1), 1, r); r2 = ragged((SW, Z99+.1), (SW, Z2-.42), 1, r); b2 = ragged((SW-.05, Z2-.50), (PW+.2, Z2-.44), 1, r)+[(PW-.1, Z2-.05), (-PW+.1, Z2-.05)]+ragged((-PW-.2, Z2-.44), (-SW+.05, Z2-.50), 1, r); patch(l2+r2+b2, SAND, .001)
+    t = .25; S2 = SW-IN; L = ragged((-S2, BOT), (-S2, Z2+.52), 1, r); R_ = ragged((S2, Z2+.52), (S2, BOT), 1, r); patch(L+ragged((-S2+.05, Z2+.60), (-PW-.28, Z2+.60), 1, r)+[(-PW, Z2+.3), (-PW, Z2-.1), (PW, Z2-.1), (PW, Z2+.3)]+ragged((PW+.28, Z2+.60), (S2-.05, Z2+.60), 1, r)+R_, SAND, 0)
+    l2 = ragged((-SW, Z2-.62), (-SW, Z99+.1), 1, r); r2 = ragged((SW, Z99+.1), (SW, Z2-.62), 1, r); b2 = ragged((SW-.05, Z2-.70), (PW+.2, Z2-.64), 1, r)+[(PW-.1, Z2-.05), (-PW+.1, Z2-.05)]+ragged((-PW-.2, Z2-.64), (-SW+.05, Z2-.70), 1, r); patch(l2+r2+b2, SAND, .001)
     l3 = ragged((-CW, Z99+.2), (-CW, FAR), 1, r); r3 = ragged((CW, FAR), (CW, Z99+.2), 1, r); patch(l3+r3, SAND, .002)
     e = [p for q in (L, R_, l2, r2, b2, l3[:160], r3[-160:]) for p in q]; tufts([(x+(r.random()-.5)*.08, z+(r.random()-.5)*.1) for x, z in e if r.random() < .8 and abs(x) > PW-.3], BL, r)
     tufts([(s*(SW+.05+r.random()*.32), z) for s in (-1, 1) for z in np.arange(Z99, BOT, .05) if r.random() < .3], BL, r, .04, .10, 5)
@@ -93,13 +144,116 @@ def sand():
         x, z = (r.random()*2-1)*(SW-.4), r.random()*(BOT-6-Z99)+Z99
         if abs(z-Z2) < 1.0: continue
         for k in range(int(r.integers(1, 3))): q = .035+.05*r.random(); shard((x+k*.12, q*.35, z+k*.05), (q*1.3, q*.8, q), (r.random()*40, r.random()*360, 0), peb[int(r.integers(3))], r, 12)
-    H = .62; w = .50
-    for s in (-1, 1): stones((s*WALL, BOT), (s*WALL, Z99-.1), H, w, ms, r); stones((s*CWALL, Z99+.1), (s*CWALL, FAR), H, w, ms, r); stones((s*PW, Z1-.02), (s*PW, Z2-.02), H, .42, ms, r, .95); stones((s*(WALL-.26), Z2), (s*(PW+.22), Z2), H, .42, ms, r, .95)
+    H = .46; w = .50
+    for s in (-1, 1): stones((s*WALL, Z2+.27), (s*WALL, Z99-.1), H, w, ms, r, .72); stones((s*(WALL-IN), BOT), (s*(WALL-IN), Z2+.28), H, w, ms, r, .72); stones((s*CWALL, Z99+.1), (s*CWALL, FAR), H, w, ms, r, .72); stones((s*PW, Z1-.02), (s*PW, Z2+.27), H, .36, ms, r, .72); stones((s*(WALL-.26), Z2), (s*(PW-.18), Z2), H, .54, ms, r, .72)
     # what the road stands on, and the rocks around it, sinking into the dark
     for x0, x1, z0, z1 in ((-WALL-.24, WALL+.24, Z99-.1, BOT), (-CWALL-.24, CWALL+.24, FAR, Z99)): box(x1-x0, 7, z1-z0, under, None, T((x0+x1)/2, -3.62, (z0+z1)/2))
-    RK = fogged(stony('rock', '#5f6e7a', '#53616d', '#6c7b87', .4, 1), WATER, -1.4, -6.2)
-    for at, size, tilt in (((4.6, -3.6, Z99-7.5), (1.2, 2.6, 4.6), (12, 14, -20)), ((6.4, -5.2, Z99-3.5), (1.4, 3.0, 3.6), (-8, -18, -26)), ((4.6, -4.4, Z99-20), (1.2, 2.8, 5.0), (6, 8, -18)), ((8.4, -6.0, Z99+5), (1.3, 3.0, 3.4), (0, 24, -30)), ((-4.6, -4.8, Z99-13), (1.0, 2.8, 2.0), (12, -30, 24)), ((-8.0, -5.6, Z99+2), (1.1, 2.6, 1.6), (0, 20, 30)), ((8.6, -6.2, Z99-30), (2.0, 3.2, 6), (4, 14, -24)), ((-11, -6.6, 4), (1.6, 2.6, 3), (0, 20, 24)), ((11, -6.6, -6), (1.6, 2.6, 4), (0, -12, -24))): shard(at, size, tilt, RK, r, 14)
-    ground(-130, 130, -170, 60, glowing('water', [(.30, '#1b2a37'), (.52, WATER), (.75, '#293c4b')], .045), -10.5)
-MAPS = dict(sand=sand)
+# the winding path of the second map: its middle line (x, z from the gate) and how wide it is on the way. The same numbers stand in site/shooter.html
+WAY = [(0, 0), (.06, -1.4), (.03, -2.75), (-.45, -3.8), (-1.03, -4.62), (-1.84, -5.58), (-2.84, -6.64), (-3.59, -7.47), (-4.12, -8.3), (-4.45, -9.2), (-4.47, -9.95), (-4.26, -10.72), (-3.85, -11.35), (-3.2, -11.98), (-2.45, -12.5), (-1.6, -13.05)]
+def smooth(a, b, v): v = min(1, max(0, (v-a)/(b-a))); return v*v*(3-2*v)
+def way(zg=-4.5, n=3000):
+    P = np.array([(x, z+zg) for x, z in WAY]); Q = np.vstack([2*P[0]-P[1], P, 2*P[-1]-P[-2]]); t = np.linspace(0, len(P)-1, n+1); i = np.minimum(t.astype(int), len(P)-2); k = (t-i)[:, None]; a, b, c, d = Q[i], Q[i+1], Q[i+2], Q[i+3]; m0, m1 = .5*(c-a), .5*(d-b)
+    p = b+m0*k+(3*(c-b)-2*m0-m1)*k**2+(2*(b-c)+m0+m1)*k**3; f, L = walk(p)
+    def at(s, w=0.): u = min(1, max(0, s)); g = f(min(L, u*L+.01))-f(max(0, u*L-.01)); g /= np.linalg.norm(g); q = f(u*L)+g*(s-u)*L; return q[0]+g[1]*w, q[1]-g[0]*w
+    return at, L
+def half(s): return 1.73-.33*smooth(.12, .4, s)+.1*smooth(.4, .62, s)-.34*smooth(.66, 1, s)
+def prism(p, m, y, D):
+    """an outline pulled down into a solid block"""
+    n = len(p); patch(p, m, y); return mesh([(x, y, z) for x, z in p]+[(x, y-D, z) for x, z in p], [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], m)
+def cliff(far=False):
+    """a sand terrace, a path winding up from it and the plateau behind, all on slate cliffs over a dark chasm. Lengths as in the second map of site/shooter.html"""
+    DEEP = '#293a48'; r = rng(5); at, L = way(); SX0, SX1, PZ, PB, GR, CW = -4.2, 5.0, 30, -7.25, .26, .2; OX0, OX1 = SX0-GR-CW, SX1+GR+CW
+    ground(-160, 160, -260, 60, glowing('chasm', [(.30, '#253441'), (.52, DEEP), (.75, '#2f4150')], .035), -30)
+    if far: return
+    def edge(k, extra, s0, s1, n=120): return [at(s0+(s1-s0)*i/n, k*(half(s0+(s1-s0)*i/n)+extra)) for i in range(n+1)]
+    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#717787', '#5f6573', '#818795'), ('#787e8e', '#666c7b', '#888e9c'), ('#6b7181', '#5a606e', '#7b818f')))]
+    lit = [edged(fogged(stony('lit%d' % i, c, d, l, .55, 1), DEEP, -1.6, -12.5), '#c4c2c6', .10, .7) for i, (c, d, l) in enumerate((('#a19e9f', '#959294', '#aba8a8'), ('#aeabab', '#a19e9f', '#b9b6b5'), ('#959294', '#898689', '#a09d9e'), ('#a6a3a4', '#989597', '#b1aead')))]
+    dim = [edged(fogged(stony('dim%d' % i, c, d, l, .5, 1), DEEP, -2.0, -14.), '#7d8c98', .08, .75) for i, (c, d, l) in enumerate((('#38444f', '#2a343e', '#46535f'), ('#414d58', '#303b45', '#4e5b67'), ('#313c46', '#262f38', '#3d4853')))]
+    SAND = sandy(); GR_ = mat('grass', '#8f9160', .9, 0, .15); link(GR_, ramp(GR_, noise(GR_, 5, 4, .6), [(.3, '#717d47'), (.5, '#8d9058'), (.72, '#a6a06c')]), bsdf(GR_).inputs['Base Color']); bumpy(GR_, (noise(GR_, 22, 3, .6), .03)); BL = mat('blades', '#87904c', .8, 0, .2)
+    body = fogged(mat('body', '#22303c', .95), DEEP, -2, -10)
+    # the terrace: grass right up to the kerb, sand frayed into it, and two low walls that part its back into three bays
+    ground(SX0-GR-.1, SX1+GR+.1, PB-.1, PZ, GR_, -.004); D = 2.07; a = fray([(SX0, PZ), (SX0, -4.4)], 1, r); b = fray([(SX1, -4.4), (SX1, PZ)], 1, r); patch(a+b, SAND, 0); e = a+b
+    for x0, x1 in ((SX0, -D-.30), (D+.30, SX1)): c = fray([(x0, -4.0), (x0, PB+.42), (x1, PB+.42), (x1, -4.0)], 1, r, .06); patch(c, SAND, .001); e += c
+    # the path
+    s0 = -.045; l, q = fray(edge(1, 0, s0, 1.03), 1, r, .05), fray(edge(-1, 0, s0, 1.03)[::-1], 1, r, .05); patch(edge(1, GR+.1, -.02, 1.0)+edge(-1, GR+.1, -.02, 1.0)[::-1], GR_, -.002); patch(l+q, SAND, .002); e += l+q
+    tufts([(x+(r.random()-.5)*.08, z+(r.random()-.5)*.1) for x, z in e if r.random() < .55 and z < 14], BL, r, .04, .10)
+    tufts([(s, z) for z in np.arange(PB, 14, .05) for s in (SX0-r.random()*GR, SX1+r.random()*GR) if r.random() < .35], BL, r, .04, .10, 5); tufts([at(s, k*(half(s)+r.random()*GR)) for s in np.arange(.02, 1, .004) for k in (1, -1) if r.random() < .5], BL, r, .04, .10, 5)
+    peb = [mat('peb%d' % i, c, .9) for i, c in enumerate(('#8d7a66', '#75685c', '#a3907a'))]
+    for _ in range(9): x, z = SX0+.4+r.random()*(SX1-SX0-.8), r.random()*18-3.6; k = .025+.03*r.random(); shard((x, k*.35, z), (k*1.3, k*.8, k), (r.random()*40, r.random()*360, 0), peb[int(r.integers(3))], r, 12)
+    # kerbs: round the terrace, along the path, between the bays
+    H = .20; SB = next(s for s in np.arange(0, 1, .002) if at(s)[1] <= PB); zb = PB-CW/2; x0, x1 = sorted((at(SB, half(SB)+GR+CW)[0], at(SB, -half(SB)-GR-CW)[0]))
+    for x in (OX0+CW/2, OX1-CW/2): stones((x, PZ), (x, zb), H, CW, ms, r, 1.1)
+    stones((OX0+CW, zb), (x0+CW*.5, zb), H, CW, ms, r, 1.1); stones((x1-CW*.5, zb), (OX1-CW, zb), H, CW, ms, r, 1.1)
+    for k in (1, -1): row(edge(k, GR+CW/2, SB-.01, .995), H, CW, ms, r, .85); stones((k*D, -4.36), (k*D, PB+.1), .40, .20, ms, r, .9); box(.32, .72, .32, ms[2], None, T(k*(D+.02), .36, -4.42), .05)
+    # what it all stands on. Seen from above with z down the page, w > 0 is the left side of the path when you walk up it
+    slabs(edge(1, GR+CW, SB, 1.0), 1, lit, r, 14, (1.1, 2.2), (2.4, 5.0)); slabs(edge(-1, GR+CW, SB, 1.0), -1, dim, r, 15, (1.0, 2.0), (2.6, 5.4)); slabs([(OX0, zb), (OX0, PZ)], -1, lit, r, 9, (1.6, 3.0), (2, 4), 1.2, .02, 0, .01); slabs([(OX1, zb), (OX1, PZ)], 1, dim, r, 9, (1.6, 3.0), (2, 4), 1.2, .02, 0, .01)
+    box(OX1-OX0-.3, 12, PZ-PB, body, None, T((OX0+OX1)/2, -6.03, (PZ+PB)/2)); prism(edge(1, GR, SB-.02, 1.02)+edge(-1, GR, SB-.02, 1.02)[::-1], body, -.03, 16)
+    # the plateau, which the red horde covers from edge to edge
+    L1, R1 = at(1, half(1)+GR+CW), at(1, -half(1)-GR-CW)
+    PL = [(-62, -38.15), (-14.3, -28.36), (-10.01, -27.48), (-7.7, -26.63), (-5.45, -25.79), (-3.9, -25.52), (-3.38, -24.98), (-2.57, -22.92), (-2.05, -19.98), L1]; PR = [R1, (1.2, -17.3), (3.31, -18.88), (3.69, -20.54), (4.61, -25.25), (5.03, -26.63), (7.76, -28.66), (11.95, -32.32), (16.3, -35.87), (62, -74.2)]
+    top = PL+PR+[(110, -330), (-110, -330)]; patch(top, mat('trod', '#2c0a0b', .95), .003); prism(top, body, -.03, 24)
+    slabs(PL, -1, lit, r, 20, (1.9, 4.6), (2.8, 6.6), 1.4, .24); slabs(PR, -1, dim, r, 22, (.8, 2.3), (4.0, 9.0), 1.4, .34); lip = stony('lip', '#8b9098', '#747982', '#a0a5ac', .6, 1)
+    for q, m in ((PL[1:], lip), (PR, lip)): row(q, .05, .16, [m], r, 1.6, 0, .02)
+    tufts([p for p in fray(PR, -1, r, .1, .06) if r.random() < .3], mat('dry', '#6d7450', .8, 0, .2), r, .05, .13, 5)
+def firs(at, m, r):
+    """small bare firs under snow, all in one mesh: at = (x, z, size)"""
+    v = []; f = []
+    for x, z, s in at:
+        k = len(v); v += [(x-.025*s, 0, z), (x+.02*s, 0, z+.02*s), (x+.02*s, 0, z-.02*s), (x, 1.15*s, z)]; f += [(k, k+1, k+3), (k+1, k+2, k+3), (k+2, k, k+3)]
+        for t in range(5):
+            h, q, n = s*(.30+.17*t), s*(.40-.068*t), 8-t
+            for i in range(n):
+                a = (i+r.random()*.6+t*.4)/n*2*math.pi; c, d = math.cos(a), math.sin(a); q_ = q*(.8+.4*r.random()); w = .045*s*(1-.1*t); k = len(v)
+                v += [(x, h+.05*s, z), (x+c*q_*.5-d*w, h-.03*s, z+d*q_*.5+c*w), (x+c*q_, h-.13*s, z+d*q_), (x+c*q_*.5+d*w, h-.03*s, z+d*q_*.5-c*w), (x+c*q_*.45, h+.035*s, z+d*q_*.45)]; f += [(k, k+1, k+4), (k+1, k+2, k+4), (k+2, k+3, k+4), (k+3, k, k+4)]
+    return mesh(v, f, m)
+def snow(far=False):
+    """a stone road between battlemented walls with two rooms and a corridor at its end, the wide yard beyond, and snow all round. The rooms are swept clean here: the game lays the snow into them. Lengths as in the third map of site/shooter.html"""
+    r = rng(9); K = 1.6; FAR = 60; SOUTH = 26; IN, OUT = 4.22, 4.46; CWL, CWR = -1.45, 1.12
+    SNOW = mat('snow', '#f7f8f9', .95, 0, .1); bumpy(SNOW, (noise(SNOW, .55, 2, .5), .22), (noise(SNOW, 3.2, 3, .55), .018))
+    ground(-150, 150, -230, 60, SNOW, -.012)
+    # the road and the yard: mauve stone, frosted along the walls
+    ROAD = mat('road', '#9f9299', .8, 0, .25); g = along(ROAD, 'z', [(-40, '#82777b'), (-11, '#918489'), (-8.2, '#9c8e94'), (-5, '#a29499'), (-1.5, '#aa9ca1'), (2, '#a3959a'), (4.6, '#8b7d83'), (9, '#81747a'), (26, '#7c7076')])
+    g = mixc(ROAD, g, ramp(ROAD, noise(ROAD, .55, 4, .55), [(.3, '#adadad'), (.5, '#bcbcbc'), (.7, '#cacaca')]), .6, 'OVERLAY'); frost = along(ROAD, 'x', [(-4.3, '#e7e7e7'), (-3.4, '#ececec'), (-2.6, '#b3b3b3'), (-1.75, '#454545'), (-1.2, '#000000'), (1.6, '#000000'), (2.3, '#6a6a6a'), (3.3, '#e7e7e7'), (4.3, '#f9f9f9')])
+    fz = along(ROAD, 'z', [(-7.8, '#303030'), (-6.4, '#bcbcbc'), (-3, '#ffffff'), (2, '#ffffff'), (5, '#dcdcdc'), (12, '#c4c4c4'), (26, '#b0b0b0')]); link(ROAD, mixc(ROAD, g, '#efebf0', mixc(ROAD, frost, fz, 1., 'MULTIPLY')), bsdf(ROAD).inputs['Base Color']); bumpy(ROAD, (noise(ROAD, 26, 3, .6), .006), (noise(ROAD, 1.8, 3, .55), .03))
+    ground(-IN-.05, IN+.05, -7.6, SOUTH, ROAD, 0)
+    def yard(z): return OUT+K*(-8.95-z)
+    patch([(-IN-.05, -7.55), (IN+.05, -7.55), (IN+.05, -9.0), (yard(-FAR), -FAR), (-yard(-FAR), -FAR), (-IN-.05, -9.0)], ROAD, .001)
+    # walls: pale worn tops, darker sides
+    def wall(name, side, tone=0):
+        m = stony(name, '#97969f', '#8b8992', '#a4a3ac', .8, 1); q = bsdf(m).inputs['Base Color']; link(m, mixc(m, q.links[0].from_socket, along(m, 'z', [(-14, '#bcbcbc'), (-1, '#bcbcbc'), (3, '#a6a4a3'), (7, '#9c9998'), (26, '#989594')]), 1., 'OVERLAY'), q); return capped(edged(m, '#a9a8b1', .05, .35), side)
+    ms = [wall('wall%d' % i, c) for i, c in enumerate(('#676168', '#6c666d', '#625c63'))]; sunny, shady = wall('sunny', '#867f83'), wall('shady', '#57535a')
+    def bricked(name, top):
+        m = stony(name, top, '#77757b', '#929197', .9, 1); g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); c = node(m, 'ShaderNodeCombineXYZ'); link(m, s.outputs[0], c.inputs[0]); link(m, s.outputs[2], c.inputs[1]); b = node(m, 'ShaderNodeTexBrick'); link(m, c.outputs[0], b.inputs['Vector'])
+        for k, v in (('Scale', 1.), ('Mortar Size', .012), ('Mortar Smooth', .6), ('Brick Width', .62), ('Row Height', .21)): b.inputs[k].default_value = v
+        for k, v in (('Color1', '#5f5a5b'), ('Color2', '#676263'), ('Mortar', '#4d494a')): b.inputs[k].default_value = lin(v)
+        return capped(edged(m, '#a5a4aa', .04, .6), b.outputs[0])
+    pl = [bricked('plank%d' % i, c) for i, c in enumerate(('#85848a', '#8b8a90'))]
+    def run(a, b, h, t, m, bev=.03):
+        a, b = np.array(a, float), np.array(b, float); l = np.linalg.norm(b-a); d = (b-a)/l; p = (a+b)/2; box(l, h+.3, t, m, None, T(p[0], (h-.3)/2, p[1])@R('y', math.degrees(math.atan2(-d[1], d[0]))), bev, 3)
+    def merlons(a, b, h, t, first, pitch, L, m, k=.16):
+        a, b = np.array(a, float), np.array(b, float); l = np.linalg.norm(b-a); d = (b-a)/l; yaw = math.degrees(math.atan2(-d[1], d[0])); q = first
+        while q+L < l: p = a+d*(q+L/2); box(L, k+.1, t, m[int(r.integers(len(m)))], None, T(p[0], h+(k-.1)/2, p[1])@R('y', yaw), .035, 3); q += pitch
+    for s in (-1, 1):
+        x = s*(IN+OUT)/2; run((x, 25.9), (x, -8.9), 1.0, OUT-IN, ms[0]); merlons((x, 25.9), (x, -8.9), 1.0, OUT-IN+.01, 0., 2.0, .98, ms[:1])
+        a = np.array((s*(OUT-.05), -8.98)); b = a+np.array((s*K, -1.))*46; m = [sunny if s < 0 else shady]; run(a, b, 1.05, .34, m[0], .04); merlons(a, b, 1.05, .36, 1.1, 2.4, 1.2, m); box(.40, 1.24, .42, shady, None, T(x+s*.02, .62, -9.0), .05)
+    for x in (CWL, CWR):
+        run((x, -2.2), (x, -7.52), .66, .22, ms[1], .025); box(.29, .95, .30, ms[0], None, T(x, .475, -2.22), .035); box(.27, .80, .24, ms[1], None, T(x, .40, -3.44), .03); box(.27, .86, .26, ms[2], None, T(x, .43, -7.55), .035)
+    # the rooms: a wall of two courses across the front, and thin walls the way in winds around, each with a thicker end
+    def barrier(x0, x1, z, d, h, end, w=.36, up=.09):
+        run((x0, z-d/2), (x1, z-d/2), h, d, pl[0], .022)
+        e = x1-w/2 if end > 0 else x0+w/2; box(w, h+up, d+.08, pl[1], None, T(e, (h+up)/2, z-d/2), .03)
+    barrier(-IN, -2.58, -3.47, .25, .80, 1); barrier(2.47, IN, -2.43, .25, .80, -1); barrier(-3.3, CWL, -5.2, .18, .74, -1, .40)
+    barrier(CWR, 3.2, -3.44, .18, .74, 1, .40); barrier(2.45, IN, -4.61, .18, .74, -1, .40); barrier(CWR, 3.15, -5.84, .18, .74, 1, .40)
+    # outside: bare little firs and stones in the snow
+    FIR = mat('fir', '#d3d7e6', .9); at = [(-7.35, -6.3, 1.), (-7.75, -6.0, .75), (-7.05, -6.05, .7), (8.35, -10.9, 1.), (8.75, -10.6, .7), (7.75, -5.9, .8), (-8.6, 3.2, 1.), (8.9, 2.2, .9), (9.3, 2.7, 1.1), (-7.2, 9.6, .9), (7.7, 11.6, 1.), (8.2, 12.1, .7), (-9.2, -1.5, .8)]
+    for _ in range(46):
+        x, z = (1 if r.random() < .5 else -1)*(10+22*r.random()), 16-34*r.random()
+        if abs(x) < yard(z)+2.2 and z < -8: continue
+        for k in range(int(r.integers(1, 4))): at.append((x+(r.random()-.5)*1.6, z+(r.random()-.5)*1.4, .65+.6*r.random()))
+    firs(at, FIR, r); RK = stony('rock', '#8f9097', '#7d7e86', '#a3a4aa', .8, 1)
+    for x, z, q in [(-7.75, -.45, .34), (9.6, -6.5, .3), (-9.9, 7, .35), (7.3, 6.3, .3)]+[((1 if r.random() < .5 else -1)*(9+20*r.random()), 14-20*r.random(), .2+.3*r.random()) for _ in range(12)]:
+        if abs(x) < yard(z)+1.4 and z < -8: continue
+        shard((x, q*.22, z), (q*1.25, q*.62, q), (r.random()*20-10, r.random()*360, 0), RK, r, 14)
+MAPS = dict(sand=sand, cliff=cliff, snow=snow); LIGHT = dict(snow=winter)
 if __name__ == '__main__':
-    name, cut, out, *r = args(); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); daylight(); MAPS[name](); view(CAM[name], cut, px); render(out)
+    name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)

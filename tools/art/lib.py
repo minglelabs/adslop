@@ -23,6 +23,8 @@ def reset(samples=64, gpu=True):
     p = bpy.context.preferences.addons['cycles'].preferences
     p.compute_device_type = 'METAL'; p.get_devices()
     for d in p.devices: d.use = d.type == 'METAL'
+    try: p.kernel_optimization_level = 'OFF'   # a changed material must not cost minutes of kernel building
+    except Exception as e: print('kernels', e)
     s.cycles.device = 'GPU' if gpu else 'CPU'
     s.cycles.samples = samples; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .02
     s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'
