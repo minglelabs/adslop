@@ -318,7 +318,9 @@ const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner face
  ZS=-2.2,ZN=-7.6,ZG=-3.4,                  // corridor: south end, north end (its mouth), the x20 gate
  X0=-.15,XMAX=3.7,SP=3.4,RATE=.6,SQUAD=4,  // the cannon's first spot and reach; squads run this fast and leave this often; men in a squad
  CH=.1,LOSE=-.75,MOST=4600,                // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game; most blue men on the field at once, the rest wait inside their gate
- NL=64,AX=-.1,AZ=-6.5,R0=1.3,DA=1.94/NL,AREA=.055,RFAR=19,DZ=AREA*NL/2.33,LOWQ=-2.6;   // the yard's lanes are rays from (AX,AZ); the yard starts R0 away; angle between two rays; ground a man stands on; how far out men are kept; length of a place in the corridor; the last place in front of the x20 gate
+ NL=64,AX=-.1,AZ=-6.5,R0=1.3,DA=1.94/NL,AREA=.055,RFAR=19,DZ=AREA*NL/2.33,LOWQ=-2.6,
+ SHOVE=18,ROOMB=10,HURT=1,BOSS_T=34,BOSS_X=9,BHP=1500,STRIKE=2.8,ARMX=2.5,ARMZ=2.7;   // the giant sets out this late at the latest, or BOSS_X seconds after the first x99; his health; seconds between two swings of the lance and what one swing reaches
+   // the yard's lanes are rays from (AX,AZ); the yard starts R0 away; angle between two rays; ground a man stands on; how far out men are kept; length of a place in the corridor; the last place in front of the x20 gate
 // A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
 // and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
 const mk=(x0,x1,z0,pts,gate,cost)=>{const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -340,27 +342,38 @@ class Snow{
   this.x=X0;this.tx=X0;this.cool=.45;
   this.shots=[];                     // squads on the open road {x,z}
   this.out={C:0,L:0};                // men still inside the x20 and the x99 gate, waiting for room
-  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:c=>qAt(2.2+2.6*Math.abs((c+.5)/NL*2-1))});this.f=ZN-1.1;this.R=0;   // f = where red's front stands in the corridor line (z); R = how far x999 has swept
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:c=>qAt(2.2+2.6*Math.abs((c+.5)/NL*2-1))});this.f=ZN-1.1;this.R=0;this.boss=null;this.bossT=BOSS_T;   // f = where red's front stands in the corridor line (z); R = how far x999 has swept
   this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
  get n(){return this.army.n}
  // a man who has just come out of a gate takes the best free place near him and runs there
  add(x,z,run,low=LOWQ){const A=this.army;let best=null,bs=1e9,bq=0;for(let i=0;i<7;i++){const c=this.rnd()*NL|0,l=A.lanes[c],B=l.blue,q=(B.length?B[B.length-1].q:l.red.length?l.red[0].q:BACK)-1;if(q<low)continue;const p=pos(c,q),s=Math.hypot(p[0]-x,p[1]-z)+B.length*.12;if(s<bs){bs=s;best=l;bq=q}}
   if(!best)return false;best.blue.push({q:bq,x,z,j:best.k=(best.k+.618034)%1,a:0,run,near:false});A.n++;return true}
  // the men waiting in the x99 gate break out: every lane is driven back, front men falling, until there is room in the yard for all of them
- burst(dt){const A=this.army,need=Math.min(45,Math.min(this.out.L,MOST-A.n)/NL+1);if(this.out.L<=0||A.n>=MOST)return;
+ burst(dt){const A=this.army,need=Math.min(this.boss&&this.boss.hp>0?ROOMB:30,Math.min(this.out.L,MOST-A.n)/NL+1);if(this.out.L<=0||A.n>=MOST)return;
   A.lanes.forEach((l,c)=>{const R=l.red,B=l.blue,room=B.length?B[B.length-1].q:R.length?R[0].q:BACK,dq=Math.min((8+need)*dt,need-room);if(dq<=0)return;
    for(const m of R)m.q+=dq;for(const m of B){m.q+=dq;m.run=Math.max(m.run,9)}
    l.sv=(l.sv||0)+dq;while(l.sv>=2&&R.length>1){l.sv-=2;A.fall(c,R.shift(),true)}
    while(R.length>1&&R[R.length-1].q>BACK+8)R.pop()})}
+ /* The giant walks in with the horde, right behind its front line, and swings his lance over it. Blue men within his reach wear him down, wherever he is; when he falls the reds around him fall too. He goes back when the line is pushed back. */
+ giant(dt){const A=this.army;if(!this.boss){if(this.t<this.bossT)return;this.boss={x:AX,z:this.f-10,hp:BHP,max:BHP,on:false,next:STRIKE,hit:0,gone:0};this.ev.push({k:'boss'})}
+  const b=this.boss;if(b.hp<=0){b.gone+=dt;return}
+  const to=this.f-.9;b.z+=clamp(to-b.z,-9*dt,(b.on?2:3)*dt);b.hit=Math.max(0,b.hit-dt);if(!b.on){if(b.z<to-.3)return;b.on=true;this.ev.push({k:'bossOn'})}
+  let n=0;for(const l of A.lanes)for(const m of l.blue){if(Math.hypot(m.x-b.x,m.z-b.z)<2.2)n++}
+  if(n){b.hp-=Math.min(n,90)*1.1*dt;b.hit=.1}
+  // the whole horde shoves forward with him, all along the line: hard while he is fresh, less and less as he is worn down
+  const push=SHOVE*b.hp/b.max*dt;A.lanes.forEach((l,c)=>{if(!l.red.length||!l.blue.length)return;for(const m of l.red)m.q-=push;while(l.blue.length&&l.blue[0].q>l.red[0].q-.8){A.fall(c,l.blue.shift(),false);A.n--;b.hp-=HURT;b.hit=.1}});   // every man who falls against the charge wounds him
+
+  if((b.next-=dt)<=0){b.next=STRIKE;A.kill((x,z)=>((x-b.x)/ARMX)**2+((z-b.z)/ARMZ)**2<1,false);this.ev.push({k:'sweep',z:b.z})}
+  if(b.hp<=0){b.hp=0;A.kill((x,z)=>Math.hypot(x-b.x,z-b.z)<4,true);this.ev.push({k:'bossDead',x:b.x,z:b.z})}}
  // everybody walks to his place; the corridor's walls are gone round through its mouth
  walk(dt){this.army.lanes.forEach((l,c)=>{for(const m of l.blue){m.a+=dt;const p=pos(c,m.q,m.j);let x=p[0],z=p[1],way=false;
    if(m.z>ZN&&z<ZN-.1){x=clamp(x,CL+.15,CR-.15);z=ZN-.15;way=true}else if(m.z<ZN-.05&&z>ZN&&(m.x<CL||m.x>CR)){x=clamp(m.x,CL+.2,CR-.2);z=ZN-.2;way=true}
    const dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz),s=m.run*dt;if(d<=s){m.x=x;m.z=z}else{m.x+=dx/d*s;m.z+=dz/d*s}
    if(!way&&d<.45){m.near=true;m.run=Math.max(3.2,m.run-9*dt)}}})}
- update(dt){const A=this.army,t=this.t;
+ update(dt){const A=this.army,t=this.t
   const o={rs:1.3,bs:2.2,low:-6,top:BACK,loose:q=>q<1?.06:.4,
-   vr:q=>(q<0?1.95:1.2+.6*rad(q))*(1+.015*t),vb:n=>1+.12*Math.min(n,50),worth:()=>1.7/(1+.012*t),cd:q=>1.1*Math.pow(1.6/Math.max(1.6,rad(q)),1.5)/(1+.01*t)};
-  if(this.state==='flood'){this.t+=dt;this.R+=9*dt;const[gx,gz]=GATE.R,was=A.dead.length;
+   vr:q=>(q<0?1.95:1.2+.6*rad(q))*(1+.015*t),vb:n=>1+.12*Math.min(n,50),worth:()=>1.25/(1+.008*t),cd:q=>1.1*Math.pow(1.6/Math.max(1.6,rad(q)),1.5)/(1+.01*t)};
+  if(this.state==='flood'){this.t+=dt;this.R+=9*dt;{const b=this.boss;if(b&&b.hp>0&&Math.hypot(b.x-GATE.R[0],b.z-GATE.R[1])<this.R){b.hp=0;this.ev.push({k:'bossDead',x:b.x,z:b.z})}else if(b)b.gone+=dt}const[gx,gz]=GATE.R,was=A.dead.length;
    // x999: the wave rolls out of the right gate, and where a red man stood a blue one arrives
    A.lanes.forEach((l,c)=>{const keep=[];for(const m of l.red){const p=pos(c,m.q,m.j),x=p[0],z=p[1];if(Math.hypot(x-gx,z-gz)<this.R){if(A.dead.length<was+60)A.dead.push({x,z,red:true});if(A.n<6600){A.n++;const k=Math.max(0,1-1.6/Math.max(.1,this.R));l.blue.push({q:m.q,x:gx+(x-gx)*k,z:gz+(z-gz)*k,j:m.j,a:0,run:15,near:false})}}else keep.push(m)}l.red=keep});
    this.walk(dt);if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
@@ -384,19 +397,19 @@ class Snow{
    if(dig&&m.n>0){m.e+=CH*m.n*dt;const c=r.cost(m.d),step=Math.min(m.e/c,2.2*dt,r.gate-m.d);m.d+=step;m.e-=step*c}
    if(m.n>0&&m.d>=r.gate-1e-6){
     if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=4;this.R=.5;return}
-    this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
+    this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});if(!m.out)this.bossT=Math.min(this.bossT,this.t+BOSS_X);m.n=0;m.out=true}}
   // the gates let their men out as fast as there is room for them: the x20 gate row by row, the x99 gate along its whole length
   if(this.f<ZG-.4)for(let i=Math.min(this.out.C,Math.ceil(900*dt));i>0;i--){if(!this.add(CL+.2+this.rnd()*(CR-CL-.4),ZG-.15-this.rnd()*.2,3.4))break;this.out.C--}
   this.burst(dt);
   for(let i=Math.min(this.out.L,Math.ceil(2600*dt),MOST-A.n),miss=0;i>0&&miss<30;){const k=this.rnd();if(this.add(-4+2.3*k,-9.15+1.4*k-.1,6+this.rnd()*3,0)){this.out.L--;i--}else miss++}
-  A.step(dt,o);this.walk(dt);
+  A.step(dt,o);this.walk(dt);this.giant(dt);
   let at=0,f=0,fn=0;A.lanes.forEach((l,c)=>{const q=l.red.length?l.red[0].q:BACK,z=pos(c,q)[1];if(z>LOSE)at++;if(c>15&&c<48){f+=z;fn++}});this.f=f/fn;
   if(at>5){this.state='overrun';this.end=1.8;this.ev.push({k:'overrun'})}}}
 /* Plays by itself: stocks the corridor, opens the x99 room while that stock lasts, then works on the x999 room and goes back to x99 whenever the open ground runs low. */
 const BOT=g=>{const L=g.room.L,xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0];
  if(!L.out){const have=g.n+g.out.C+80*g.shots.filter(s=>s.x>CL&&s.x<CR).length;BOT.mid=BOT.mid?have<420:have<130;return BOT.mid?CX:xl}
  const have=g.n+g.out.L+396*(L.walk.length+L.n+g.shots.filter(s=>s.x<CL-.3).length);BOT.left=BOT.left?have<3600:have<1500;return BOT.left?xl:xr};
-return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,X0,XMAX,RFAR,AX,AZ,LOSE,NL,BACK,pos,ROOM,Snow,BOT}})();
+return{clamp,STRIKE,XW,CL,CR,CX,ZS,ZN,ZG,X0,XMAX,RFAR,AX,AZ,LOSE,NL,BACK,pos,ROOM,Snow,BOT}})();
 /* Cannon mode, fourth map: the siege gorge. The cannon stands at z=0 on a sand road between snow banks and sends a pair of soldiers toward -z every RATE seconds; pace and sizes were timed from the ad.
    The pair of x20 gates in the middle turns 2 soldiers into 40 and then 800. On the left a pair mounts the waiting horses (0/1), which gallop through the same gates and come out as 800 riders.
    The war tower on the right takes 2 soldiers per shot; at 15 it burns the whole field empty, from the front line to the far end, and fells a giant at one blow: worth far more than the riders the same shots would have sent.
@@ -1232,7 +1245,7 @@ return{scene,camera,build,frame,resize,grab:()=>game.x,
    The camera is the ad's own (a 4:5 video shot from high behind the cannon), and the walls, gates and rooms stand where they do in the ad's first frame.
    Everything is built from boxes, cylinders and canvas textures made here. ---------- */
 const snowFort=()=>{
-const{XW,CL,CR,CX,ZS,ZN,ZG,RFAR,AX,AZ,NL,BACK,pos,ROOM,Snow,BOT}=SNOW;
+const{XW,CL,CR,CX,ZS,ZN,ZG,RFAR,AX,AZ,NL,BACK,pos,ROOM,STRIKE,Snow,BOT}=SNOW;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f8);
 const camera=new THREE.PerspectiveCamera(44,1,2,160);
 scene.add(new THREE.HemisphereLight(0xf4f6ff,0xb4bcd4,.84));
@@ -1242,7 +1255,8 @@ Object.assign(sun.shadow.camera,{left:-17,right:17,top:20,bottom:-22,near:1,far:
    A phone is taller than the ad, so it keeps the ad's width and sees more above and (mostly) below; a wider screen keeps the ad's height.
    The picture is cut out of one big frame around the ad's, so the view never bends. */
 const CAMY=17.54,CAMZ=9.71,LOOKZ=-3.99,FA=Math.tan(22.05*Math.PI/180);
-const resize=a=>{const vh=a<.8?1/a:1.25,vw=a<.8?1:1.25*a,F=6;camera.fov=2*Math.atan(FA*F/1.25)*180/Math.PI;camera.setViewOffset(F,F,(F-vw)/2,(F-1.25)/2-(vh-1.25)*.58,vw,vh)};
+// pan = how far the view has tilted up to show the giant's head and health on a wide screen, 0..1
+let asp=1,pan=0;const resize=a=>{asp=a;const vh=a<.8?1/a:1.25,vw=a<.8?1:1.25*a,F=6;camera.fov=2*Math.atan(FA*F/1.25)*180/Math.PI;camera.setViewOffset(F,F,(F-vw)/2,(F-1.25)/2-(vh-1.25)*.58-pan*Math.max(0,.24-(vh-1.25)*.58),vw,vh)};
 
 const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
 function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
@@ -1260,8 +1274,9 @@ const ROADN=-10.4,ROADS=34,roadT=ctex(256,1024,(t,w,h)=>{const y=z=>(z-ROADN)/(R
  // the ad's road: mauve gray, darker toward the camera, and pale along both walls where snow has drifted in
  for(const[z,c]of[[ROADN,'#a3969f'],[-8,'#a49698'],[-5.5,'#a9989e'],[-1.2,'#b3a6ad'],[1.2,'#b1a4ab'],[2.7,'#9e9198'],[4,'#918489'],[4.7,'#8c7f84'],[9,'#84787d'],[ROADS,'#807479']])g.addColorStop(clamp(y(z)/h,0,1),c);t.fillStyle=g;t.fillRect(0,0,w,h);
  for(let i=0;i<1600;i++){t.fillStyle=`rgba(${Math.random()<.5?'255,250,252':'80,66,76'},${rnd(.015,.05)})`;t.fillRect(rnd(0,w),rnd(0,h),rnd(1,5),rnd(1,3))}
- const e=t.createLinearGradient(0,0,w,0);for(const[u,k]of[[0,.5],[.07,.62],[.2,.22],[.3,0],[.68,0],[.8,.25],[.93,.7],[1,.85]])e.addColorStop(u,`rgba(226,223,232,${k})`);t.fillStyle=e;t.fillRect(0,y(-2.3),w,h);
- const sh=t.createLinearGradient(0,0,w,0);sh.addColorStop(0,'rgba(120,128,165,.55)');sh.addColorStop(.06,'rgba(120,128,165,0)');t.fillStyle=sh;t.fillRect(0,y(-2.3),w,h)});
+ const u2=document.createElement('canvas');u2.width=w;u2.height=h;const T=t;t=u2.getContext('2d');const e=t.createLinearGradient(0,0,w,0);for(const[u,k]of[[0,.5],[.07,.62],[.2,.22],[.3,0],[.68,0],[.8,.25],[.93,.7],[1,.85]])e.addColorStop(u,`rgba(226,223,232,${k})`);t.fillStyle=e;t.fillRect(0,y(-2.3),w,h);
+ const sh=t.createLinearGradient(0,0,w,0);sh.addColorStop(0,'rgba(120,128,165,.55)');sh.addColorStop(.06,'rgba(120,128,165,0)');t.fillStyle=sh;t.fillRect(0,y(-2.3),w,h);
+ const m=t.createLinearGradient(0,y(-2.3),0,y(3.5));m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');t.globalCompositeOperation='destination-in';t.fillStyle=m;t.fillRect(0,0,w,h);T.drawImage(u2,0,0)});
 {const road=new THREE.Mesh(new THREE.PlaneGeometry(XW*2,ROADS-ROADN),L(0xffffff,{map:roadT}));road.rotation.x=-Math.PI/2;road.position.set(0,0,(ROADS+ROADN)/2);road.receiveShadow=true;scene.add(road)}
 flat(YARD,L(0xa3969f),-.006);
 
@@ -1283,18 +1298,18 @@ for(const x of[CWL,CWR]){wall(x,ZS,x,ZN+.05,.22,.6,0);box(.36,.82,.36,x,.41,ZS,S
 function bricks(x0,x1,z,d,h=.56){const w=x1-x0,m=BRICK.clone();m.map=plankT.clone();m.map.needsUpdate=true;m.map.repeat.set(w/1.5,1);box(w,h,d,(x0+x1)/2,h/2,z-d/2,m,scene,true);box(w+.04,.06,d+.06,(x0+x1)/2,h+.02,z-d/2,STONE2,scene,true)}
 bricks(-XW,-2.55,-3.6,.26);box(.3,.72,.36,-2.6,.36,-3.73,STONE2,scene,true);
 bricks(2.5,XW,-2.55,.26);box(.3,.72,.36,2.55,.36,-2.68,STONE2,scene,true);
-function bar(xa,xb,z){const w=Math.abs(xb-xa);box(w,.6,.11,(xa+xb)/2,.3,z,BAR,scene,true);box(.22,.72,.22,xb,.36,z,STONE2,scene,true)}   // from the wall it grows out of (xa) to its free end (xb)
+function bar(xa,xb,z){const w=Math.abs(xb-xa);box(w,.84,.15,(xa+xb)/2,.42,z,BAR,scene,true);box(w,.06,.2,(xa+xb)/2,.85,z,STONE2,scene,true);box(.26,.98,.26,xb,.49,z,STONE2,scene,true)}   // from the wall it grows out of (xa) to its free end (xb)
 bar(CWL,-3.3,-5.85);bar(CWR,3.3,-4.05);bar(XW,2.6,-5.25);bar(CWR,3.25,-6.5);
 
 /* ---- both rooms lie under one deep drift of snow: a fine grid whose height swells between the walls and falls off softly at the room's edge.
    Where the trench has been, the snow is gone down to the road, with sloping sides and a ridge of thrown-up snow along both of them. ---- */
-const GS=.12,DIGR=.52,drifts={};
+const GS=.12,DIGR=.62,drifts={};
 const inside=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
 const edgeD=(x,z,P)=>{let m=9;for(let i=0,j=P.length-1;i<P.length;j=i++){const[ax,az]=P[j],[bx,bz]=P[i],dx=bx-ax,dz=bz-az,k=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);m=Math.min(m,Math.hypot(ax+dx*k-x,az+dz*k-z))}return m};
 const smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 function drift(side,P){const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),nx=Math.ceil((x1-x0)/GS),nz=Math.ceil((z1-z0)/GS),geo=new THREE.PlaneGeometry(x1-x0,z1-z0,nx,nz).rotateX(-Math.PI/2).translate((x0+x1)/2,0,(z0+z1)/2),
   p=geo.attributes.position,n=p.count,full=new Float32Array(n),near=new Float32Array(n);
- for(let i=0;i<n;i++){const x=p.getX(i),z=p.getZ(i),e=inside(x,z,P)?edgeD(x,z,P):0;full[i]=e<=.004?-.08:(.24+.34*smooth(0,.42,e))*(1+.1*Math.sin(x*3.1+z*1.7)+.07*Math.sin(x*6.3-z*5.2+1))+(hash(x*9,z*9)-.5)*.035}
+ for(let i=0;i<n;i++){const x=p.getX(i),z=p.getZ(i),e=inside(x,z,P)?edgeD(x,z,P):0;full[i]=e<=.004?-.08:(.2+.27*smooth(0,.42,e))*(1+.1*Math.sin(x*3.1+z*1.7)+.07*Math.sin(x*6.3-z*5.2+1))+(hash(x*9,z*9)-.5)*.035}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));const m=new THREE.Mesh(geo,L(0xffffff,{vertexColors:true}));m.castShadow=m.receiveShadow=true;scene.add(m);drifts[side]={m,geo,full,near,to:0}}
 // carve the drift of one room up to d along its way
 function carve(side,d){const D=drifts[side],r=ROOM[side],p=D.geo.attributes.position,c=D.geo.attributes.color;
@@ -1352,6 +1367,18 @@ carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;uniform vec3 uA;uniform vec3 uV;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat ax=abs(vW.x-uV.x);if(distance(vW,uA.xy)<uA.z||vW.y>mix(uV.y+.3-.57*max(0.,ax-1.4),-8.9-.62*ax,uV.z))discard;')};
  const c=new THREE.Mesh(g,m);c.position.y=.004;scene.add(c)}
 
+// past the last man of the rules the horde goes on to the corners of a wide screen with simple standing men, not with a flat picture
+const farS=[];for(let z=-9,g=.27;z>-37;z-=g=z<-27?.36:.27)for(let x=-50;x<=50;x+=g){if(Math.abs(x)>3.9+(-9.15-z)*SLOPE||Math.hypot(x-AX,z-AZ)<RFAR-.1)continue;const a=x+(hash(x,z)-.5)*.16,b=z+(hash(z,x)-.5)*.16;farS.push([a,b,Math.hypot(a-2.9,b+8.5)])}
+farS.sort((a,b)=>b[2]-a[2]);
+const farI=(()=>{const pos=[],nor=[],col=[];for(const[q,c,x,y,z]of[[new THREE.CylinderGeometry(.066,.13,.36,5,1,true),0xb80a24,0,.18,0],[new THREE.ConeGeometry(.08,.2,5,1,true),0xe02038,0,.46,0],[new THREE.BoxGeometry(.02,.42,.02),0xf0b8c0,.105,.36,0],[new THREE.CircleGeometry(.2,5).rotateX(-Math.PI/2),0x5c0814,.03,.009,0]]){const t=q.toNonIndexed(),p=t.attributes.position.array,n=t.attributes.normal.array,h=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i]+x,p[i+1]+y,p[i+2]+z);nor.push(n[i],n[i+1],n[i+2]);col.push(h.r,h.g,h.b)}}
+ const g=new THREE.BufferGeometry();for(const[k,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));
+ const I=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true}),farS.length),o=new THREE.Object3D();farS.forEach(([x,z],i)=>{o.position.set(x,0,z);o.scale.setScalar(.84);o.updateMatrix();I.setMatrixAt(i,o.matrix)});I.frustumCulled=false;scene.add(I);return I})();
+
+/* ---- the giant: see warlord() ---- */
+const W=warlord(),boss=W.g,BS=1.2;scene.add(boss);boss.visible=false;let bossBar,bossBarT=-1,stepT=0;
+{W.lance.rotation.set(Math.PI/2,0,0);boss.scale.setScalar(BS);const c=document.createElement('canvas');c.width=256;c.height=44;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(2.3,.4,1);bossBar.position.set(0,3.3,-.4);bossBar.renderOrder=6;boss.add(bossBar)}
+function bossDraw(f){f=Math.max(0,Math.round(f*50)/50);if(f===bossBarT)return;bossBarT=f;const t=bossBar.material.map.image.getContext('2d');t.clearRect(0,0,256,44);t.fillStyle='#0c0c0e';t.fillRect(0,0,256,44);t.fillStyle='#f0301c';t.fillRect(7,7,242*f,30);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(7,7,242*f,9);bossBar.material.map.needsUpdate=true}
+
 /* ---- little flying chips and puffs ---- */
 const PN=800,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
 const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
@@ -1378,6 +1405,7 @@ sounds(()=>{
 let game;
 function build(){game=new Snow();BOT.mid=BOT.left=false;
  snowIn();
+ pan=0;resize(asp);camera.updateProjectionMatrix();boss.visible=false;boss.rotation.set(0,0,0);boss.position.set(0,0,0);bossBarT=-1;farI.count=farS.length;
  cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);broken=0;flashT=0;g20F=0;yGate.L.flash=yGate.R.flash=0;men.clear();uA.value.set(AX,AZ,RFAR-.3);
  clock=0;camX=game.x*.22;shake=0;built(2)}
 // The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
@@ -1399,6 +1427,10 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='dig'){const p=ROOM[e.side].at(g.room[e.side].d);burst(p.x,.45,p.z,0xffffff,3,1.8,3.2);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
   else if(e.k==='burst'){const y=yGate.L;y.flash=1;if(e.first){shake=.45;play('rush',.75);play('boom',.4,1.4);tune([523,659,784,1047,1319],'triangle',.1,.07,.24);for(let i=0;i<8;i++)burst(y.x+rnd(-1.2,1.2),.5,y.z-.5,i%2?0x56a8ff:0xffffff,10,4,6)}else{play('ting',.12,.75);burst(y.x,.5,y.z-.4,0xffffff,6,2.5,4)}}
   else if(e.k==='jackpot'){const y=yGate.R;y.flash=1.6;shake=.8;play('rush',1);play('rush',.8,.7,.25);play('boom',.6,1.2);tune([523,659,784,1047,1319,1568,2093],'triangle',.11,.08,.3);for(let i=0;i<14;i++)burst(y.x+rnd(-1.5,1.5),.5,y.z-.6,i%2?0x56a8ff:0xffffff,12,5,7)}
+  else if(e.k==='boss'){boss.visible=true;boss.rotation.set(0,0,0);bossBar.visible=true;bossDraw(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='bossOn'){shake=.3;play('boom',.5,.9)}
+  else if(e.k==='sweep'){shake=.4;play('boom',.7,.8);noise(.2,.3,400);for(let i=0;i<16;i++){const a=(i/15-.5)*2.6;burst(g.boss.x+Math.sin(a)*2.1,.3,e.z+Math.cos(a)*2.1,i%2?0xdce6f2:0xffffff,3,3,4)}}
+  else if(e.k==='bossDead'){burst(e.x,1.6,e.z,0xd92a2a,70,5,8);burst(e.x,2,e.z,0xcfd6de,40,5,8);shake=.45;play('boom',.7,.7);tune([392,523,659,784],'square',.06,.09,.2)}
   else if(e.k==='overrun'){sfx(80,1.2,'sawtooth',.1,.5);play('boom',.6,.8)}
   else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
   else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
@@ -1421,6 +1453,14 @@ function frame(dt){const g=game;clock+=dt;
   const bq=l.blue.length&&l.blue[0].near?l.blue[0].q:-99;
   for(const m of l.red){const p=pos(c,m.q,m.j);men.man(false,p[0],p[1]+(m.q-bq<2.5?stab(clock,m.j):0),m.j,false)}
   for(const m of l.blue)men.man(true,m.x,m.z-(m.near&&rq-m.q<2.5&&m.q===bq?stab(clock,m.j):0),m.j,m.a<.07+m.j*.05)}
+ if(flood){let i=farI.count;while(i>0&&farS[i-1][2]<g.R)i--;farI.count=i}
+ {const to=g.boss&&g.boss.hp>0?1:0;if(Math.abs(to-pan)>.002){pan+=(to-pan)*Math.min(1,dt*1.6);resize(asp);camera.updateProjectionMatrix()}}
+ // the giant: walks, lifts the lance, brings it down over the line; when he is beaten he falls on his back
+ {const b=g.boss;if(b){boss.visible=b.hp>0||b.gone<2.2;bossBar.visible=b.hp>0;for(const m of W.mats)m.emissive.setScalar(b.hp>0&&b.hit>0&&Math.sin(clock*40)>.3?.16:0);
+  if(b.hp>0){bossDraw(b.hp/b.max);const n=b.next,k=STRIKE-n,w=Math.sin(clock*6)*.5;boss.position.set(b.x,Math.abs(Math.sin(clock*6))*.08,over?boss.position.z+(1.2-boss.position.z)*Math.min(1,dt*1.6):b.z);boss.rotation.set(!b.on?0:n<.7?-.12:k<.3?.2:0,0,0);W.legs[0].rotation.x=w;W.legs[1].rotation.x=-w;
+   W.arm.rotation.x=b.on?(n<.7?-.4-2*Math.min(1,(.7-n)/.45):k<.6?(k<.12?-2.4+3*k/.12:.6-(k-.12)*1.8):-.3+.15*Math.sin(clock*4)):-.3+.3*Math.sin(clock*4);
+   if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=.52;play('boom',.22,1.2);shake=Math.max(shake,.07)}}
+  else{boss.rotation.x=Math.max(-1.5,boss.rotation.x-dt*3.5);boss.position.y=b.gone>1.5?-(b.gone-1.5)*1.2:0}}}
  // ---- the rooms: the pack queues back from the head of its trench along the way in, and newcomers run up to it
  for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,900),ham=m.d<r.gate;
   for(let j=0;j<N;j++){const row=j>>2,d=m.d-.14-row*.17,p=r.at(Math.max(0,d)),o=((j&3)-1.5)*.2+(hash(j,7)-.5)*.1+(d<0?(hash(j,3)-.5)*.5:0);
