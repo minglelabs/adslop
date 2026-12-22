@@ -110,10 +110,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   console.log('snow',name,g.state,'t='+t.toFixed(0)+'s','trenches',g.room.L.d.toFixed(1),g.room.R.d.toFixed(1));if(g.state!==want)throw new Error('snow broken')}}
 // siege gorge map: the bot keeps the line fed, takes turns between the horses and the war tower to bring the giant down; a cannon left in the middle, or one that never feeds the line, must lose; the horde (its front on the field and its head in the road) may never stand still for 5 s
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Siege,BOT}=new Function(s+';return SIEGE')();
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['tower only',()=>2.2,'lose']]){const g=new Siege();BOT.mid=false;let t=0,at=0,f0=0,still=0;
-  while(g.state!=='win'&&g.state!=='lose'&&t<200){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60;const f=g.f+g.neck;if(Math.abs(f-f0)>.1){f0=f;at=t}still=Math.max(still,t-at)}
-  if(g.made!==g.count+g.lost||g.files.reduce((n,F)=>n+F.men.length,0)!==g.count)throw new Error('siege soldiers do not add up');
+ const{Siege,BOT,ZN}=new Function(s+';return SIEGE')();
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['tower only',()=>2.2,'lose']]){const g=new Siege();BOT.mid=false;let t=0,at=0,f0=0,still=0,out=0,bulge=0;
+  while(g.state!=='win'&&g.state!=='lose'&&t<200){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60;if(g.state==='play'){for(const F of g.files)for(const m of F.men)if(m.z>(m.in?ZN+.02:-4.9))out++;if(g.neck<-6.2)bulge=Math.max(bulge,g.at(0,8)-Math.max(g.at(-3.5,8),g.at(3.5,8)))}const f=g.f+g.neck;if(Math.abs(f-f0)>.1){f0=f;at=t}still=Math.max(still,t-at)}
+  if(g.made!==g.count+g.lost+g.wait.length||g.files.reduce((n,F)=>n+F.men.length,0)!==g.count)throw new Error('siege soldiers do not add up');
+  if(out)throw new Error('siege soldiers outside the field: '+out);if(bulge>1)throw new Error('siege line broken through only in the middle: '+bulge.toFixed(2));
   if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
   console.log('siege',name,g.state,'t='+t.toFixed(0)+'s','towers',g.fired);if(g.state!==want)throw new Error('siege broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win; a bucket left where it starts must lose

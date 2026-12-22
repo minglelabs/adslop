@@ -311,13 +311,13 @@ return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,HOLD,X0,XMAX,SCAP,RB,RMAX,PFULL,LOSE,ROOM,Snow
    The pair of x20 gates in the middle turns 2 soldiers into 40 and then 800. On the left a pair mounts the waiting horses (0/1), which gallop through the same gates and come out as 800 riders.
    The war tower on the right takes 2 soldiers per shot and rains stone on the horde at 15.
    Every soldier on both sides is his own man with his own place. They stand in files: files[c].men are the blue ones and files[c].reds the red ones, front man first. Each walks up until he reaches the man
-   before him, nobody shares a spot, and where two front men meet they duel: one falls and the winner's file steps up. A wave that finds no room shoves the horde back. The front is nothing but the sum of all that.
+   before him, nobody shares a spot, and where two front men meet they duel: one falls and the winner's file steps up. A wave shoves the horde back, and men who find no room wait behind the gates and come out as places fall free, so nobody ever stands outside the field. The front is nothing but the sum of all that.
    An armoured giant walks in the horde. Soldiers around it hurt it and slow it, its sweeps fell them. It falling wins; it or the horde reaching the cannon loses. */
 const SIEGE=(()=>{
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
-const GX=1.2,XMAX=2.75,ZM=-2.9,ZG=-4.3,ZG2=-5,ZN=-5.4,LINE=-9,FAR=-11.6,   // half width of the gates; the cannon's reach; the row with horses and towers; both gates; where the open field starts; where the horde stands at first; where it stiffens
+const GX=1.2,XMAX=2.75,ZM=-2.9,ZG=-4.3,ZG2=-5,ZN=-5.4,LINE=-9,FAR=-12,   // half width of the gates; the cannon's reach; the row with horses and towers; both gates; where the open field starts; where the horde stands at first; where it stiffens
  RATE=1.5,SP=2.4,CREWB=1,CREWT=15,HP=399,BT=12,HR=1.3,RUN=.42,              // seconds between shots; speed of a pair; crews; the giant's health and when it comes; seconds until the next horses stand ready; the horde's walk
- GAP=.135,HGAP=.3,FX=.118,NC=151,MEET=.15,BACK=-20.5,DUEL=.15,FOOT=.45,HORSE=.68,FLY=.59;               // room of a foot soldier and of a rider in his file; room of a file; files; how near two men fight; where the horde comes from, out of sight; seconds a duel takes; the chance that a foot soldier or a rider wins it; seconds a stone flies
+ GAP=.135,HGAP=.26,FX=.118,NC=151,MEET=.15,BACK=-20.5,DUEL=.085,FOOT=.45,HORSE=.7,BOTH=.3,FLY=.59,GROW=.0105;               // room of a foot soldier and of a rider in his file; room of a file; files; how near two men fight; where the horde comes from, out of sight; seconds a duel takes; how often both men fall; the chance that a foot soldier or a rider wins it; seconds a stone flies
 // the outline of the field: half its width at each z
 const HW=[[-3.95,GX+.02],[-5.1,GX+.04],[-5.35,1.6],[-5.6,2.5],[-5.85,4],[-6.15,5.4],[-6.6,6.2],[-7.4,6.75],[-9,7.15],[-12.6,8],[-18,8.9],[-26,9.6],[-40,10.4]];
 const half=z=>{if(z>=-3.95)return Math.min(3.05,GX+(z+3.95)*1.3);for(let i=1;i<HW.length;i++)if(z>=HW[i][0]){const a=HW[i-1],b=HW[i];return lerp(a[1],b[1],(z-a[0])/(b[0]-a[0]))}return 11};
@@ -327,7 +327,7 @@ const X=Array.from({length:NC},(_,c)=>(c-(NC-1)/2)*FX),MID=(NC-1)/2,
 class Siege{
  constructor(rnd=Math.random){this.rnd=rnd;this.t=0;this.state='play';this.ev=[];this.dead=[];this.end=0;this.x=0;this.tx=0;this.cool=.4;
   this.shots=[];this.waves=[];this.riders=[];   // pairs walking {x,z,t}; 40 on their way between the gates {z,cav}; riders on their way to them {x,z}
-  this.files=X.map((x,c)=>{const F={x,end:END[c],men:[],reds:[],duel:0,turn:0,get r(){return this.reds.length?this.reds[0].z:BACK}};for(let z=Math.min(LINE,END[c])+rnd()*.05;z>BACK;z-=GAP)F.reds.push({z,j:rnd()});return F});this.air=[];this.flow=[];this.nth=0;this.count=0;this.made=0;this.lost=0;this.slain=0;
+  this.files=X.map((x,c)=>{const F={x,end:END[c],men:[],reds:[],room:9,duel:0,turn:0,get r(){return this.reds.length?this.reds[0].z:BACK}};for(let z=Math.min(LINE,END[c])+rnd()*.05;z>BACK;z-=GAP)F.reds.push({z,j:rnd()});return F});this.air=[];this.flow=[];this.wait=[];this.nth=0;this.count=0;this.made=0;this.lost=0;this.slain=0;
   this.bal=0;this.horse=HR;this.tow=0;this.fired=0;this.rain=0;this.stone=0;this.boss=null}
  get need(){return CREWT}
  get B(){return this.count/800}
@@ -339,49 +339,49 @@ class Siege{
  fall(x,z,red,hard){red?this.slain++:this.lost++;if(this.dead.length<90)this.dead.push({x,z,red,hard})}
  // everyone red around a spot falls
  strike(x,z,w){for(const F of this.files){const d=Math.abs(F.x-x);if(d>=w)continue;const h=Math.sqrt(w*w-d*d);for(let i=F.reds.length-1;i>=0;i--){const m=F.reds[i];if(Math.abs(m.z-z)<h){F.reds.splice(i,1);this.fall(F.x,m.z,true,1)}}}}
- // 800 new men, each given the free place nearest the front, file by file from the middle out
- pour(cav){const out=[],size=cav?HGAP:GAP,room=F=>Math.min(F.end,ZN)-F.r-MEET-F.men.reduce((s,m)=>s+(m.cav?HGAP:GAP),0),R=this.files.map(room),add=c=>{const F=this.files[c],m={cav,t:0,x:0,z:0,in:false,j:this.rnd()};F.men.push(m);R[c]-=size;out.push([m,F.x])};
-  for(let l=0;out.length<800&&l<60;l++)for(let k=0;k<NC&&out.length<800;k++){const c=MID+(k&1?1:-1)*((k+1)>>1);if(R[c]>=size)add(c)}
-  // no room left: they join the files that lack the least and shove
-  while(out.length<800){let b=MID;for(let k=0;k<12;k++){const c=(this.rnd()*NC)|0;if(R[c]>R[b])b=c}add(b)}
-  out.forEach(([m,x],i)=>{m.x=clamp(x/8,-1,1)*(GX-.08);m.z=ZG2+.05;m.t=-(i/800)*.42});this.count+=800;this.made+=800;this.ev.push({k:'pour',cav,n:800})}
- field(dt){const N=this.files,b=this.state==='play'?this.boss:null,run=this.state==='flood',mad=this.state==='overrun',avg=new Float32Array(NC),Z=N.map(F=>F.r);{let s=0;const w=5;for(let c=-w;c<NC;c++){if(c+w<NC)s+=Z[c+w];if(c-w-1>=0)s-=Z[c-w-1];if(c>=0)avg[c]=s/(Math.min(NC-1,c+w)-Math.max(0,c-w)+1)}}
-  const walk=RUN*(1+this.t*.008),grow=Math.min(.3,this.t*.0062),neck=this.neck;
-  for(let c=0;c<NC;c++){const F=N[c],M=F.men,Q=F.reds,mine=b&&Math.abs(F.x)<GX+.05,A=mine?Z[c]:avg[c],a=M[0],lim=Math.min(F.end,ZN);
+ // 800 new men; each takes a place in a thin file nearby that has room for him, or waits his turn behind the gates
+ enter(cav,t){const size=cav?HGAP:GAP;let F=null;for(let k=0;k<14;k++){const q=this.files[(this.rnd()*NC)|0];if(q.room>=size&&(!F||q.men.length<F.men.length))F=q}if(!F)return false;
+  F.room-=size;F.men.push({cav,t,x:clamp(F.x/8,-1,1)*(GX-.08),z:ZG2+.05,in:false,j:this.rnd()});this.count++;return true}
+ pour(cav){for(let i=0;i<800;i++)if(this.wait.length||!this.enter(cav,-(i/800)*.42))this.wait.push(cav);this.made+=800;this.ev.push({k:'pour',cav,n:800})}
+ field(dt){const N=this.files,b=this.state==='play'?this.boss:null,run=this.state==='flood',mad=this.state==='overrun',avg=new Float32Array(NC),Z=N.map(F=>F.r);{let s=0;const w=14;for(let c=-w;c<NC;c++){if(c+w<NC)s+=Z[c+w];if(c-w-1>=0)s-=Z[c-w-1];if(c>=0)avg[c]=s/(Math.min(NC-1,c+w)-Math.max(0,c-w)+1)}}
+  const walk=RUN*(1+this.t*.008),grow=Math.min(.42,this.t*GROW),neck=this.neck,mean=this.f,level=mean<ZN-.8&&!mad;
+  for(let c=0;c<NC;c++){const F=N[c],M=F.men,Q=F.reds,near=b?Math.max(0,1-Math.abs(F.x)/3.5):0,A=level?Math.min(F.end,(avg[c]+mean)/2):avg[c],a=M[0],lim=Math.min(F.end,ZN);
    F.turn-=Math.sign(F.turn)*Math.min(dt,Math.abs(F.turn));
    // the horde: the front man walks until he meets somebody and keeps abreast of his neighbours, the others follow one another
    if(run){for(const m of Q)m.z-=(6+m.j*2)*dt;while(Q.length&&Q[Q.length-1].z<BACK-3)Q.pop()}
    else if(Q.length){const f=Q[0],met=a&&a.in&&a.z-f.z<=MEET+.02;let v=walk*(f.z>ZG2-1?1.7:1);
-    if(mad)v=3;else if(mine)v=f.z<b.z+1.05?2.6:f.z>b.z+1.2?(met?0:v):.5;else if(F.turn<0)v=1.6;else if(F.turn>0)v=0;else if(f.z>A+.25)v*=.2;else if(f.z<A-.2)v*=1.9;
-    if(!met||mine||mad)f.z=Math.min(F.end,mad?.6:9,f.z+v*dt);
+    if(mad)v=3;else if(level&&f.z>A+.35)v=0;else if(F.turn<0)v=1.6;else if(F.turn>0)v=0;else if(f.z>A+.25)v*=.2;else if(f.z<A-.2)v*=1.9;
+    if(!met||mad)f.z=Math.min(F.end,mad?.6:9,f.z+v*dt);
     let need=MEET;for(const m of M)need+=m.cav?HGAP:GAP;const over=need-(lim-f.z);
-    if(over>0&&M.length&&!mad){if(mine||f.z>ZN-.6){while(M.length&&lim-f.z<MEET+.1){const m=M.shift();this.count--;this.fall(m.x,m.z,false,1)}}if(!mine||f.z>b.z+1.1)f.z-=Math.min(over,(f.z<FAR?.35:1.5)*dt)}
+    F.room=-over;if(over>0&&M.length&&!mad){while(M.length&&lim-f.z<MEET+.02){const m=M.shift();this.count--;this.fall(m.x,m.z,false,1)}f.z-=Math.min(over,3*dt)}
+    else if(M.length&&!mad&&F.room<GAP&&f.z>FAR)f.z-=.5*dt
     for(let i=1;i<Q.length;i++){const m=Q[i],p=Q[i-1].z-GAP;m.z=m.z>p?p:Math.min(p,m.z+(mad?3.2:2.6)*dt)}}
    // men stopped by the snow walk along it into the road, one after another
-   if(!run&&!mine&&neck>ZN+.3&&Q.length>3&&F.end<ZG2&&Q[0].z>F.end-.02&&!(a&&a.in&&a.z-Q[0].z<.4)&&(F.leave=(F.leave||this.rnd()*.4)-dt)<=0){F.leave=.3+this.rnd()*.25;const m=Q.shift();this.flow.push({x:F.x,z:m.z,j:m.j})}
+   if(!run&&neck>ZN+.3&&Q.length>3&&F.end<ZG2&&Q[0].z>F.end-.02&&!(a&&a.in&&a.z-Q[0].z<.4)&&(F.leave=(F.leave||this.rnd()*.4)-dt)<=0){F.leave=.3+this.rnd()*.25;const m=Q.shift();this.flow.push({x:F.x,z:m.z,j:m.j})}
    if(!run)while(Q.length<170&&(!Q.length||Q[Q.length-1].z>BACK))Q.push({z:(Q.length?Q[Q.length-1].z:BACK)-GAP,j:this.rnd()});
    const front=F.r;let q=front+MEET,hold=F.turn<0;
    for(let i=0;i<M.length;i++){const m=M[i],g=m.cav?HGAP:GAP;if(i)q+=(g+(M[i-1].cav?HGAP:GAP))/2;m.t+=dt;if(m.t<0)continue;const want=Math.max(run?-19+i*g:-99,Math.min(q,Math.max(lim,front+MEET)));
     if(!m.in){m.z=Math.max(want,m.z-(run?6.5:2.9)*dt);m.x+=(F.x-m.x)*Math.min(1,dt*(run?4:7));const h=half(m.z)-.04;m.x=clamp(m.x,-h,h);if(m.z<=want+.01&&Math.abs(m.x-F.x)<.03){m.in=true;m.x=F.x}}
     else{const d=want-m.z;m.z+=d<0?hold?0:Math.max(d,-(run?6.5:1.7)*dt):Math.min(d,4*dt)}
     if(m.in&&i&&M[i-1].in)m.z=Math.max(m.z,M[i-1].z+(g+(M[i-1].cav?HGAP:GAP))/2);
+    if(m.in&&m.z>lim)m.z=Math.max(lim,front+MEET);
     q=Math.max(q,m.in?m.z:q)}
    if(run)continue;
    if(mad){while(M.length&&M[0].z<front+.1){const m=M.shift();this.count--;this.fall(m.x,m.z,false,1)}continue}
    if(a&&M[0]===a&&a.in&&a.z-front<=MEET+.02&&(F.duel-=dt)<=0){F.duel=DUEL*(.6+.8*this.rnd());
-    let p=(a.cav?HORSE:FOOT)-grow+.3*(front-A)-(front<FAR?.5*(FAR-front):0);if(mine)p-=.14;
-    if(this.rnd()<clamp(p,.06,.94)){this.fall(F.x,front,true);Q.shift();F.turn=.09}
-    else{this.fall(a.x,a.z,false);M.shift();this.count--;F.turn=-.09}}
-   // whoever is squeezed against the snow goes one file towards the middle
-   {const m=M[M.length-1];if(M.length>1&&m.in&&m.z>lim+.02&&Math.abs(c-MID)>8){M.pop();m.in=false;N[c+(c<MID?1:-1)].men.push(m)}}
+    let p=(a.cav?HORSE:FOOT)-grow+.6*(front-A)-(front<FAR?.5*(FAR-front):0);p-=.05*near;
+    if(this.rnd()<clamp(p,.06,.94)){this.fall(F.x,front,true);Q.shift();F.turn=.05;if(this.rnd()<BOTH){this.fall(a.x,a.z,false);M.shift();this.count--}}
+    else{this.fall(a.x,a.z,false);M.shift();this.count--;F.turn=-.05;if(this.rnd()<BOTH&&Q.length>1){this.fall(F.x,front,true);Q.shift()}}}
    // the last man steps over to a thinner file beside his
-   if(M.length>2){const n=N[c+(this.rnd()<.5?-1:1)];if(n&&n.men.length<M.length-2&&n.end>n.r+.5&&M[M.length-1].in&&this.rnd()<dt*14){const m=M.pop();m.in=false;n.men.push(m)}}}}
+   if(M.length>2){const n=N[c+(this.rnd()<.5?-1:1)];if(n&&n.men.length<M.length-2&&n.room>(M[M.length-1].cav?HGAP:GAP)&&M[M.length-1].in&&this.rnd()<dt*14){const m=M.pop();m.in=false;n.room-=m.cav?HGAP:GAP;n.men.push(m)}}}
+  // the next in line come out of the gates
+  if(!mad)for(let i=0;i<40&&this.wait.length&&this.enter(this.wait[0],0);i++)this.wait.shift()}
  stream(dt){const L=this.flow,run=this.state==='flood';for(let i=L.length-1;i>=0;i--){const m=L[i];if(run){m.z-=6*dt;if(m.z<BACK)L.splice(i,1);continue}
    const s=Math.sign(m.x)||1,a=Math.abs(m.x),e=half(m.z)-.06;if(a>GX-.05){m.x-=s*2.1*dt;m.z=Math.min(ZN+.1,m.z+1.1*dt);const h=half(m.z)-.05;if(Math.abs(m.x)>h&&a>GX)m.z-=1.3*dt}
    else{const F=this.files[clamp(Math.round(m.x/FX+MID),0,NC-1)],n=F.reds.length;if(F.r<m.z+.3)continue;L.splice(i,1);let k=0;while(k<n&&F.reds[k].z>m.z)k++;F.reds.splice(k,0,{z:k?Math.min(m.z,F.reds[k-1].z-GAP):m.z,j:m.j})}}}
  update(dt){this.t+=dt;
   if(this.state==='flood'){if((this.next=(this.next||0)-dt)<=0&&this.end>.9){this.next=.24;this.pour(false)}this.field(dt);this.stream(dt);if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
-  if(this.state==='overrun'){this.field(dt);this.stream(dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
+  if(this.state==='overrun'){if(this.boss)this.boss.z+=clamp(Math.min(-1.6,this.neck-1.1)-this.boss.z,0,3*dt);this.field(dt);this.stream(dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
   if(this.state!=='play')return;
   this.x+=clamp(clamp(this.tx,-XMAX,XMAX)-this.x,-12*dt,12*dt);
   if((this.cool-=dt)<=0){this.cool+=RATE;this.shots.push({x:this.x,z:-.7,t:0});this.ev.push({k:'shot'})}
@@ -406,12 +406,15 @@ class Siege{
   for(let i=this.air.length-1;i>=0;i--){const s=this.air[i];if((s.t-=dt)>0)continue;this.air.splice(i,1);if(s.on)this.hurt(28);this.strike(s.x,s.on&&b?b.z:s.z,s.on?.5:.85);this.ev.push({k:'land',x:s.x,z:s.z})}
   this.field(dt);this.stream(dt);
   if(!b&&this.t>=BT){this.boss={z:-14.4,hp:HP,max:HP,hit:0,near:0,cut:1,sting:0};this.ev.push({k:'boss'})}
-  if(b){b.hit=Math.max(0,b.hit-dt*4);let n=0,pw=0;for(const F of this.files)if(Math.abs(F.x)<1.9)for(const m of F.men)if(m.in&&m.z<b.z+2.3){n++;pw+=m.cav?1:.3}
+  if(b){b.hit=Math.max(0,b.hit-dt*4);let n=0,pw=0;for(const F of this.files)if(Math.abs(F.x)<1.9)for(const m of F.men)if(m.in&&m.z<b.z+2.3){n++;pw+=m.cav?1:.12}
    b.near=n;b.held=n>18;b.sting+=Math.min(22,pw*.15)*dt;if(b.sting>=9){this.hurt(b.sting);b.sting=0;this.ev.push({k:'sting',z:b.z})}
-   b.z+=(b.held?.14+.0128*(this.t-BT):b.z>this.at(0)-1.5||b.z>this.f-1.5?.8:.6)*dt;
+   // the giant walks with the line, just behind its front men, and never alone through the middle
+   const to=this.at(0,10)-1.1;b.z+=clamp(to-b.z,-1*dt,(b.held?.9:1.5)*dt);
    // its sweep fells everyone within reach
    if(n>6){if((b.cut-=dt)<=0){b.cut=1.5;this.ev.push({k:'sweep',z:b.z});for(const F of this.files)if(Math.abs(F.x)<1.7)for(let i=F.men.length-1;i>=0;i--){const m=F.men[i];if(m.in&&m.z<b.z+2.1-Math.abs(F.x)*.35){this.fall(m.x,m.z,false,1);F.men.splice(i,1);this.count--}}}}}
-  if(this.state==='play'&&(this.neck>=-.6||b&&b.z>=-1.5)){this.state='overrun';this.end=1.4;this.ev.push({k:'overrun'})}}}
+  // a line pressed against the gates for four seconds breaks, and the whole horde pours through
+  this.press=this.f>ZN-1.6&&this.count>60?(this.press||0)+dt:Math.max(0,(this.press||0)-dt);
+  if(this.state==='play'&&(this.press>4||this.neck>=-.6||b&&b.z>=-1.5)){this.state='overrun';this.end=clamp((-.6-this.neck)/3.2,0,2.6)+1;this.ev.push({k:'overrun'})}}}
 /* Plays by itself: nine seconds of horses, then nine at the war tower, in turn. */
 const BOT=g=>g.t%18<9?-1.9:2.4;
 return{clamp,GX,XMAX,ZM,ZG,ZG2,ZN,LINE,FAR,CREWB,HP,HR,GAP,HGAP,FX,NC,FLY,X,HW,half,Siege,BOT}})();
@@ -1477,7 +1480,7 @@ function frame(dt){const g=game;clock+=dt;
  for(const F of g.files){const x0=F.x;if(Math.abs(x0-camX)>12)continue;
   for(const m of F.reds){if(m.z<T)break;const x=x0+(m.j-.5)*.03;if(Math.abs(x-camX)<seen(m.z))put('r',redI,x,Math.abs(Math.sin(clock*7+m.j*40))*.03,m.z,.64+m.j*.06)}
   for(const m of F.men){if(m.t<0||m.z<T||Math.abs(m.x-camX)>seen(m.z))continue;const w=m.t<.6+m.j*.2,x=m.x+(m.j-.5)*.03,y=Math.abs(Math.sin(clock*(m.in?7:13)+m.j*40))*.04;
-   if(m.cav)put(w?'l':'k',w?flashI:knightI,x,y,m.z,.5);else put(w?'w':'b',w?whiteI:blueI,x,y,m.z,.64+m.j*.06)}}
+   if(m.cav)put(w?'l':'k',w?flashI:knightI,x,y,m.z,.45);else put(w?'w':'b',w?whiteI:blueI,x,y,m.z,.64+m.j*.06)}}
  for(const m of g.flow)put('r',redI,m.x,Math.abs(Math.sin(clock*13+m.j*40))*.05,m.z,.66);
  // the forty between the two gates
  if(!flood)for(const w of g.waves)for(let i=0;i<40;i++)put(w.cav?'l':'w',w.cav?flashI:whiteI,((i%14+.5)/14*2-1)*(GX-.1),Math.abs(Math.sin(clock*14+i))*.05,Math.min(ZG-.02,w.z)+((i/14)|0)*.2,w.cav?.5:.68);
