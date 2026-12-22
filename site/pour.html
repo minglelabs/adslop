@@ -32,39 +32,42 @@ html:lang(th),html:lang(th) body{line-height:1.45}
 <script id="i18n">
 /* i18n. I18N holds every string this page shows, in 11 languages; the code under it is the same in every site/*.html (see wool.html). Call tr() from the drawing script, not from #logic. */
 const I18N={
-en:{title:"Bucket Battery",start:"Tap to start",level:"Level {n}",tip:"Drag to move the bucket",tear:"RIIIP!",boss:"The chief is here!",win:"CLEAR!",lose:"OVERRUN",winP:"Level {n} cleared. The path is safe again.",loseP:"Fill the net while the path is clear, and time your drops onto the sliding gate when they get close.",next:"Next level",again:"Play again",retry:"Try again"},
-ko:{title:"양동이 포대",start:"탭해서 시작",level:"레벨 {n}",tip:"끌어서 양동이를 움직여요",tear:"찌이익!",boss:"대장이 나타났다!",win:"성공!",lose:"뚫렸다",winP:"레벨 {n} 성공. 절벽 길을 지켜냈어요.",loseP:"길이 비었을 때 그물을 채우고, 적이 가까우면 움직이는 문에 타이밍을 맞춰 떨어뜨려 보세요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
-ja:{title:"バケツ砲台",start:"タップでスタート",level:"レベル {n}",tip:"ドラッグでバケツを動かそう",tear:"ビリビリッ！",boss:"ボスが来た！",win:"クリア！",lose:"突破された",winP:"レベル {n} クリア。崖の道を守りきった。",loseP:"道が空いているうちに網をいっぱいにして、敵が近づいたら動くゲートにタイミングよく落とそう。",next:"次へ",again:"もう一回",retry:"もう一度"},
-'zh-Hans':{title:"水桶炮台",start:"点击开始",level:"第 {n} 关",tip:"拖动来移动水桶",tear:"撕啦！",boss:"首领来了！",win:"过关！",lose:"失守了",winP:"第 {n} 关通过。悬崖小路守住了。",loseP:"路上没敌人时装满网子，敌人靠近时看准时机投进移动的门。",next:"下一关",again:"再玩一次",retry:"再来一次"},
-'zh-Hant':{title:"水桶砲台",start:"點擊開始",level:"第 {n} 關",tip:"拖動來移動水桶",tear:"撕啦！",boss:"首領來了！",win:"過關！",lose:"失守了",winP:"第 {n} 關通過。懸崖小路守住了。",loseP:"路上沒敵人時裝滿網子，敵人靠近時看準時機投進移動的門。",next:"下一關",again:"再玩一次",retry:"再來一次"},
-vi:{title:"Pháo đài xô đạn",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo để di chuyển xô",tear:"RÁCH RỒI!",boss:"Thủ lĩnh tới rồi!",win:"QUA MÀN!",lose:"THẤT THỦ",winP:"Qua màn {n}. Con đường đã an toàn.",loseP:"Đổ đầy lưới khi đường còn trống, và canh thả đúng cổng di động khi địch đến gần.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
-th:{title:"ป้อมถังกระสุน",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเพื่อเลื่อนถัง",tear:"ขาดแล้ว!",boss:"หัวหน้ามาแล้ว!",win:"ผ่าน!",lose:"ถูกบุกแล้ว",winP:"ผ่านด่าน {n} ปกป้องทางหน้าผาไว้ได้",loseP:"เติมตาข่ายให้เต็มตอนทางยังว่าง และกะจังหวะหย่อนลงประตูที่เลื่อนเมื่อศัตรูเข้าใกล้",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
-id:{title:"Meriam Ember",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Geser untuk menggerakkan ember",tear:"SOBEK!",boss:"Bosnya datang!",win:"BERHASIL!",lose:"JEBOL",winP:"Level {n} selesai. Jalan tebing aman lagi.",loseP:"Isi jaring saat jalan masih kosong, dan jatuhkan tepat ke gerbang yang bergerak saat musuh mendekat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
-tl:{title:"Kanyon at Balde",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag para igalaw ang balde",tear:"PUNIT!",boss:"Nandito na ang pinuno!",win:"PANALO!",lose:"NAPASOK",winP:"Tapos ang level {n}. Ligtas na ulit ang daan.",loseP:"Punuin ang lambat habang walang kalaban, at i-timing ang hulog sa gumagalaw na gate kapag malapit na sila.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
-ar:{title:"مدفعية الدلو",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب لتحريك الدلو",tear:"تمزّقت!",boss:"وصل الزعيم!",win:"نجحت!",lose:"تم الاختراق",winP:"اكتمل المستوى {n}. أصبح الطريق آمنًا.",loseP:"املأ الشبكة عندما يكون الطريق خاليًا، وأسقط الكرات على البوابة المتحركة في الوقت المناسب عندما يقترب الأعداء.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
-arz:{title:"مدفعية الجردل",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب عشان تحرك الجردل",tear:"اتقطعت!",boss:"الزعيم وصل!",win:"كسبت!",lose:"اخترقونا",winP:"خلصت المستوى {n}. الطريق بقى أمان.",loseP:"املا الشبكة والطريق فاضي، ولما الأعداء يقربوا ظبط توقيتك على البوابة اللي بتتحرك.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
+en:{title:"Bucket Battery",start:"Tap to start",level:"Level {n}",tip:"Drag to move the bucket",tear:"RIIIP!",boss:"The chief is here!",king:"KING CHIEF!",win:"CLEAR!",lose:"OVERRUN",winP:"Level {n} cleared. The path is safe again.",loseP:"Fill the net while the path is clear, and time your drops onto the sliding gate when they get close.",next:"Next level",again:"Play again",retry:"Try again"},
+ko:{title:"양동이 포대",start:"탭해서 시작",level:"레벨 {n}",tip:"끌어서 양동이를 움직여요",tear:"찌이익!",boss:"대장이 나타났다!",king:"왕대장 돌진!",win:"성공!",lose:"뚫렸다",winP:"레벨 {n} 성공. 절벽 길을 지켜냈어요.",loseP:"길이 비었을 때 그물을 채우고, 적이 가까우면 움직이는 문에 타이밍을 맞춰 떨어뜨려 보세요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
+ja:{title:"バケツ砲台",start:"タップでスタート",level:"レベル {n}",tip:"ドラッグでバケツを動かそう",tear:"ビリビリッ！",boss:"ボスが来た！",king:"大ボス襲来！",win:"クリア！",lose:"突破された",winP:"レベル {n} クリア。崖の道を守りきった。",loseP:"道が空いているうちに網をいっぱいにして、敵が近づいたら動くゲートにタイミングよく落とそう。",next:"次へ",again:"もう一回",retry:"もう一度"},
+'zh-Hans':{title:"水桶炮台",start:"点击开始",level:"第 {n} 关",tip:"拖动来移动水桶",tear:"撕啦！",boss:"首领来了！",king:"首领之王！",win:"过关！",lose:"失守了",winP:"第 {n} 关通过。悬崖小路守住了。",loseP:"路上没敌人时装满网子，敌人靠近时看准时机投进移动的门。",next:"下一关",again:"再玩一次",retry:"再来一次"},
+'zh-Hant':{title:"水桶砲台",start:"點擊開始",level:"第 {n} 關",tip:"拖動來移動水桶",tear:"撕啦！",boss:"首領來了！",king:"首領之王！",win:"過關！",lose:"失守了",winP:"第 {n} 關通過。懸崖小路守住了。",loseP:"路上沒敵人時裝滿網子，敵人靠近時看準時機投進移動的門。",next:"下一關",again:"再玩一次",retry:"再來一次"},
+vi:{title:"Pháo đài xô đạn",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo để di chuyển xô",tear:"RÁCH RỒI!",boss:"Thủ lĩnh tới rồi!",king:"VUA THỦ LĨNH!",win:"QUA MÀN!",lose:"THẤT THỦ",winP:"Qua màn {n}. Con đường đã an toàn.",loseP:"Đổ đầy lưới khi đường còn trống, và canh thả đúng cổng di động khi địch đến gần.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
+th:{title:"ป้อมถังกระสุน",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเพื่อเลื่อนถัง",tear:"ขาดแล้ว!",boss:"หัวหน้ามาแล้ว!",king:"ราชาหัวหน้า!",win:"ผ่าน!",lose:"ถูกบุกแล้ว",winP:"ผ่านด่าน {n} ปกป้องทางหน้าผาไว้ได้",loseP:"เติมตาข่ายให้เต็มตอนทางยังว่าง และกะจังหวะหย่อนลงประตูที่เลื่อนเมื่อศัตรูเข้าใกล้",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
+id:{title:"Meriam Ember",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Geser untuk menggerakkan ember",tear:"SOBEK!",boss:"Bosnya datang!",king:"RAJA BOS!",win:"BERHASIL!",lose:"JEBOL",winP:"Level {n} selesai. Jalan tebing aman lagi.",loseP:"Isi jaring saat jalan masih kosong, dan jatuhkan tepat ke gerbang yang bergerak saat musuh mendekat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
+tl:{title:"Kanyon at Balde",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag para igalaw ang balde",tear:"PUNIT!",boss:"Nandito na ang pinuno!",king:"HARI NG PINUNO!",win:"PANALO!",lose:"NAPASOK",winP:"Tapos ang level {n}. Ligtas na ulit ang daan.",loseP:"Punuin ang lambat habang walang kalaban, at i-timing ang hulog sa gumagalaw na gate kapag malapit na sila.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
+ar:{title:"مدفعية الدلو",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب لتحريك الدلو",tear:"تمزّقت!",boss:"وصل الزعيم!",king:"ملك الزعماء!",win:"نجحت!",lose:"تم الاختراق",winP:"اكتمل المستوى {n}. أصبح الطريق آمنًا.",loseP:"املأ الشبكة عندما يكون الطريق خاليًا، وأسقط الكرات على البوابة المتحركة في الوقت المناسب عندما يقترب الأعداء.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
+arz:{title:"مدفعية الجردل",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب عشان تحرك الجردل",tear:"اتقطعت!",boss:"الزعيم وصل!",king:"ملك الزعما!",win:"كسبت!",lose:"اخترقونا",winP:"خلصت المستوى {n}. الطريق بقى أمان.",loseP:"املا الشبكة والطريق فاضي، ولما الأعداء يقربوا ظبط توقيتك على البوابة اللي بتتحرك.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
 if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
 </script>
 <script id="logic">
-/* Game rules, no drawing. The screen is 360 wide and 720 tall. Above ground (y<GY) a gunner holds a cliff path against a crowd of crabs that walks in from the right, with a chief in it every few seconds; the level is won when the last chief falls.
+/* Game rules, no drawing. The screen is 360 wide and 720 tall. Above ground (y<GY) a gunner holds a cliff path against a crowd of crabs that walks in from the right, with chiefs in it all the time and a few kings; the level is won when the last chief falls.
    Below is a sea cave: the player slides a bucket that drops one cannonball after another. Balls that cross a gate multiply, then everything rolls into the
    pipe's mouth, rides the pipe up and becomes the gunner's ammo. Three ways to pour:
    - the net on the left holds nothing back until NEED balls lie in it; then it tears and the lot falls through a stack of gates at once
    - the two small gates on the right always work, for a little
    - the big gate near the floor is worth the most but slides from side to side, so a drop has to be timed
+   - from the second level on a narrower, faster x1111 slides above it on the right half; a ball that hits both is worth 616 thousand
    The gate numbers are the ad's: five x35 under a net that holds 10, x2 and x3 on the right, a sliding x555.
    Every ball is a real one: x35 makes 35 and x555 makes 555, they push each other apart, pile up on the floor and pour into the pipe. All five x35 make
    525 million, so past CAPB in the cave a ball stands for several (its count n). The fuller the cave, the smaller the balls, so that they fit. */
 const GY=212,X0=78,X1=332,BY=268,NX=[X0,166],NY=352,MOUTH=[186,226],MY=628,G=760,CAPB=2400,R=5.5,RMIN=2.5,TRIP=.9,CREW=74,DROP=.7,FAR=860,EDGE=372,FEVER=1500,HIT=60;
-const NETG=[386,407,428,449,470],SIDE=[[400,2],[458,3]],SX=274,BIGY=540,BIGW=25;
+const NETG=[386,407,428,449,470],SIDE=[[400,2],[458,3]],SX=274,BIGY=540,BIGW=25,HUGEY=504,HUGEW=22;
+// what the gunner fires depends on how much is loaded: [more than, damage of one shot]. Red beans hit for a thousand, black beans for a million
+const RED=1e5,BLACK=1e8,DRAIN=.16,KV=33;
 const LV=[
- // boss: hit points of each chief in turn, one every `every` seconds from `first`; gap: seconds between crabs
- {need:10,net:35,big:555,sp:60,boss:[1300,2000,2800],first:7,every:11,hp:13,grow:.5,gap:.2,v:19,balls:100},
- {need:10,net:35,big:555,sp:80,boss:[2100,3000,3900,4900],first:6,every:10,hp:19,grow:.6,gap:.18,v:20,balls:120},
- {need:10,net:35,big:555,sp:100,boss:[2700,3600,4500,5500,6700],first:5,every:9.5,hp:23,grow:.62,gap:.16,v:21,balls:140}];
+ // boss: [second it walks into the picture, hit points, king?]. A king is twice as fast and far tougher. gap: seconds between crabs
+ {need:10,net:35,big:555,sp:60,hp:14,grow:.6,gap:.18,v:20,balls:130,boss:[[5,1100],[9,3e3],[12,12e3],[15,1.5e6],[18,4e6],[22,1.2e7,1],[26,7e6],[29,1e7],[32,1.4e7],[37,3.6e7,1]]},
+ {need:10,net:35,big:555,sp:80,huge:1111,sp2:105,hp:20,grow:.7,gap:.16,v:21,balls:150,boss:[[4,1300],[7.5,5e3],[10.5,2e4],[13,2e6],[16,6e6],[19,1.5e7,1],[23,1.1e7],[26,1.4e7],[29,1.6e7],[33,3.6e7,1],[38,1.5e7],[41,1.8e7],[46,4.8e7,1]]},
+ {need:10,net:35,big:555,sp:100,huge:1111,sp2:130,hp:24,grow:.8,gap:.14,v:22,balls:170,boss:[[3.5,1500],[7,6e3],[10,3e4],[12.5,4e6],[15,8e6],[18,1.7e7,1],[22,1.3e7],[25,1.5e7],[28,1.8e7],[32,3.6e7,1],[37,1.8e7],[40,2e7],[43,2e7],[47,4e7,1],[51.5,4.8e7,1]]}];
 const floorY=x=>x<MOUTH[0]?MY-(MOUTH[0]-x)*.36:x>MOUTH[1]?MY-(x-MOUTH[1])*.36:1e9;
 class Pour{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
@@ -73,9 +76,10 @@ class Pour{
   // the crowd is already on its way: it reaches from the edge of the screen far off to the right
   for(let x=300;x<FAR;x+=this.L.v*this.L.gap)this.crab(x);this.chiefs()}
  bigAt(t){const a=X0+BIGW+22,b=X1-BIGW-14,w=(b-a)*2,p=((t*this.L.sp+90)%w+w)%w;return a+(p<b-a?p:w-p)}
+ hugeAt(t){const a=NX[1]+HUGEW+14,b=X1-HUGEW-10,w=(b-a)*2,p=((t*this.L.sp2+40)%w+w)%w;return a+(p<b-a?p:w-p)}
  crab(x){const hp=Math.round(this.L.hp+this.L.grow*(this.t+Math.max(0,x-EDGE)/this.L.v));this.foes.push({id:this.id++,kind:'crab',x:x+this.r()*14,y:GY-46+this.r()*40,hp,max:hp,v:this.L.v*(.94+this.r()*.12),hit:0})}
- // chief number i crosses the screen's edge at first+i*every seconds
- chiefs(){const L=this.L;while(this.sent<L.boss.length){const x=EDGE+20+15*(L.first+this.sent*L.every-this.t);if(x>FAR)return;const hp=L.boss[this.sent++];this.foes.push({id:this.id++,kind:'boss',x,y:GY-22,hp,max:hp,v:15,hit:0,seen:false})}}
+ // every chief is put on the path so far out that it walks into the picture at its second
+ chiefs(){const L=this.L;while(this.sent<L.boss.length){const[at,hp,king]=L.boss[this.sent],v=king?KV:15,x=EDGE+20+v*(at-this.t);if(x>FAR+(king?300:0))return;this.sent++;this.foes.push({id:this.id++,kind:'boss',king:!!king,x,y:GY-22,hp,max:hp,v,hit:0,seen:false})}}
  mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,CAPB-this.balls.length+1)),chute=b.x<NX[1],s=k>60?1:.45;let left=tot;
   // a small gate drops its balls in a clump, the big one throws them out like a fountain
   for(let i=0;i<k;i++){const n=Math.floor(left/(k-i));left-=n;if(!i){b.n=n;continue}
@@ -105,12 +109,13 @@ class Pour{
    if(b.x<NX[1])for(let j=0;j<5;j++){if(past(NETG[j],j)){this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}}
    if(b.x>SX)for(let j=0;j<2;j++){if(past(SIDE[j][0],5+j)){this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:5+j,x:b.x,y:b.y})}}
    if(b.y>500)b.g|=127;   // a full cave can push balls back up into the gates from below: that never counts
+   if(this.L.huge&&past(HUGEY,8)&&Math.abs(b.x-this.hugeX)<HUGEW){this.mult(b,this.L.huge);this.ev.push({k:'big',x:b.x,y:b.y,huge:true})}
    if(past(BIGY,7)&&Math.abs(b.x-this.bigX)<BIGW){this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}}
   let out=false;for(const b of B)if(b.y>MY+4&&b.x>MOUTH[0]-2&&b.x<MOUTH[1]+2){b.out=out=true;this.pipe.push({t:0,n:b.n,o:this.r(),r})}
   if(out)this.balls=this.balls.filter(b=>!b.out)}
  update(dt){this.t+=dt;
   if(this.state!=='play'){this.endT+=dt;if(this.state==='win')for(const f of this.foes)f.x+=70*dt;return}
-  this.bigX=this.bigAt(this.t);
+  this.bigX=this.bigAt(this.t);if(this.L.huge)this.hugeX=this.hugeAt(this.t);
   this.x+=Math.max(-520*dt,Math.min(520*dt,Math.max(X0+16,Math.min(X1-14,this.tx))-this.x));
   if((this.cool-=dt)<=0&&this.left>0){this.cool+=DROP;this.left--;this.balls.push({x:this.x,y:BY+16,vx:0,vy:30,n:1,g:0,net:false});this.ev.push({k:'drop'})}
   // balls
@@ -120,12 +125,12 @@ class Pour{
   // foes
   const L=this.L;
   for(this.spawn-=dt;this.spawn<=0;this.spawn+=L.gap)this.crab(FAR);this.chiefs();
-  for(const f of this.foes){f.x-=f.v*(f.kind==='boss'&&f.x<290?.6:1)*dt;if(f.kind==='boss'&&!f.seen&&f.x<EDGE){f.seen=true;this.ev.push({k:'boss'})}f.hit=Math.max(0,f.hit-dt*6)}
-  // the gunner: the more ammo waits, the heavier each shot. Past FEVER every shot hits as hard as it can, and the heap burns down in about three seconds however big it was
-  if((this.fire-=dt)<=0&&this.ammo>0&&this.foes.length){const hot=this.ammo>FEVER,a=Math.max(1,Math.ceil(this.ammo*(hot?this.burn:.045)));if(!hot)this.burn=0;this.fire=this.ammo>60?.075:.16;
-   const q=this.foes.filter(f=>f.x<(f.kind==='boss'?340:EDGE)).sort((p,s)=>p.x-s.x);if(q.length){this.ammo=Math.max(0,this.ammo-a);let d=Math.min(HIT,a);this.ev.push({k:'shot',a,x:q[0].x,y:q[0].y,big:q[0].kind==='boss'});
+  for(const f of this.foes){f.x-=f.v*(f.kind==='boss'&&!f.king&&f.x<290?.6:1)*dt;if(f.kind==='boss'&&!f.seen&&f.x<EDGE){f.seen=true;this.ev.push({k:'boss',king:f.king})}f.hit=Math.max(0,f.hit-dt*6)}
+  // the gunner: the more ammo waits, the heavier each shot. Past FEVER the heap burns down quickly; past RED and BLACK every shot is a bean
+  if((this.fire-=dt)<=0&&this.ammo>0&&this.foes.length){const A=this.ammo,bean=A>BLACK?2:A>RED?1:0,hot=A>FEVER,a=bean?Math.max(bean===2?1e6:1e3,Math.ceil(A*DRAIN)):Math.max(1,Math.ceil(A*(hot?this.burn:.045)));if(!hot)this.burn=0;this.fire=A>60?.075:.16;
+   const q=this.foes.filter(f=>f.x<(f.kind==='boss'?340:EDGE)).sort((p,s)=>p.x-s.x);if(q.length){this.ammo=Math.max(0,this.ammo-a);let d=bean===2?1e6:bean?1e3:Math.min(HIT,a);this.ev.push({k:'shot',a,bean,x:q[0].x,y:q[0].y,big:q[0].kind==='boss'});
     for(const f of q){const h=Math.min(d,f.hp);f.hp-=h;f.hit=1;d-=h;if(f.kind!=='boss')f.x+=Math.min(3,h*.12);if(d<=0)break}}else this.fire=.05}
-  for(let i=this.foes.length-1;i>=0;i--){const f=this.foes[i];if(f.hp>0)continue;this.foes.splice(i,1);this.kills++;this.ev.push({k:'kill',x:f.x,y:f.y,boss:f.kind==='boss'});if(f.kind==='boss'&&++this.down===L.boss.length){this.state='win';this.ev.push({k:'win'});return}}
+  for(let i=this.foes.length-1;i>=0;i--){const f=this.foes[i];if(f.hp>0)continue;this.foes.splice(i,1);this.kills++;this.ev.push({k:'kill',x:f.x,y:f.y,boss:f.kind==='boss',king:f.king});if(f.kind==='boss'&&++this.down===L.boss.length){this.state='win';this.ev.push({k:'win'});return}}
   if(this.foes.some(f=>f.x<CREW+(f.kind==='boss'?26:14))){this.state='lose';this.ev.push({k:'lose'})}}}
 /* Plays by itself. It pours into the net when there is time to fill it before anything gets close; otherwise it times its drops onto the big sliding gate. */
 const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0)));if(g.need-g.net<=(near-105)/17)return 118;
@@ -135,7 +140,7 @@ const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0
 /* Drawing: plain canvas shapes. The cave, the cliff path and the pipe never change, so they are painted once into a picture; everything else is drawn each frame. */
 const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const DEMO=location.hash==='#demo';
-let S=1,OX=0,OY=0,DPR=1,bg=null,T=0,game,level=0,playing=DEMO,endShown=false,ready=false,parts=[],nums=[],recoil=0,shake=0,sag=0,flash=[],bigF=0,tearT=9,toast=null,drag=null;const keys=new Set();
+let S=1,OX=0,OY=0,DPR=1,bg=null,T=0,game,level=0,playing=DEMO,endShown=false,ready=false,parts=[],nums=[],recoil=0,shake=0,sag=0,flash=[],bigF=0,hugeF=0,tearT=9,toast=null,drag=null;const keys=new Set();
 const INK='#2b1a2e',FONT='"Arial Rounded MT Bold","Arial Black","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
 let sd=7;const sr=(a=0,b=1)=>{sd=sd*16807%2147483647;return a+sd/2147483647*(b-a)};
 const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
@@ -185,6 +190,12 @@ function pipe(g){const run=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin=
 const along=t=>{let len=[],sum=0;for(let i=1;i<PATH.length;i++){const l=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);len.push(l);sum+=l}let d=t*sum;for(let i=0;i<len.length;i++){if(d<=len[i]||i===len.length-1){const k=d/len[i];return[PATH[i][0]+(PATH[i+1][0]-PATH[i][0])*k,PATH[i][1]+(PATH[i+1][1]-PATH[i][1])*k]}d-=len[i]}};
 /* ---- moving things ---- */
 const shotPic=(()=>{const m=document.createElement('canvas');m.width=m.height=48;const g=m.getContext('2d');g.scale(3,3);g.fillStyle=INK;g.beginPath();g.arc(8,8,6.6,0,TAU);g.fill();const q=g.createRadialGradient(6,5.5,.5,8,8,6);q.addColorStop(0,'#fff6c8');q.addColorStop(.35,'#ffc845');q.addColorStop(1,'#e0701c');g.fillStyle=q;g.beginPath();g.arc(8,8,5.5,0,TAU);g.fill();return m})();
+// red beans (over 100K loaded, a thousand a hit) and black beans (over 100M, a million a hit)
+const beanPic=[['#ffb0a0','#e0202c','#7c0716'],['#a9a4c4','#2b2636','#08060d']].map(([hi,mid,lo])=>{const m=document.createElement('canvas');m.width=m.height=72;const g=m.getContext('2d');g.scale(4.5,4.5);g.translate(8,8);g.rotate(-.35);const shape=()=>{g.beginPath();g.moveTo(-6.4,-.6);g.bezierCurveTo(-6.4,-6,6.4,-6,6.4,-.6);g.bezierCurveTo(6.4,4.6,2.6,5,1.4,2.9);g.quadraticCurveTo(0,1.4,-1.4,2.9);g.bezierCurveTo(-2.6,5,-6.4,4.6,-6.4,-.6);g.closePath()};
+ const q=g.createRadialGradient(-2.4,-2.6,.4,0,-.6,7);q.addColorStop(0,hi);q.addColorStop(.4,mid);q.addColorStop(1,lo);shape();g.fillStyle=q;g.fill();g.strokeStyle=INK;g.lineWidth=1.3;g.stroke();g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(-2.6,-2.6,1.7,.8,-.4,0,TAU);g.fill();return m});
+const TRAIL=['rgba(255,220,120,.85)','rgba(255,50,50,.9)','rgba(150,80,255,.95)'];
+const beanOf=a=>a>BLACK?2:a>RED?1:0;
+const bean=(k,x,y,s=1)=>k?c.drawImage(beanPic[k-1],x-10*s,y-10*s,20*s,20*s):ball(x,y,s);
 // 1234 -> 1.2K, 52521875 -> 53M
 const big=n=>{n=Math.floor(n);let u=0;while(n>=1000&&u<5){n/=1000;u++}return(u&&n<9.95?n.toFixed(1):String(Math.round(n)))+['','K','M','B','T','Q'][u]};
 const ball=(x,y,s=1)=>c.drawImage(shotPic,x-8*s,y-8*s,16*s,16*s);
@@ -217,15 +228,16 @@ function crabPic(c,A,w){c.fillStyle='rgba(60,20,40,.28)';c.beginPath();c.ellipse
 let crabs=null;const STEP=6,CW=40,CH=36;
 function crabSheet(){crabs=[];const k=S*DPR;for(const A of['#2fb7a3','#7a5be0','#e2577e','#fff'])for(let i=0;i<STEP;i++){const m=document.createElement('canvas');m.width=Math.ceil(CW*k);m.height=Math.ceil(CH*k);const g=m.getContext('2d');g.setTransform(k,0,0,k,CW/2*k,(CH-5)*k);crabPic(g,A,Math.sin(i/STEP*TAU));crabs.push(m)}}
 function crab(f){const y=f.y+16,i=Math.floor(T*13/TAU*STEP+f.id*2)%STEP;c.drawImage(crabs[(f.hit>.5?3:f.id%3)*STEP+i],f.x-CW/2,y-CH+5,CW,CH);c.fillStyle=INK;c.fillRect(f.x-11,y-31,22,4);c.fillStyle='#ff4a3e';c.fillRect(f.x-10,y-30,20*f.hp/f.max,2)}
-// the hermit crab chief carries a broken lighthouse for a shell
-function chief(f){const w=Math.sin(T*5);c.save();c.translate(f.x,GY+3);if(f.hit>.6)c.translate(rnd(-1,1),0);c.fillStyle='rgba(60,20,40,.32)';c.beginPath();c.ellipse(8,0,50,7,0,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=3;c.lineJoin='round';
- c.save();c.translate(18,-22+w*1.2);c.rotate(.16+w*.02);for(let i=0;i<4;i++){const a=27-i*3.6,b=a-3.6,y=-i*17;c.fillStyle=i%2?'#e8433f':'#fff1e0';poly(c,[-a,y,a,y,b,y-17,-b,y-17]);c.fill();c.stroke()}c.fillStyle='#5b6d86';rr(c,-17,-75,34,8,2);c.fill();c.stroke();const q=c.createRadialGradient(0,-84,2,0,-84,34);q.addColorStop(0,'rgba(255,250,190,.95)');q.addColorStop(1,'rgba(255,230,120,0)');c.fillStyle=q;c.beginPath();c.arc(0,-84,34,0,TAU);c.fill();c.fillStyle='#ffe66b';rr(c,-9,-90,18,15,2);c.fill();c.stroke();c.fillStyle='#e8433f';poly(c,[-14,-90,0,-104,14,-90]);c.fill();c.stroke();c.fillStyle='#3b3040';rr(c,-6,-16,12,16,5);c.fill();c.restore();
- for(let i=0;i<4;i++){const p=Math.sin(T*6+i*1.7)*3;c.lineWidth=6.5;c.strokeStyle=INK;c.beginPath();c.moveTo(-6+i*13,-16);c.lineTo(-22+i*20,-20);c.lineTo(-27+i*21+p,0);c.stroke();c.lineWidth=3;c.strokeStyle='#ff8a3d';c.stroke()}
- c.strokeStyle=INK;c.lineWidth=3;c.fillStyle=f.hit>.88?'#ffe3cf':'#ff8a3d';c.beginPath();c.ellipse(-12,-26,21,16,0,0,TAU);c.fill();c.stroke();
+// the hermit crab chief carries a broken lighthouse for a shell. The king is half again as big: purple, gold and crowned, in a cloud of dust
+function chief(f){const K=f.king,w=Math.sin(T*(K?13:5)),A=K?'#8a3df0':'#ff8a3d',B=K?'#ffc93d':'#e8433f',D=K?'#3b2566':'#fff1e0';c.save();c.translate(f.x,GY+3);if(K){for(let i=0;i<5;i++){const q=(T*1.6+i*.2)%1;c.fillStyle=`rgba(255,226,190,${.5*(1-q)})`;c.beginPath();c.arc(50+q*62,-4-q*16-i%2*7,6+q*13,0,TAU);c.fill()}c.scale(1.42,1.42)}if(f.hit>.6)c.translate(rnd(-1,1),0);c.fillStyle='rgba(60,20,40,.32)';c.beginPath();c.ellipse(8,0,50,7,0,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=3;c.lineJoin='round';
+ c.save();c.translate(18,-22+w*1.2);c.rotate(.16+w*.02);for(let i=0;i<4;i++){const a=27-i*3.6,b=a-3.6,y=-i*17;c.fillStyle=i%2?B:D;poly(c,[-a,y,a,y,b,y-17,-b,y-17]);c.fill();c.stroke()}c.fillStyle='#5b6d86';rr(c,-17,-75,34,8,2);c.fill();c.stroke();const q=c.createRadialGradient(0,-84,2,0,-84,34);q.addColorStop(0,'rgba(255,250,190,.95)');q.addColorStop(1,'rgba(255,230,120,0)');c.fillStyle=q;c.beginPath();c.arc(0,-84,34,0,TAU);c.fill();c.fillStyle='#ffe66b';rr(c,-9,-90,18,15,2);c.fill();c.stroke();c.fillStyle=B;poly(c,K?[-15,-88,-19,-106,-8,-98,0,-111,8,-98,19,-106,15,-88]:[-14,-90,0,-104,14,-90]);c.fill();c.stroke();c.fillStyle='#3b3040';rr(c,-6,-16,12,16,5);c.fill();c.restore();
+ for(let i=0;i<4;i++){const p=Math.sin(T*6+i*1.7)*3;c.lineWidth=6.5;c.strokeStyle=INK;c.beginPath();c.moveTo(-6+i*13,-16);c.lineTo(-22+i*20,-20);c.lineTo(-27+i*21+p,0);c.stroke();c.lineWidth=3;c.strokeStyle=A;c.stroke()}
+ c.strokeStyle=INK;c.lineWidth=3;c.fillStyle=f.hit>.88?'#ffe3cf':A;c.beginPath();c.ellipse(-12,-26,21,16,0,0,TAU);c.fill();c.stroke();
  for(const[x,y,s,a]of[[-41,-24+w*4,1.35,.2],[-32,-50-w*5,1,-.5]]){c.save();c.translate(x,y);c.rotate(a+w*.12);c.scale(s,s);c.beginPath();c.moveTo(9,7);c.quadraticCurveTo(-13,17,-19,-3);c.lineTo(-7,2);c.lineTo(-15,-13);c.quadraticCurveTo(10,-16,12,0);c.closePath();c.fill();c.stroke();c.restore()}
- for(const s of[-22,-9]){c.beginPath();c.moveTo(s,-38);c.lineTo(s-3,-51);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(s-3,-54,6,0,TAU);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.arc(s-5.4,-53.4,2.7,0,TAU);c.fill();c.beginPath();c.lineWidth=3.4;c.moveTo(s-10,-61+(s<-15?0:3));c.lineTo(s+3,-61+(s<-15?4:0));c.stroke();c.lineWidth=3}
+ for(const s of[-22,-9]){c.beginPath();c.moveTo(s,-38);c.lineTo(s-3,-51);c.stroke();c.fillStyle=K?'#ffe45a':'#fff';c.beginPath();c.arc(s-3,-54,6,0,TAU);c.fill();c.stroke();c.fillStyle='#111';c.beginPath();c.arc(s-5.4,-53.4,2.7,0,TAU);c.fill();c.beginPath();c.lineWidth=3.4;c.moveTo(s-10,-61+(s<-15?0:3));c.lineTo(s+3,-61+(s<-15?4:0));c.stroke();c.lineWidth=3}
  c.beginPath();c.arc(-20,-22,6,.3,2.6);c.stroke();c.restore();
- const bx=Math.max(96,innerWidth>innerHeight?f.x-50:clamp(f.x-30,96,226));if(f.x>EDGE+40&&innerWidth<=innerHeight)return;c.fillStyle=INK;rr(c,bx,60,124,13,5);c.fill();c.fillStyle='#5b2438';rr(c,bx+2.5,62.5,119,8,3);c.fill();c.fillStyle='#ff4f45';rr(c,bx+2.5,62.5,Math.max(3,119*f.hp/f.max),8,3);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.fillRect(bx+4,63.5,Math.max(0,116*f.hp/f.max),2)}
+ // its hit points ride above it, the king's wide and gold with the number on it
+ const W=K?104:42,H=K?13:8,bx=f.x+(K?20:14)-W/2,by=K?GY-172:GY-124;c.fillStyle=INK;rr(c,bx,by,W,H,4);c.fill();c.fillStyle='#5b2438';rr(c,bx+2,by+2,W-4,H-4,2.5);c.fill();c.fillStyle=K?'#ffb020':'#ff4f45';rr(c,bx+2,by+2,Math.max(2.5,(W-4)*f.hp/f.max),H-4,2.5);c.fill();if(K)txt(c,big(Math.max(1,f.hp)),bx+W/2,by+H/2+.5,11)}
 function netDraw(){const g=game,k=g.net/g.need,on=g.torn<=0;sag+=(k*9-sag)*.2;c.lineJoin='round';
  if(on){const col=`rgb(${Math.round(240)},${Math.round(232-150*k)},${Math.round(214-120*k)})`;c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=2.4;const P=new Path2D();P.moveTo(NX[0],NY);P.quadraticCurveTo((NX[0]+NX[1])/2-2,NY+sag*2,NX[1]-4,NY);P.lineTo(NX[1]-4,NY+15);P.quadraticCurveTo((NX[0]+NX[1])/2-2,NY+17+sag*2,NX[0],NY+15);P.closePath();c.fill(P);c.save();c.clip(P);c.lineWidth=1;c.strokeStyle='rgba(80,40,50,.3)';for(let i=-3;i<16;i++){c.beginPath();c.moveTo(NX[0]+i*8,NY-4);c.lineTo(NX[0]+i*8+26,NY+38);c.moveTo(NX[0]+i*8+26,NY-4);c.lineTo(NX[0]+i*8,NY+38);c.stroke()}c.restore();c.lineWidth=2.4;c.strokeStyle=INK;c.stroke(P);txt(c,String(g.need-g.net),(NX[0]+NX[1])/2-2,NY+8+sag,13+(k>.8?Math.sin(T*18)*1.5:0),'#fff')}
  else{const a=Math.min(1,(2.2-g.torn)*5);c.fillStyle='#f08a72';c.strokeStyle=INK;c.lineWidth=2;for(const s of[0,1]){const x=s?NX[1]-4:NX[0],d=s?-1:1;poly(c,[x,NY,x+d*18,NY+4+a*9,x+d*9,NY+15+a*18,x+d*3,NY+20+a*8,x,NY+15]);c.fill();c.stroke()}}}
@@ -233,17 +245,18 @@ function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,
  // the load riding the pipe
  for(const p of g.pipe){const[x,y]=along(p.t);ball(x+(p.o-.5)*7,y,.72*Math.max(.55,p.r/R))}
  // above ground
- const Rt=(innerWidth-OX)/S+60,fs=g.foes.filter(f=>f.x<Rt).sort((a,b)=>(a.kind==='boss'?0:a.y)-(b.kind==='boss'?0:b.y)||b.x-a.x);for(const f of fs)f.kind==='boss'?chief(f):crab(f);
+ const Rt=(innerWidth-OX)/S+60,fs=g.foes.filter(f=>f.x<Rt).sort((a,b)=>(a.king?1:a.kind==='boss'?0:a.y)-(b.king?1:b.kind==='boss'?0:b.y)||b.x-a.x);for(const f of fs)f.kind==='boss'?chief(f):crab(f);
  gunner(CREW-20,GY+4,recoil,g.ammo);
- for(const p of parts)if(p.k==='shot'){c.strokeStyle='rgba(255,220,120,.85)';c.lineWidth=2.5*p.s;c.beginPath();c.moveTo(p.x-p.vx*.03,p.y);c.lineTo(p.x,p.y);c.stroke();ball(p.x,p.y,.5+p.s*.25)}
+ for(const p of parts)if(p.k==='shot'){c.strokeStyle=TRAIL[p.b];c.lineWidth=(p.b?4:2.5)*p.s;c.lineCap='round';c.beginPath();c.moveTo(Math.max(92,p.x-p.vx*(p.b?.055:.03)),p.y);c.lineTo(p.x,p.y);c.stroke();bean(p.b,p.x,p.y,p.b?1.25+p.b*.2:.5+p.s*.25)}
  // an ammo plate over the gunner
- {const a=g.ammo,s=big(a),low=a<6,hot=a>FEVER;c.fillStyle=INK;rr(c,20,118,64,22,8);c.fill();c.fillStyle=low?(T%.4<.2?'#e8433f':'#7a2a34'):'#3a2540';rr(c,22,120,60,18,6);c.fill();ball(33,129,.85);txt(c,s,59,129.5,hot?14.5+Math.sin(T*22):13,hot?'#ffe45a':'#fff')}
- // one little lighthouse for every chief of this level, gray once it has fallen
- {const n=g.L.boss.length;for(let i=0;i<n;i++){const x=(innerWidth-OX-92)/S-(n-1-i)*17,y=(26-OY)/S;c.save();c.translate(x,y);c.globalAlpha=i<g.down?.4:1;c.strokeStyle=INK;c.lineWidth=2;c.fillStyle=i<g.down?'#8a8494':'#e8433f';poly(c,[-6,8,-4,-6,4,-6,6,8]);c.fill();c.stroke();c.fillStyle=i<g.down?'#8a8494':'#ffe66b';c.fillRect(-3,-11,6,5);c.strokeRect(-3,-11,6,5);c.restore()}}
+ {const a=g.ammo,s=big(a),low=a<6,hot=a>FEVER,b=beanOf(a);c.fillStyle=INK;rr(c,20,118,64,22,8);c.fill();c.fillStyle=low?(T%.4<.2?'#e8433f':'#7a2a34'):b===2?'#4a1f8c':b?'#a3121f':'#3a2540';rr(c,22,120,60,18,6);c.fill();bean(b,33,129,.85);txt(c,s,59,129.5,hot?14.5+Math.sin(T*22):13,hot?'#ffe45a':'#fff')}
+ // one little lighthouse and how many chiefs of this level are still to fall
+ {const x=(innerWidth-OX-132)/S,y=(26-OY)/S;c.save();c.translate(x,y);c.strokeStyle=INK;c.lineWidth=2;c.fillStyle='#e8433f';poly(c,[-6,8,-4,-6,4,-6,6,8]);c.fill();c.stroke();c.fillStyle='#ffe66b';c.fillRect(-3,-11,6,5);c.strokeRect(-3,-11,6,5);c.restore();txt(c,'×'+(g.L.boss.length-g.down),x+21,y,16)}
  // the cave
  NETG.forEach((y,j)=>{gate((NX[0]+NX[1]-4)/2,y,NX[1]-4-NX[0],17,'×'+g.L.net,'#20b38e',0,flash[j]||0)});
  SIDE.forEach(([y,m],j)=>gate((SX+X1)/2,y,X1-SX,18,'×'+m,'#3f8df0',0,flash[5+j]||0));
- {const x=g.bigX,h=bigF;c.save();c.strokeStyle='rgba(255,255,255,.16)';c.setLineDash([3,6]);c.lineWidth=2;c.beginPath();c.moveTo(X0+22,BIGY);c.lineTo(X1-14,BIGY);c.stroke();c.restore();gate(x,BIGY,BIGW*2,21,'×'+g.L.big,`hsl(${318+Math.sin(T*3)*22} 88% 58%)`,1,h);for(const s of[-1,1]){c.fillStyle='#dfe7f2';c.strokeStyle=INK;c.lineWidth=2.2;rr(c,x+s*(BIGW+3)-4,BIGY-17,8,34,3);c.fill();c.stroke()}}
+ const slide=(x,y,w,m,x0,x1,hue,f)=>{c.save();c.strokeStyle='rgba(255,255,255,.16)';c.setLineDash([3,6]);c.lineWidth=2;c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();c.restore();gate(x,y,w*2,m>999?17:21,'×'+m,`hsl(${hue+Math.sin(T*3)*14} 88% 56%)`,1,f);for(const s of[-1,1]){c.fillStyle='#dfe7f2';c.strokeStyle=INK;c.lineWidth=2.2;rr(c,x+s*(w+3)-4,y-17,8,34,3);c.fill();c.stroke()}};
+ slide(g.bigX,BIGY,BIGW,g.L.big,X0+22,X1-14,318,bigF);if(g.L.huge)slide(g.hugeX,HUGEY,HUGEW,g.L.huge,NX[1]+14,X1-10,18,hugeF);
  // tails first, all in one stroke, then every ball
  if(g.balls.length<700){c.strokeStyle='rgba(255,196,80,.5)';c.lineWidth=g.rad*.9;c.lineCap='round';c.beginPath();for(const b of g.balls)if(!b.net&&b.vy>240){c.moveTo(b.x,b.y-b.vy*.05);c.lineTo(b.x,b.y)}c.stroke()}
  {const z=.98*g.rad/R;for(const b of g.balls)b.net?ball(b.x,b.y+sag*1.6*(1-((b.x-116)/52)**2),.95):ball(b.x,b.y,z)}
@@ -256,17 +269,17 @@ function draw(){const g=game,k=S*DPR;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,
  // red edges when something is about to reach the gunner
  const near=Math.min(400,...g.foes.map(f=>f.x));if(near<165&&g.state==='play'){c.setTransform(1,0,0,1,0,0);const q=c.createRadialGradient(cv.width/2,cv.height/2,cv.height*.28,cv.width/2,cv.height/2,cv.height*.62);q.addColorStop(0,'rgba(255,20,20,0)');q.addColorStop(1,`rgba(255,20,20,${.35+.2*Math.sin(T*10)})`);c.fillStyle=q;c.fillRect(0,0,cv.width,cv.height)}}
 const dots=(x,y,col,n,sp=90)=>{for(let i=0;i<n&&parts.length<420;i++)parts.push({k:'dot',x,y,vx:rnd(-sp,sp),vy:rnd(-sp*1.2,sp*.2),t:0,life:rnd(.25,.6),c:col,s:rnd(1.5,4)})};
-let bigT=-9,gateT=0,loadT=0,shotT=0,netN=0;
+let beanN=0,dmgT=0,bigT=-9,gateT=0,loadT=0,shotT=0,netN=0;
 function events(){for(const e of game.ev){
   if(e.k==='drop')sfx(520,.05,'triangle',.05,.7);
   else if(e.k==='net'){sfx(260+(1-e.left/game.need)*420,.09,'sine',.09,1.2);noise(.025,.05,1200)}
   else if(e.k==='tear'){shake=.8;noise(.3,.35,500);sfx(180,.4,'sawtooth',.08,2.6);dots(118,NY+10,'#f08a72',22,150);toast={s:tr('tear'),t:0,y:318,z:30,c:'#ffe45a'};netN=0}
-  else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){bigF=1;if(T-bigT<.4)continue;bigT=T;shake=Math.max(shake,.45);dots(e.x,BIGY,'#ff7ad0',14,150);nums.push({s:'×'+game.L.big,x:e.x,y:BIGY-24,t:0,life:.8,z:26,c:'#ff9ae0'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
+  else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){const y=e.huge?HUGEY:BIGY;if(e.huge)hugeF=1;else bigF=1;if(T-bigT<.4)continue;bigT=T;shake=Math.max(shake,.45);dots(e.x,y,e.huge?'#ff8a3d':'#ff7ad0',14,150);nums.push({s:'×'+(e.huge?game.L.huge:game.L.big),x:e.x,y:y-24,t:0,life:.8,z:e.huge?30:26,c:e.huge?'#ffc27a':'#ff9ae0'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
    if(e.k==='gate'&&T-gateT>.035){gateT=T;sfx([523,622,740,880,1046,587,784][e.j]*rnd(.98,1.02),.07,'triangle',.05,1.3)}}
   else if(e.k==='load'){if(T-loadT>.05){loadT=T;sfx(rnd(300,360),.05,'square',.02,1.5);dots(42,GY-8,'#ffd15a',1,40)}}
-  else if(e.k==='shot'){recoil=1;const s=Math.min(2.6,.7+e.a*.04);parts.push({k:'shot',x:92,y:GY-12,vx:900,vy:(e.y+4-GY+12)/Math.max(.1,(e.x-92)/900)*.5,t:0,life:Math.max(.03,(e.x-92)/900),s});if(T-shotT>.055){shotT=T;sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.0015),.06,700)}dots(e.x-6,e.big?e.y-14:e.y,'#ffe08a',2,70)}
-  else if(e.k==='kill'){dots(e.x,e.y+4,'#ff7a5c',e.boss?70:9,e.boss?240:110);sfx(e.boss?90:rnd(380,460),e.boss?.9:.1,e.boss?'sawtooth':'triangle',.07,.4);if(e.boss){toast={s:game.down+' / '+game.L.boss.length,t:0,y:150,z:34,c:'#ffe45a'};shake=1.4;noise(.4,.7,150)}}
-  else if(e.k==='boss'){shake=.8;toast={s:tr('boss'),t:0,y:150,z:30,c:'#ff6a5a'};[110,104,98].forEach((f,i)=>sfx(f,.35,'sawtooth',.09,.8,i*.28));noise(.2,.5,120)}
+  else if(e.k==='shot'){recoil=1;const s=Math.min(2.6,.7+e.a*.04),b=e.bean;if(b>beanN){beanN=b;toast={s:b>1?'1M!':'1000!',t:0,y:104,z:44,c:b>1?'#c9a2ff':'#ff5a4a'};shake=1;sfx(b>1?70:140,.5,'sawtooth',.1,2.4)}if(b&&T-dmgT>.13){dmgT=T;nums.push({s:b>1?'1M':'1000',x:e.x+rnd(-14,14),y:(e.big?GY-92:GY-44)+rnd(-8,8),t:0,life:.55,z:b>1?22:18,c:b>1?'#d9bfff':'#ff7a66'})}if(b)shake=Math.max(shake,b*.16);parts.push({k:'shot',b,x:92,y:GY-12,vx:900,vy:(e.y+4-GY+12)/Math.max(.1,(e.x-92)/900)*.5,t:0,life:Math.max(.03,(e.x-92)/900),s});if(T-shotT>.055){shotT=T;b?(sfx((b>1?62:105)+rnd(-6,6),.13,'sawtooth',.07,.35),sfx(b>1?900:640,.05,'square',.02,.3)):sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.0015),.06,700)}dots(e.x-6,e.big?e.y-14:e.y,b>1?'#8a4dff':b?'#ff4a3e':'#ffe08a',b?5:2,b?150:70)}
+  else if(e.k==='kill'){if(e.king)dots(e.x,e.y-50,'#ffd23d',110,320);dots(e.x,e.y+4,'#ff7a5c',e.boss?70:9,e.boss?240:110);sfx(e.boss?90:rnd(380,460),e.boss?.9:.1,e.boss?'sawtooth':'triangle',.07,.4);if(e.boss){toast={s:game.down+' / '+game.L.boss.length,t:0,y:150,z:34,c:'#ffe45a'};shake=1.4;noise(.4,.7,150)}}
+  else if(e.k==='boss'){shake=.8;toast={s:tr(e.king?'king':'boss'),t:0,y:150,z:e.king?38:30,c:e.king?'#ffd23d':'#ff6a5a'};if(e.king){shake=1.6;sfx(55,1.1,'square',.1,.6)}[110,104,98].forEach((f,i)=>sfx(f,.35,'sawtooth',.09,.8,i*.28));noise(.2,.5,120)}
   else if(e.k==='win'){[523,659,784,1047,1319].forEach((f,i)=>sfx(f,.24,'triangle',.09,1,i*.1));for(let i=0;i<80;i++)parts.push({k:'dot',x:rnd(30,330),y:rnd(60,300),vx:rnd(-80,80),vy:rnd(-180,-30),t:0,life:rnd(.8,1.7),c:['#ffd15a','#ff7ad0','#5cbcc4','#fff'][i&3],s:rnd(3,6)})}
   else if(e.k==='lose'){shake=1.2;noise(.3,.5,200);sfx(330,.6,'sawtooth',.07,.3);sfx(110,.7,'square',.06,.5,.3)}}
  game.ev.length=0}
@@ -276,10 +289,10 @@ function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
  if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*60,X0,X1)}game.update(dt)}
  events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='dot')p.vy+=300*dt}
  for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>nums[i].life)nums.splice(i,1);
- if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);for(let i=0;i<7;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
+ if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);hugeF=Math.max(0,hugeF-dt*3);for(let i=0;i<7;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.3)showEnd(game.state==='win');
  if(!ready){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
-function start(l){level=l;bigT=-9;game=new Pour(l);game.bigX=game.bigAt(0);parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
+function start(l){level=l;bigT=-9;game=new Pour(l);game.bigX=game.bigAt(0);if(game.L.huge)game.hugeX=game.hugeAt(0);beanN=0;parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
 
 /* sound */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(out);o.start(t);o.stop(t+d)}
