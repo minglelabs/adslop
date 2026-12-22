@@ -98,73 +98,114 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 /* Rules of every mode, no drawing. scripts/sim.js runs this alone, so nothing here touches the page.
    Each mode keeps its rules in one object, so names never clash between modes. */
 
-/* Cannon mode. Distances are in road units: the cannon stands at z=0 and shoots toward -z. */
+/* The crowd of the sand road and the snow fort. Every soldier on both sides is his own man in one of NL lanes. q counts the places along a lane (one man per place), so a map only has to say
+   where place q of lane c lies (pos) and how long a place is there (slope). Reds stand nearest to the cannon first, blues furthest up first. Where two front men stand face to face one falls and the next steps up;
+   the step is shared out between them, so the line itself moves toward the side that pushes less. */
+const RANKS=(()=>{
+class Ranks{
+ constructor({NL,BACK,pos,slope,start,rnd}){Object.assign(this,{NL,BACK,pos,slope,rnd});this.dead=[];this.n=0;this.f=0;this.front=0;
+  this.lanes=Array.from({length:NL},(_,c)=>{const l={red:[],blue:[],cd:rnd()*.3};for(let q=start(c)+rnd()*.8;q<BACK;q++)l.red.push({q,j:rnd()});return l})}
+ fall(c,m,red,most=160){if(this.dead.length>=most)return;const p=m.x===undefined?this.pos(c,m.q,m.j):[m.x,m.z];this.dead.push({x:p[0],z:p[1],red})}
+ /* o: rs, bs = how fast red and blue walk while nobody stands in the way; vr(q), vb(depth) = how hard each side pushes; worth(q) = reds that fall for one blue; cd(q) = seconds between two falls in a lane; low, top = how far each side may go */
+ step(dt,o){let sum=0,n=0,sl=0;const{slope,BACK,rnd}=this;
+  for(let c=0;c<this.NL;c++){const l=this.lanes[c],R=l.red,B=l.blue;
+   if(!o.dry)while(!R.length||R[R.length-1].q<BACK)R.push({q:R.length?R[R.length-1].q+1:BACK,j:rnd()});
+   const r=R[0],a=B[0],at=a&&a.near!==false;
+   if(r&&at&&r.q-a.q<2.5){const g=Math.min(r.q-a.q-1,16*dt);if(g>0){const vr=o.vr(r.q),k=vr/(vr+o.vb(B.length));r.q-=g*k;a.q+=g*(1-k)}}
+   else{if(r)r.q=Math.max(o.low,r.q-o.rs*dt/slope(r.q));if(at)a.q=Math.min(o.top,a.q+o.bs*dt/slope(a.q));
+    if(r&&a){if(at){if(a.q>r.q-1)a.q=r.q-1}else if(a.q>r.q-1)a.q=r.q-1}}
+   for(let i=1;i<R.length;i++){const m=R[i];m.q=Math.max(R[i-1].q+1,m.q-3*dt/slope(m.q))}
+   for(let i=1;i<B.length;i++){const m=B[i];m.q=Math.min(B[i-1].q-1,m.q+o.bs*1.3*dt/slope(m.q))}
+   l.cd-=dt;
+   if(r&&at&&l.cd<=0&&r.q-a.q<1.08){l.cd=o.cd(r.q)*(.5+rnd());const w=o.worth(r.q);if(o.hit)o.hit(c);this.fall(c,r,true);R.shift();if(rnd()*w<1){this.fall(c,a,false);B.shift()}}
+   const q=R.length?R[0].q:BACK;sum+=q;n+=B.length;if(B.length)sl++}
+  this.n=n;this.f=sum/this.NL;this.held=sl/this.NL}
+ // reds of a lane who are struck down by something bigger than a soldier
+ kill(test,red,most=900){this.lanes.forEach((l,c)=>{const A=red?l.red:l.blue,keep=[];for(const m of A){const p=m.x===undefined?this.pos(c,m.q,m.j):[m.x,m.z];if(test(p[0],p[1],m)){if(this.dead.length<most)this.dead.push({x:p[0],z:p[1],red})}else keep.push(m)}if(keep.length<A.length)red?l.red=keep:l.blue=keep})}}
+return{Ranks}})();
+
+/* Cannon mode. Distances are in road units: the cannon stands at z=0 and shoots toward -z. Pace and numbers were read off the ad.
+   A soldier through the lower x20 gate becomes 20 men who walk up the pen between the gates; each of them becomes 20 more in the upper gate, spread over the whole width of the field: 400 men for one shot.
+   A lane has no more room than the field; the men who find it full wait behind the gate, up to QUE a lane. */
 const CANNON=(()=>{
 const Z1=-4.6,Z2=-9.4,Z99=-19.6,ZFAR=-64, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor (the ad's proportions, the sand is 11.44 wide)
  PEN=2.35,LANE=2.8,BOXZ=-4.85,          // half width between the gate posts; the gold boxes start this far from the middle; their front face
- PER=10.5,FULL=100,HOLD=6,LINE=.78,BOSSES=2;     // blue shots per unit of depth; most the field holds; blue needed to stand still; how far the small guns can push
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ NL=52,TOPQ=46,BACK=82,START=61,QUE=12,TIMES=20,   // lanes; the place at the x99 gate; the last place kept as men; where red stands at first; men a lane keeps waiting; both gates multiply by this
+ BOSSES=2,BHP=[1800,2300],BOSS_T=35,STRIKE=2.6,ARMX=3.2,ARMZ=3.4;   // bosses; their health in blows; when the first sets out; seconds between two swings of the lance and what one swing reaches
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*clamp(k,0,1);
+// places: 0 just above the upper gate, TOPQ at the x99 gate, then the narrow corridor; below 0 the pen and the road to the cannon
+const slope=q=>q>TOPQ?.44:q>=0?.2:q>=-11?.47:.3;
+const zAt=q=>q>TOPQ?Z2-.45-TOPQ*.2-(q-TOPQ)*.44:q>=0?Z2-.45-q*.2:q>=-11?Z2-.45-q*.47:Z2-.45+5.17+(-11-q)*.3;
+const half=z=>z<-19?mix(5.5,2.45,(-19-z)/1.1):z<-9.7?5.5:z<-4.4?mix(5.5,2.1,(z+9.7)/.4):mix(2.1,3.4,(z+4.4)/2);
+const P2=[0,0],pos=(c,q,j=.5)=>{const z=zAt(q)-(c*.618%1)*slope(q)+(j-.5)*.05;P2[1]=z;P2[0]=((c+.5)/NL*2-1)*half(z)+(j-.5)*.09;return P2};
 const VOLLEY=[[[0,0]],
- [[-.5,0],[0,0],[.5,0],[-.5,.5],[0,.5],[.5,.5]],
+ [[-1,0],[-.6,0],[-.2,0],[.2,0],[.6,0],[1,0]],
  [[-.42,0],[0,0],[.42,0],[-.63,.36],[-.21,.36],[.21,.36],[.63,.36],[-.84,.72],[-.42,.72],[0,.72],[.42,.72],[.84,.72],[-.63,1.08],[-.21,1.08],[.21,1.08],[.63,1.08],[-.42,1.44],[0,1.44],[.42,1.44]]];
 class Cannon{
- constructor(){
+ constructor(rnd=Math.random){this.rnd=rnd;
   this.t=0;this.state='play';this.ev=[];this.end=0;
   this.x=0;this.tx=0;this.cool=.35;this.gun=0;   // gun 0 = one barrel, 1 = six barrels (box 10), 2 = big gatling (box 300)
   this.box={L:10,R:300};this.lit=[false,false,false];
-  this.shots=[];                                 // soldiers in flight {x,z,in}
-  this.rows=[];this.pend=0;this.rowT=0;          // blue rows marching up from the upper gate {z,n}
-  this.stock=0;                                  // blue holding the line, counted in shots that went through both gates
-  this.c=1.65;                                   // where red meets blue: 1 = x99 gate, 0 = upper x20 gate, -.5 = lower gate, -1 = the cannon
-  this.flow=0;this.pen=0;this.boss=null;this.downs=0;this.wait=0;this.kills=0}   // downs = bosses beaten, wait = seconds before the next may come
- lineZ(c=this.c){return c>=0?Z2+(Z99-Z2)*c:c>=-.5?Z2+(Z2-Z1)*2*c:Z1*2*(c+1)}
- backZ(){return Math.min(Z2-.5,this.lineZ(Math.min(this.c,1))+.3+this.stock/PER)}
- /* The 300 box pays back at once: its first salvo empties the red field to far behind the x99 gate, fills the blue line and fells a boss who is there. */
- blast(){const b=this.boss;this.ev.push({k:'blast',z:this.lineZ()});this.c=Math.max(this.c,2.6);this.stock=FULL;if(b&&b.hp>0)this.fell()}
+  this.shots=[];                                 // soldiers in flight {x,z}
+  this.pen=[];                                   // men walking up between the two gates {x,z,j,a}
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:()=>START});this.wait=new Int32Array(NL);this.turn=0;
+  this.boss=null;this.downs=0;this.rest=0}       // downs = bosses beaten, rest = seconds before the next may come
+ get n(){return this.army.n}
+ lineZ(){return zAt(this.army.f)}
+ /* The 300 box pays back at once: its first salvo empties the field and the corridor of red and fells a boss who is there. */
+ blast(){const b=this.boss;this.ev.push({k:'blast',z:this.lineZ()});this.army.kill(()=>true,true);if(b&&b.hp>0)this.fell()}
  fell(){const b=this.boss;b.hp=0;b.gone=1.5;this.downs++;this.ev.push({k:'bossDead',z:b.z})}
- update(dt){
-  if(this.state==='flood'){this.t+=dt;this.c=Math.min(3,this.c+.85*dt);this.stock=FULL;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
-  if(this.state==='smash'){this.t+=dt;if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
+ // one man of the pen steps through the upper gate as TIMES men, one in every lane in turn
+ rise(){for(let i=0;i<TIMES;i++){const c=this.turn=(this.turn+23)%NL;if(this.wait[c]<QUE)this.wait[c]++}}
+ update(dt){const A=this.army,won=this.downs>=BOSSES;
+  const o={rs:won?.6:1.9,bs:2.3,low:-26,top:this.state==='flood'?BACK:TOPQ-1,dry:this.state==='flood',
+   vr:q=>(q>0?.5+4.5*Math.pow(Math.min(1,q/TOPQ),3):.6)*(1+.02*this.t)*(won?.15:1)*(this.boss&&this.boss.on&&this.boss.hp>0?2.4:1),
+   vb:n=>.4+.06*Math.min(n,40),worth:()=>won?8:1.8/(1+.01*this.t)*(this.boss&&this.boss.on&&this.boss.hp>0?.65:1),cd:()=>.16,
+   hit:c=>{const b=this.boss;if(b&&b.on&&b.hp>0&&Math.abs((c+.5)/NL*2-1)*5.5<2.6)b.hp-=1}};
+  if(this.state==='flood'){this.t+=dt;A.step(dt,o);this.fill();if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
+  if(this.state==='smash'){this.t+=dt;A.step(dt,o);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
   if(this.state!=='play')return;
   this.t+=dt;
   this.x+=clamp(clamp(this.tx,-4.6,4.6)-this.x,-18*dt,18*dt);
-  if((this.cool-=dt)<=0){this.cool+=this.gun?.32:.28;const v=VOLLEY[this.gun];for(const[a,b]of v)this.shots.push({x:this.x+a,z:-1.2+b,in:0});this.ev.push({k:'shot',n:v.length})}
-  const lz=this.lineZ();let through=0;
+  if((this.cool-=dt)<=0){this.cool+=this.gun?.32:.28;const v=VOLLEY[this.gun];for(const[a,b]of v)this.shots.push({x:this.x+a,z:-1.2+b});this.ev.push({k:'shot',n:v.length})}
+  const lz=this.lineZ();
   for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],ax=Math.abs(s.x);s.z-=14*dt;let gone=false;
-   if(this.c<=1&&s.z<=lz+.4){this.stock+=s.in?.5:.08;gone=true}                    // ran straight into the red line
+   if(A.f<-10&&s.z<=lz+.4){gone=true;this.clash(s.x,3)}                              // ran straight into the red crowd on the road
    else if(ax>=LANE){const k=s.x<0?'L':'R';
     if(this.box[k]>0){if(s.z<=BOXZ){gone=true;this.box[k]--;this.ev.push({k:'hit',side:k,x:s.x,left:this.box[k]});
       if(!this.box[k]){this.gun=Math.max(this.gun,k==='L'?1:2);this.ev.push({k:'unlock',side:k,gun:this.gun});if(k==='R')this.blast()}}}
-    else if(s.z<=Z2+.5){gone=true;if(k==='R')this.pend+=.05;else this.ev.push({k:'puff',x:s.x,z:Z2+.5})}}
+    else if(s.z<=Z2+.5){gone=true;this.ev.push({k:'puff',x:s.x,z:Z2+.5})}}
    else if(ax>=PEN){if(s.z<=Z1+.3){gone=true;this.ev.push({k:'puff',x:s.x,z:Z1+.3})}}
-   else if(!s.in&&s.z<=Z1){s.in=1;if(!this.lit[0]){this.lit[0]=true;this.ev.push({k:'lit',i:0})}this.ev.push({k:'gate',i:0,x:s.x})}
-   else if(s.in&&s.z<=Z2){gone=true;through++;this.pend++;if(!this.lit[1]){this.lit[1]=true;this.ev.push({k:'lit',i:1})}this.ev.push({k:'gate',i:1,x:s.x})}
+   else if(s.z<=Z1){gone=true;if(!this.lit[0]){this.lit[0]=true;this.ev.push({k:'lit',i:0})}this.ev.push({k:'gate',i:0,x:s.x});
+    for(let m=0;m<TIMES;m++)this.pen.push({x:(m-9.5)*.218+(this.rnd()-.5)*.05,z:Z1-.35-this.rnd()*.22,j:this.rnd(),a:0})}
    if(gone)this.shots.splice(i,1)}
-  this.flow+=(through/dt-this.flow)*Math.min(1,dt*1.6);this.pen+=(Math.min(1,this.flow/14+(this.flow>.5?.35:0))-this.pen)*Math.min(1,dt*3);
-  if((this.rowT-=dt)<=0&&this.pend>=.05){this.rows.push({z:Z2-.4,n:this.pend});this.pend=0;this.rowT=.34}
-  const bz=this.backZ();
-  for(let i=this.rows.length-1;i>=0;i--){const r=this.rows[i];r.z-=5*dt;if(r.z<=bz||this.c<0){this.stock+=r.n;this.rows.splice(i,1)}}
-  /* The line. Red presses harder as time passes and the closer blue stands to the x99 gate. */
-  if(this.boss&&this.boss.hp<=0&&this.downs<BOSSES&&(this.boss.gone-=dt)<=0){this.boss=null;this.wait=4}
-  const b=this.boss,won=this.downs>=BOSSES;
-  if(!b&&(this.wait-=dt)<=0&&(this.downs?this.c<=1:this.t>=32||(this.gun===2&&this.c<=1&&this.c>=.97))){const hp=this.downs?700:360;this.boss={z:Z99-8.4,hp,max:hp,on:false};this.ev.push({k:'boss'})}
-  let need=Math.min(2+.42*this.t,24)*(.4+.6*clamp(this.c,0,1))+(this.c>LINE+.02?22:0),bossNeed=0;
-  if(b&&b.hp>0){if(!b.on){b.z+=3.6*dt;if(b.z>=this.lineZ()-.8){b.on=true;this.ev.push({k:'bossOn'})}}
-   if(b.on){b.z=this.lineZ()-.5;bossNeed=25;need+=25}}
-  if(this.c>1&&!won)this.c=Math.max(this.c-.16*dt,this.stock>0?1:-9);
-  else{
-   const use=Math.min(this.stock,need*dt);this.stock-=use;this.kills+=use*40;
-   if(bossNeed){b.hp-=use/need*(8+.55*this.flow);if(b.hp<=0)this.fell()}
-   const k=this.stock>=HOLD?(this.stock-HOLD)/10:this.stock/HOLD-1,top=this.downs>=BOSSES?1.001:this.flow>30?1:LINE,
-    nc=this.c+(k>=0?.22*Math.min(1,k):(bossNeed?.2:.16)*Math.max(-1,k))*dt;
-   this.c=nc>top?Math.max(top,Math.min(nc,this.c-.16*dt)):nc;
-   this.stock=Math.min(this.stock,FULL);
-   if(this.c>=1&&this.downs>=BOSSES){this.state='flood';this.end=2.6;this.lit[2]=true;this.ev.push({k:'flood'})}
-   else if(this.c<=-1){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!bossNeed})}}}}
-/* Plays by itself: one barrel on the left box first, then keeps the line fed and spends the rest on the 300 box. */
-const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;if(g.boss&&g.box.R<140)return 4;
- const low=g.c<=1&&(g.stock<(BOT.c?46:14)||g.c<.6);BOT.c=low;return low?0:4};
-return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,PER,FULL,HOLD,LINE,clamp,VOLLEY,Cannon,BOT}})();
+  // the pen: everybody walks up; red men who have broken in are fought where they are met
+  const inPen=A.f<1;let through=0;
+  for(let i=this.pen.length-1;i>=0;i--){const m=this.pen[i];m.z-=(3.2+m.j*.3)*dt;m.a+=dt;let gone=false;
+   if(inPen&&m.z<=lz+.35){this.clash(m.x,1);gone=this.rnd()<.6;if(!gone)m.z=lz+.5;else if(A.dead.length<200)A.dead.push({x:m.x,z:m.z,red:false})}
+   else if(m.z<=Z2){gone=true;through++;this.rise()}
+   if(gone){this.pen[i]=this.pen[this.pen.length-1];this.pen.pop()}}
+  if(through){if(!this.lit[1]){this.lit[1]=true;this.ev.push({k:'lit',i:1})}this.ev.push({k:'gate',i:1,x:0})}
+  this.fill();
+  // the boss walks down the corridor, takes his place right behind the line and swings his lance over it
+  if(this.boss&&this.boss.hp<=0&&!won&&(this.boss.gone-=dt)<=0){this.boss=null;this.rest=5}
+  const b=this.boss;
+  if(!b&&!won&&(this.rest-=dt)<=0&&(this.downs||this.t>=BOSS_T)){const hp=BHP[this.downs];this.boss={z:Z99-11,hp,max:hp,on:false,next:STRIKE};this.ev.push({k:'boss'})}
+  if(b&&b.hp>0){const to=lz-1.1;
+   if(!b.on){b.z+=2.4*dt;if(b.z>=to){b.on=true;this.ev.push({k:'bossOn'})}}
+   else{b.z+=clamp(to-b.z,-2*dt,2.4*dt);
+    if((b.next-=dt)<=0){b.next=STRIKE;this.ev.push({k:'sweep',z:b.z});A.kill((x,z)=>(x/ARMX)**2+((z-b.z)/ARMZ)**2<1,false)}}}
+  A.step(dt,o);
+  if(b&&b.hp<=0&&b.gone===undefined)this.fell();
+  if(this.downs>=BOSSES&&A.f>=TOPQ-3){this.state='flood';this.end=3.2;this.lit[2]=true;A.kill(()=>true,true);this.ev.push({k:'flood'});return}
+  let at=0;for(const l of A.lanes)if(l.red.length&&zAt(l.red[0].q)>-1.6)at++;
+  if(at>5||b&&b.on&&b.hp>0&&b.z>-3){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!(b&&b.on&&b.hp>0)})}}
+ clash(x,n){const h=this.army,c=clamp(Math.round((x/4.4+.5)*NL),0,NL-1);for(let i=0;i<n;i++){const l=h.lanes[(c+i)%NL];if(l.red.length)h.fall(c,l.red.shift(),true)}}
+ fill(){this.army.lanes.forEach((l,c)=>{if(!this.wait[c])return;const B=l.blue,z=B[B.length-1];if(l.red.length&&l.red[0].q<1.2)return;if(!z||z.q>=1){this.wait[c]--;B.push({q:0,j:this.rnd(),t0:this.t})}})}}
+/* Plays by itself: one barrel on the left box first, then keeps the field stocked and spends the rest on the 300 box. */
+const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;if(g.boss&&g.box.R<140&&g.army.f>12)return 4;
+ const low=g.n<(BOT.c?1800:800)||g.army.f<14;BOT.c=low;return low?0:4};
+return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,NL,BACK,STRIKE,pos,zAt,clamp,VOLLEY,Cannon,BOT}})();
 
 /* Cannon mode, second map: the cliff road. The cannon stands on a sand platform over a chasm at z=0 and shoots toward -z; the x99 gate is at ZG,
    with a gold crate on each side of it (10 on the left, 300 on the right) that hands the cannon its launcher when it breaks. Pace and numbers were read off the ad.
@@ -249,21 +290,19 @@ const BOT=g=>{if(g.t<1.4)return 0;if(g.gun===0&&!g.up)return g.box.L?-3.2:0;if(g
 return{ZG,BOXZ,GW,BX,L,NL,HOLD,BOSS_T,STRIKE,clamp,VOLLEY,COOL,Cliff,BOT}})();
 
 
-/* Cannon mode, third map: the snow fort. The cannon stands at z=0 on a walled stone road and fires squads straight north (-z); dragging slides it left and right.
-   Ahead the road splits in three. Middle: a corridor with a blue x20 gate, where each squad becomes a block that holds the red horde at the corridor's mouth.
+/* Cannon mode, third map: the snow fort. The cannon stands at z=0 on a walled stone road and fires squads of four straight north (-z); dragging slides it left and right.
+   Ahead the road splits in three. Middle: a corridor with a blue x20 gate, where a squad becomes 80 men who hold the red horde at the corridor's mouth.
    Left: a room that ends in a yellow x99 gate. Right: a longer room with three cross walls that ends in a yellow x999 gate.
-   Both rooms are packed with snow. Squads that enter one join a pack that digs a trench along the room's way, faster the bigger it is,
-   and when the trench reaches the yellow gate the whole pack walks out through it.
-   x99 clears the ground in front of the fort for a while, x999 sweeps the horde away. Red pushes harder as time goes on, and if its stream reaches the cannon the battle is lost. */
+   Both rooms are packed with snow. Squads that enter one join a pack that digs a trench along the room's way, faster the bigger it is, and when the trench reaches the yellow gate every man of the pack walks out of it as 99 (or 999).
+   Beyond the gates lies the open yard, a wedge between two walls. The men who come out run to their places in the front and push it outward as an arc; when they are used up red runs back in.
+   Red pushes harder as time goes on, and if it reaches the cannon the battle is lost. */
 const SNOW=(()=>{
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner faces of the corridor walls; the corridor's middle
- ZS=-2.2,ZN=-7.6,ZG=-3.4,HOLD=-7.2,        // corridor: south end, north end (its mouth), the x20 gate, where blue stands when it holds
- X0=-.15,XMAX=3.7,SP=3.4,RATE=.5,          // the cannon's first spot and reach; squads run this fast and leave this often
- SCAP=4,RB=.52,                            // blocks the corridor holds; how deep one block stands
- E0=.3,E2=.0015,VR=1.2,VB=1,              // red eats this many blocks a second, plus E2 times the seconds played squared; red's and blue's walking speed in the corridor
- W99=12,EP0=8,EP1=.3,PFULL=120,PCAP=160,RMAX=6.2,   // blocks one squad is worth after x99; what red eats on open ground; the stock that fills the half circle of radius RMAX
- CH=.1,LOSE=-.75;                          // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game
+ ZS=-2.2,ZN=-7.6,ZG=-3.4,                  // corridor: south end, north end (its mouth), the x20 gate
+ X0=-.15,XMAX=3.7,SP=3.4,RATE=.6,SQUAD=4,  // the cannon's first spot and reach; squads run this fast and leave this often; men in a squad
+ CH=.1,LOSE=-.75,MOST=4600,                // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game; most blue men on the field at once, the rest wait inside their gate
+ NL=64,AX=-.1,AZ=-6.5,R0=1.3,DA=1.94/NL,AREA=.055,RFAR=19,DZ=AREA*NL/2.33,LOWQ=-2.6;   // the yard's lanes are rays from (AX,AZ); the yard starts R0 away; angle between two rays; ground a man stands on; how far out men are kept; length of a place in the corridor; the last place in front of the x20 gate
 // A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
 // and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
 const mk=(x0,x1,z0,pts,gate,cost)=>{const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -271,28 +310,47 @@ const mk=(x0,x1,z0,pts,gate,cost)=>{const len=[0];for(let i=1;i<pts.length;i++)l
  return{x0,x1,z0,pts,len,at,cost,gate:len[gate],end:len[len.length-1]}};
 const ROOM={
  L:mk(-2.55,-1.55,-3.4,[[-2.05,-3.4],[-2.05,-4.95],[-3.75,-4.95],[-3.75,-6.9],[-2.85,-8.3],[-2.55,-9.5]],4,()=>1.9),
- R:mk(1.2,2.5,-2.3,[[1.85,-2.3],[1.85,-3.5],[3.8,-3.5],[3.8,-4.65],[1.9,-4.65],[1.9,-5.9],[3.8,-5.9],[3.8,-7.2],[2.83,-8.35],[2.55,-9.5]],8,d=>3+.58*d)};
+ R:mk(1.2,2.5,-2.3,[[1.85,-2.3],[1.85,-3.5],[3.8,-3.5],[3.8,-4.65],[1.9,-4.65],[1.9,-5.9],[3.8,-5.9],[3.8,-7.2],[2.83,-8.35],[2.55,-9.5]],8,d=>2.6+.5*d)};
+// places along a lane: 0 at the corridor's mouth, further up out in the yard (the lanes spread there, so places get shorter), below 0 down the corridor
+const rad=q=>Math.sqrt(R0*R0+2*AREA*Math.max(0,q)/DA),qAt=r=>(r*r-R0*R0)*DA/2/AREA,slope=q=>q<0?DZ:AREA/(rad(q)*DA),BACK=qAt(RFAR);
+const ang=(c,r)=>((c+.5)/NL*2-1)*(.9+.1*clamp((r-2)/8,0,1));
+const P2=[0,0],pos=(c,q,j=.5)=>{const st=c*.618%1;
+ if(q<0){P2[0]=CL+.14+(c+.5)/NL*(CR-CL-.28);P2[1]=Math.min(1.5,ZN+.2-(q+st-.5)*DZ);return P2}
+ const r=rad(q+st),a=ang(c,r)+(j-.5)*.05/r;P2[0]=AX+Math.sin(a)*r;P2[1]=AZ-Math.cos(a)*r;return P2};
+const GATE={L:[-2.95,-8.45],R:[2.9,-8.5]};
 class Snow{
- constructor(){
+ constructor(rnd=Math.random){this.rnd=rnd;
   this.t=0;this.state='play';this.ev=[];this.end=0;
   this.x=X0;this.tx=X0;this.cool=.45;
   this.shots=[];                     // squads on the open road {x,z}
-  this.blocks=[];                    // x20 blocks walking up the corridor {z}
-  this.S=0;this.f=ZN-1.1;            // blocks holding the corridor; where red's front is (z)
-  this.P=0;this.R=0;                 // blue on the open ground beyond the gates, in blocks; the radius it holds
+  this.out={C:0,L:0};                // men still inside the x20 and the x99 gate, waiting for room
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:c=>qAt(2.2+2.6*Math.abs((c+.5)/NL*2-1))});this.f=ZN-1.1;this.R=0;   // f = where red's front stands in the corridor line (z); R = how far x999 has swept
   this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
- update(dt){
-  if(this.state==='flood'){this.t+=dt;this.R+=14*dt;if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
-  if(this.state==='overrun'){this.t+=dt;this.f=Math.min(1.4,this.f+VR*dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
+ get n(){return this.army.n}
+ // a man who has just come out of a gate takes the best free place near him and runs there
+ add(x,z,run){const A=this.army;let best=null,bs=1e9,bq=0;for(let i=0;i<7;i++){const c=this.rnd()*NL|0,l=A.lanes[c],B=l.blue,q=(B.length?B[B.length-1].q:l.red.length?l.red[0].q:BACK)-1;if(q<LOWQ)continue;const p=pos(c,q),s=Math.hypot(p[0]-x,p[1]-z)+B.length*.12;if(s<bs){bs=s;best=l;bq=q}}
+  if(!best)return false;best.blue.push({q:bq,x,z,j:this.rnd(),a:0,run,near:false});A.n++;return true}
+ // everybody walks to his place; the corridor's walls are gone round through its mouth
+ walk(dt){this.army.lanes.forEach((l,c)=>{for(const m of l.blue){m.a+=dt;const p=pos(c,m.q,m.j);let x=p[0],z=p[1],way=false;
+   if(m.z>ZN&&z<ZN-.1){x=clamp(x,CL+.15,CR-.15);z=ZN-.15;way=true}else if(m.z<ZN-.05&&z>ZN&&(m.x<CL||m.x>CR)){x=clamp(m.x,CL+.2,CR-.2);z=ZN-.2;way=true}
+   const dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz),s=m.run*dt;if(d<=s){m.x=x;m.z=z}else{m.x+=dx/d*s;m.z+=dz/d*s}
+   if(!way&&d<.45){m.near=true;m.run=Math.max(3.2,m.run-9*dt)}}})}
+ update(dt){const A=this.army,t=this.t;
+  const o={rs:1.3,bs:2.2,low:-6,top:BACK,
+   vr:q=>(q<0?1.95:1.2+.6*rad(q))*(1+.015*t),vb:n=>1+.12*Math.min(n,50),worth:()=>1.7/(1+.012*t),cd:q=>1.1*Math.pow(1.6/Math.max(1.6,rad(q)),1.5)/(1+.01*t)};
+  if(this.state==='flood'){this.t+=dt;this.R+=9*dt;const[gx,gz]=GATE.R,was=A.dead.length;
+   // x999: the wave rolls out of the right gate, and where a red man stood a blue one arrives
+   A.lanes.forEach((l,c)=>{const keep=[];for(const m of l.red){const p=pos(c,m.q,m.j),x=p[0],z=p[1];if(Math.hypot(x-gx,z-gz)<this.R){if(A.dead.length<was+60)A.dead.push({x,z,red:true});if(A.n<6600){A.n++;const k=Math.max(0,1-1.6/Math.max(.1,this.R));l.blue.push({q:m.q,x:gx+(x-gx)*k,z:gz+(z-gz)*k,j:m.j,a:0,run:15,near:false})}}else keep.push(m)}l.red=keep});
+   this.walk(dt);if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
+  if(this.state==='overrun'){this.t+=dt;A.step(dt,o);this.walk(dt);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
   if(this.state!=='play')return;
   this.t+=dt;
   this.x+=clamp(clamp(this.tx,-XMAX,XMAX)-this.x,-13*dt,13*dt);
   if((this.cool-=dt)<=0){this.cool+=RATE;this.shots.push({x:this.x,z:-.9});this.ev.push({k:'shot'})}
-  const open=this.R>.6;                       // blue holds the ground outside, so the corridor is clear
   for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i];s.z-=SP*dt;let gone=true;
    if(s.x>CL+.12&&s.x<CR-.12){                 // the corridor line: through the x20 gate, unless red already stands in front of it
-    if(!open&&this.f>ZG-.4){if(s.z<=this.f+.15){this.S=Math.min(SCAP,this.S+.06);this.ev.push({k:'clash',x:s.x,z:s.z})}else gone=false}
-    else if(s.z<=ZG){this.blocks.push({z:ZG});this.ev.push({k:'gate',x:s.x})}else gone=false}
+    if(this.f>ZG-.4){if(s.z<=this.f+.3){for(let k=0;k<SQUAD*3;k++){const c=this.rnd()*NL|0,l=A.lanes[c];if(l.red.length&&l.red[0].q<0)A.fall(c,l.red.shift(),true)}this.ev.push({k:'clash',x:s.x,z:s.z})}else gone=false}
+    else if(s.z<=ZG){this.out.C=Math.min(480,this.out.C+SQUAD*20);this.ev.push({k:'gate',x:s.x})}else gone=false}
    else if(s.x>=CL-.3&&s.x<=CR+.3){if(s.z<=ZS+.15)this.ev.push({k:'puff',x:s.x,z:ZS+.15});else gone=false}   // the corridor walls' end posts
    else{const k=s.x<0?'L':'R',r=ROOM[k];
     if(s.x>=r.x0&&s.x<=r.x1){if(s.z<=r.z0)this.room[k].walk.push({d:0,ox:s.x-r.pts[0][0]});else gone=false}
@@ -303,25 +361,19 @@ class Snow{
    for(let i=m.walk.length-1;i>=0;i--){const w=m.walk[i];w.d+=3*dt;if(w.d>=m.d-Math.min(m.n,40)*.03){m.walk.splice(i,1);m.n++;if(dig){m.e+=1;this.ev.push({k:'dig',side:k})}}}
    if(dig&&m.n>0){m.e+=CH*m.n*dt;const c=r.cost(m.d),step=Math.min(m.e/c,2.2*dt,r.gate-m.d);m.d+=step;m.e-=step*c}
    if(m.n>0&&m.d>=r.gate-1e-6){
-    if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=3.8;this.R=Math.max(this.R,1.5);return}
-    this.P=Math.min(PCAP,this.P+m.n*W99);this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
-  // blocks from the x20 gate walk up to the back of the blue that holds the corridor, or out onto the open ground
-  for(let i=this.blocks.length-1;i>=0;i--){const b=this.blocks[i];b.z-=2.4*dt;
-   if(open){if(b.z<=ZN){this.blocks.splice(i,1);this.P=Math.min(PCAP,this.P+1)}}
-   else if(b.z<=Math.max(this.f,HOLD)+this.S*RB+.05){this.blocks.splice(i,1);this.S=Math.min(SCAP,this.S+1);this.ev.push({k:'join'})}}
-  // the front
-  if(this.P>0)this.P=Math.max(0,this.P-(EP0+EP1*this.t)*dt);
-  const Rt=this.P>0?Math.max(1.2,RMAX*Math.sqrt(Math.min(1,this.P/(PFULL*.35)))):0;   // the half circle stays wide until the stock is nearly gone
-  this.R+=clamp(Rt-this.R,-2.6*dt,this.R<1?6*dt:1.7*dt);
-  if(this.R>.6)this.f=Math.max(ZN-.3,this.f-4*dt);
-  else{this.S=Math.max(0,this.S-(E0+E2*this.t*this.t)*dt);      // a full block pushes red back to the mouth, less than one only slows it
-   this.f=this.S>=1?(this.f<HOLD?Math.min(HOLD,this.f+VR*dt):Math.max(HOLD,this.f-VB*dt)):this.f+VR*(1-this.S)*dt}
-  if(this.f>=LOSE){this.state='overrun';this.end=1.5;this.ev.push({k:'overrun'})}}}
+    if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=4;this.R=.5;return}
+    this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
+  // the gates let their men out as fast as there is room for them: the x20 gate row by row, the x99 gate along its whole length
+  if(this.f<ZG-.4)for(let i=Math.min(this.out.C,Math.ceil(900*dt));i>0;i--){if(!this.add(CL+.2+this.rnd()*(CR-CL-.4),ZG-.15-this.rnd()*.2,3.4))break;this.out.C--}
+  for(let i=Math.min(this.out.L,Math.ceil(2600*dt),MOST-A.n);i>0;i--){const k=this.rnd();if(!this.add(-4+2.3*k,-9.15+1.4*k-.1,5+this.rnd()*2))break;this.out.L--}
+  A.step(dt,o);this.walk(dt);
+  let at=0,f=0,fn=0;A.lanes.forEach((l,c)=>{const q=l.red.length?l.red[0].q:BACK,z=pos(c,q)[1];if(z>LOSE)at++;if(c>15&&c<48){f+=z;fn++}});this.f=f/fn;
+  if(at>5){this.state='overrun';this.end=1.8;this.ev.push({k:'overrun'})}}}
 /* Plays by itself: stocks the corridor, opens the x99 room while that stock lasts, then works on the x999 room and goes back to x99 whenever the open ground runs low. */
-const BOT=g=>{const L=g.room.L,xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0],eat=EP0+EP1*g.t;
- if(!L.out){const have=g.S+g.blocks.length+g.shots.filter(s=>s.x>CL&&s.x<CR).length;BOT.mid=BOT.mid?have<4:have<1.4&&g.f>HOLD-.6;return BOT.mid?CX:xl}
- const have=g.P+W99*(L.walk.length+L.n+g.shots.filter(s=>s.x<CL-.3).length);BOT.left=BOT.left?have<eat*7:have<eat*3.2;return BOT.left?xl:xr};
-return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,HOLD,X0,XMAX,SCAP,RB,RMAX,PFULL,LOSE,ROOM,Snow,BOT}})();
+const BOT=g=>{const L=g.room.L,xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0];
+ if(!L.out){const have=g.n+g.out.C+80*g.shots.filter(s=>s.x>CL&&s.x<CR).length;BOT.mid=BOT.mid?have<420:have<130;return BOT.mid?CX:xl}
+ const have=g.n+g.out.L+396*(L.walk.length+L.n+g.shots.filter(s=>s.x<CL-.3).length);BOT.left=BOT.left?have<3600:have<1500;return BOT.left?xl:xr};
+return{clamp,XW,CL,CR,CX,ZS,ZN,ZG,X0,XMAX,RFAR,AX,AZ,LOSE,NL,BACK,pos,ROOM,Snow,BOT}})();
 /* Cannon mode, fourth map: the siege gorge. The cannon stands at z=0 on a sand road between snow banks and sends a pair of soldiers toward -z every RATE seconds; pace and sizes were timed from the ad.
    The pair of x20 gates in the middle turns 2 soldiers into 40 and then 800. On the left a pair mounts the waiting horses (0/1), which gallop through the same gates and come out as 800 riders.
    The war tower on the right takes 2 soldiers per shot; at 15 it burns the whole field empty, from the front line to the far end, and fells a giant at one blow: worth far more than the riders the same shots would have sent.
@@ -486,7 +538,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='ru
 function open(k,map=0){if(!made[k])made[k]=MODES[k]();cur=made[k];curKey=k;document.body.dataset.mode=k;started=false;drag=null;
  $('tipT').textContent=tr(k+'Tip');$('tip').style.opacity=1;cur.build(Math.min(map,MENU.find(m=>m.k===k).maps.length-1));resize()}
 // a mode calls this at the end of its build(): the map on the corner button, the end screen away
-function built(l){curMap=l;endN++;cv.classList.remove('gray');$('end').style.display='none';$('lv').style.display='block';$('lv').textContent='≡ '+tr(curKey+'Name')+' · '+tr(curKey+'Map'+(l+1))}
+function built(l){curMap=l;endN++;cv.classList.remove('gray');$('end').style.display='none';$('lv').style.display='block';$('lv').textContent='≡ '+tr(curKey+'Name')+' · '+tr(curKey+'Map'+(l+1));parent.postMessage({adslop:'map',l,tip:l===3?'':tr('cannonTip')},'*')}
 function go(){$('start').style.display='none';$('tip').style.display=DEMO?'none':'';playing=true;sfx(660,.08,'triangle',.06,1.5)}
 let paused=false;
 function pick(on){const p=$('pick');p.style.display=on?'flex':'none';p.classList.toggle('over',!!cur);if(on){paused=playing;playing=false;drag=null}else if(paused)playing=true}
@@ -517,11 +569,32 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(loop)}
 
+/* The crowd of a map whose rules use RANKS: every man of the rules is one little figure with two stepping legs, a coat, a face, a pointed helmet, a shield and a spear. Blue men show their backs, red ones their faces.
+   Men in the thick of the fight, and men who have just come out of a gate, flash white; men who are struck down are flung away and sink. */
+function crowd(scene,SC,NB,NR){
+ const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),C=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n,1,true);
+ function figure(coat,light,dark,skin,steel,f){const pos=[],nor=[],col=[],leg=[];
+  for(const[g,c,x,y,z,k]of[[B(.055,.2,.07),dark,-.05,.1,0,-1],[B(.055,.2,.07),dark,.05,.1,0,1],[C(.06,.105,.25,6),coat,0,.29,0],[new THREE.SphereGeometry(.062,6,4),skin,0,.45,0],[C(.012,.078,.13,6),light,0,.51,0],[B(.1,.13,.03),light,-.075*f,.3,.085*f],[B(.018,.42,.018).rotateX(.35*f),steel,.105*f,.36,.03*f],[new THREE.CircleGeometry(.11,5).rotateX(-Math.PI/2),dark,.05,.008,0]]){
+   const q=g.index?g.toNonIndexed():g,p=q.attributes.position.array,n=q.attributes.normal.array,h=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i]+x,p[i+1]+y,p[i+2]+z);nor.push(n[i],n[i+1],n[i+2]);col.push(h.r,h.g,h.b);leg.push(k?k*Math.max(0,.5-p[i+1]*5):0)}}
+  const o=new THREE.BufferGeometry();for(const[k,a,n]of[['position',pos,3],['normal',nor,3],['color',col,3],['leg',leg,1]])o.setAttribute(k,new THREE.Float32BufferAttribute(a,n));return o}
+ const walkT={value:0},M=new THREE.MeshLambertMaterial({vertexColors:true});
+ M.onBeforeCompile=q=>{q.uniforms.walkT=walkT;q.vertexShader='attribute float leg;uniform float walkT;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z+=leg*.085*sin(walkT*11.+instanceMatrix[3].x*41.);')};
+ const RED=()=>figure(0xb80a24,0xe02038,0x5c0814,0xe8a888,0xf0b8c0,1),BLU=()=>figure(0x1a55d8,0x4a90ff,0x14306e,0xf0c0a0,0xdce8ff,-1);
+ const inst=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;scene.add(o);return o},I={r:inst(RED(),M,NR),b:inst(BLU(),M,NB),w:inst(figure(0xe4eeff,0xffffff,0xa8bce8,0xffffff,0xffffff,-1),M,1800)},n={r:0,b:0,w:0};
+ const DM=new THREE.MeshLambertMaterial({vertexColors:true}),gone=[inst(RED(),DM,900),inst(BLU(),DM,900)],lost=Array.from({length:900},()=>({t:9})),O=new THREE.Object3D();let li=0,clock=0;
+ const put=(k,x,y,z,s=SC)=>{const m=I[k];if(n[k]>=m.instanceMatrix.count)return;const a=m.instanceMatrix.array,o=n[k]++*16;a[o]=a[o+5]=a[o+10]=s;a[o+1]=a[o+2]=a[o+3]=a[o+4]=a[o+6]=a[o+7]=a[o+8]=a[o+9]=a[o+11]=0;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
+ return{begin(t){clock=t;walkT.value=t;n.r=n.b=n.w=0},
+  man(blue,x,z,j,white,s=SC){put(blue?(white?'w':'b'):'r',x,Math.abs(Math.sin(clock*(blue?11:7)+j*40))*.04,z,s*(.96+j*.1))},
+  fallen(list){const big=list.length>120;for(const d of list){const q=lost[li++%900],k=big?rnd(1.2,2.6):1;Object.assign(q,{t:0,red:d.red,x:d.x,y:.1,z:d.z,vx:rnd(-1,1)*k,vy:rnd(.8,2)*k,vz:(d.red?-1:1)*rnd(.2,1)*k,r:rnd(0,6),w:rnd(-7,7)})}list.length=0},
+  end(dt){const c=[0,0];for(const q of lost){if(q.t>.8)continue;q.t+=dt;q.vy-=13*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y=Math.max(.05,q.y+q.vy*dt);q.r+=q.w*dt;const k=q.red?0:1;O.position.set(q.x,q.y,q.z);O.rotation.set(q.r,q.r*.4,1.2);O.scale.setScalar(Math.max(.01,Math.min(SC,(.85-q.t)*3)));O.updateMatrix();O.matrix.toArray(gone[k].instanceMatrix.array,c[k]++*16)}
+   gone.forEach((g,k)=>{g.count=c[k];g.instanceMatrix.needsUpdate=true});for(const k in I){I[k].count=n[k];I[k].instanceMatrix.needsUpdate=true}},
+  clear(){for(const q of lost)q.t=9}}}
+
 /* ---------- Cannon mode: the cannon on the sand road. Scene and effects for the rules in CANNON.
    Everything is drawn to match the ad it comes from: the same camera (45 degrees down, a long lens), the same proportions and the same colours.
    All shapes are boxes, cylinders and canvas textures made here. ---------- */
 MODES.cannon=()=>{
-const{Z1,Z2,Z99,ZFAR,BOXZ,clamp,Cannon,BOT}=CANNON;
+const{Z1,Z2,Z99,ZFAR,BOXZ,NL,BACK,STRIKE,pos,zAt,clamp,Cannon,BOT}=CANNON;
 const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o}),F=(color,o={})=>new THREE.MeshBasicMaterial({color,...o});
 function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
 const scene=new THREE.Scene();
@@ -641,20 +714,14 @@ for(const a of guns)cannon.add(a);
 let shownGun=-1,gunPop=0,recoil=0,broken=0;
 function showGun(k){if(shownGun===k)return;shownGun=k;guns.forEach((a,i)=>a.visible=i===k);gunPop=1}
 
-/* ---- soldiers: one tiny round figure per team, drawn thousands of times and packed tight ---- */
-function figure(body,head,cap){const fl=new THREE.PlaneGeometry(.31,.31);fl.rotateX(-Math.PI/2);
- const parts=[[fl,body,.03],[new THREE.CylinderGeometry(.12,.14,.22,6),body,.14],[new THREE.IcosahedronGeometry(.135,0),head,.31],[new THREE.IcosahedronGeometry(.075,0),cap,.4]],pos=[],nor=[],col=[];
- for(const[g,c,y]of parts){const q=g.index?g.toNonIndexed():g;q.translate(0,y,0);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
- const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
-const S=.27,NB=3400,NR=4700,kMat=new THREE.MeshLambertMaterial({vertexColors:true});
+/* ---- soldiers: see crowd() ---- */
+const S=.27,men=crowd(scene,.74,6200,NL*112);
 function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
-const blueI=inst(figure(0x2057dc,0x3a80ff,0x7cb4ff),kMat,NB),redI=inst(figure(0xa30e16,0xd41a20,0xf2493f),kMat,NR);
-const dustI=inst(new THREE.IcosahedronGeometry(.2,0),new THREE.MeshLambertMaterial({color:0xc4bdbb,emissive:0x141212,flatShading:true}),520);
 const trailI=inst(new THREE.BoxGeometry(.2,.04,1),F(0xffffff,{transparent:true,opacity:.4,depthWrite:false}),260);
 const smokeI=inst(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshLambertMaterial({color:0xfff4e4,emissive:0x55504a,transparent:true,opacity:.92}),60);
 const setI=(I,n,x,y,z,s,sz=s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=sz;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
 // the far end of the red corridor is one long carpet of red heads, the same colours as the figures
-const FARZ=Z99-15,carpetT=ctex(128,128,(t,w,h)=>{t.fillStyle='#a30e16';t.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=c*16+8+(r%2)*0+rnd(-2,2),y=r*16+8+rnd(-2,2);t.fillStyle='#d41a20';t.beginPath();t.arc(x,y-1,6.4,0,TAU);t.fill();t.fillStyle='#f2493f';t.beginPath();t.arc(x,y-3,2.6,0,TAU);t.fill()}});
+const FARZ=zAt(BACK)+.3,carpetT=ctex(128,128,(t,w,h)=>{t.fillStyle='#6a0a16';t.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=c*16+8+(r%2)*0+rnd(-2,2),y=r*16+8+rnd(-2,2);t.fillStyle='#b80a24';t.beginPath();t.arc(x,y-1,6.4,0,TAU);t.fill();t.fillStyle='#e02038';t.beginPath();t.arc(x,y-3,2.6,0,TAU);t.fill()}});
 carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;carpetT.repeat.set(CW*2/(8*S),(FARZ-ZFAR)/(8*S));
 const carpet=flat(CW*2-.1,FARZ-ZFAR,0,.3,(FARZ+ZFAR)/2,F(0xffffff,{map:carpetT}));
 
@@ -676,7 +743,7 @@ const boss=new THREE.Group();scene.add(boss);boss.visible=false;let bossArm,boss
  const lanceT=ctex(64,64,(t,w,h)=>{for(let i=0;i<8;i++){t.fillStyle=i%2?'#c41f27':'#b9c1cc';t.fillRect(0,i*8,w,8)}});
  const lance=new THREE.Mesh(new THREE.ConeGeometry(.42,3,12),L(0xffffff,{map:lanceT}));lance.rotation.x=Math.PI/2;lance.position.set(0,-1,1.9);lance.castShadow=true;bossArm.add(lance);
  const guard=cyl(.6,.6,.16,14,K,bossArm);guard.rotation.x=Math.PI/2;guard.position.set(0,-1,.42);
- const c=document.createElement('canvas');c.width=256;c.height=44;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(3.2,.55,1);bossBar.position.set(0,4.7,-.6);bossBar.renderOrder=6;boss.add(bossBar);boss.scale.setScalar(1.18)}
+ const c=document.createElement('canvas');c.width=256;c.height=44;bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));bossBar.scale.set(3.2,.55,1);bossBar.position.set(0,4.7,-.6);bossBar.renderOrder=6;boss.add(bossBar);boss.scale.setScalar(1.3)}
 function bossDraw(f){f=Math.max(0,Math.round(f*50)/50);if(f===bossBarT)return;bossBarT=f;const c=bossBar.material.map.image,t=c.getContext('2d');t.clearRect(0,0,256,44);t.fillStyle='#0c0c0e';t.beginPath();t.roundRect?t.roundRect(0,0,256,44,10):t.rect(0,0,256,44);t.fill();
  const g=t.createLinearGradient(0,0,246,0);g.addColorStop(0,'#ff2a1c');g.addColorStop(.7,'#f0431c');g.addColorStop(1,'#ffc233');t.fillStyle=g;t.fillRect(7,7,242*f,30);t.fillStyle='rgba(255,255,255,.25)';t.fillRect(7,7,242*f,9);bossBar.material.map.needsUpdate=true}
 
@@ -709,12 +776,12 @@ const BX={L:-4.13,R:4.42};
 function build(){game=new Cannon();BOT.c=0;for(let i=0;i<3;i++)lightGate(i,false);
  for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',BX.L,10);goldBox('R',BX.R,300);
  showGun(0);gunPop=0;broken=0;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.visible=false;boss.rotation.set(0,0,0);boss.position.set(0,0,0);bossBarT=-1;
- for(const s of smoke)s.t=1;strip.material.opacity=0;clock=0;camX=0;shake=0;built(0)}
+ men.clear();for(const s of smoke)s.t=1;strip.material.opacity=0;clock=0;camX=0;shake=0;built(0)}
 function finish(win){showEnd({win,text:tr(win?'cannonWin':'cannonLose'),main:tr(win?'again':'retry')});if(!win)cv.classList.add('gray')}
 
 /* ---- one frame: step the game, play what happened, draw the crowds ---- */
 let clock=0,camX=0,shake=0,gateT=0,clinkT=0,fightT=0,stepT=0,puffT=0;
-const COLS=41,X0=-(COLS-1)/2*S,MUZ=[1.9,2.1,2.3];
+const MUZ=[1.9,2.1,2.3];
 function frame(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')||keys.has('D')?1:0)-(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')?1:0);if(d)g.tx=clamp(g.tx+d*10*dt,-4.6,4.6)}
   g.update(dt)}
@@ -729,6 +796,7 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='boss'){boss.visible=true;boss.rotation.set(-.3,0,0);boss.position.y=0;bossDraw(1);puff(0,1,g.boss.z,8,1.6,1.4);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
   else if(e.k==='blast'){shake=.8;play('boom',1,.6);noise(.35,.7,180);tune([523,784,1047,1568],'triangle',.12,.07,.3);
    for(let z=e.z;z>Z99-14;z-=1.6){burst(rnd(-4,4),.8,z,0xff5a10,9,6,9);burst(rnd(-4,4),.8,z,0xd01030,9,6,9);burst(rnd(-4,4),.8,z,0xffd23a,5,5,8);puff(rnd(-4,4),.8,z,2,2.2,1.8)}}
+  else if(e.k==='sweep'){shake=.5;play('boom',.8,.75);noise(.25,.35,250);for(let a=0;a<16;a++){const u=a/15*Math.PI,x=Math.cos(u)*3,z=e.z+Math.sin(u)*3.1;burst(x,.4,z,a%2?0xd8b48e:0x5b4a40,4,3,6)}puff(0,.5,e.z+2,5,1.3,1.6)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5);}
   else if(e.k==='bossDead'){burst(0,2,e.z,0xd92a2a,70,6,9);burst(0,2.5,e.z,0xcfd6de,40,5,9);puff(0,1.5,e.z,10,1.8,1.5);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
   else if(e.k==='flood'){lightGate(2,true);tune([523,659,784,1047,1319,1568],'triangle',.1,.09,.25)}
@@ -742,28 +810,16 @@ function frame(dt){const g=game;clock+=dt;
  if(!broken){cannon.position.set(g.x,0,recoil*.18);cannon.scale.setScalar(1+gunPop*.35)}
  // gates and boxes settle after a flash or a hit
  for(const G of gates){G.flash=Math.max(0,G.flash-dt*2.5);if(G.lit)G.glow.material.opacity=.06+G.flash*.3+.02*Math.sin(clock*6)}
- strip.material.opacity+=((g.rows.length&&g.state==='play'?.62:0)-strip.material.opacity)*Math.min(1,dt*6);
+ strip.material.opacity+=((g.pen.length&&g.state==='play'?.62:0)-strip.material.opacity)*Math.min(1,dt*6);
  for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.g.scale.setScalar(1+B.punch*.05);B.gun.position.y=(k==='R'?1.75:.66)+B.punch*.1}
- // where the two crowds meet, column by column
- const wave=x=>.34*Math.sin(x*1.3+clock*1.1)+.2*Math.sin(x*2.9-clock*1.7)+.12*Math.sin(x*5.3+clock*2.3)+(bossOn?2.8*Math.exp(-x*x/5):0);
- const open=(x,z)=>{const ax=Math.abs(x);if(Math.abs(z-Z99)<.78)return false;if(z<Z99)return ax<CW-.05;if(z<Z2-.4)return true;if(z<Z1+.4){if(ax<PW-.3)return Math.abs(z-Z2)>.78&&Math.abs(z-Z1)>.78;return x>PW+.3&&!g.box.R&&z<Z1-.4}return ax>PW+.3||z>Z1+.78};
- const bA=blueI,rA=redI;let bn=0,rn=0,dn=0,tn=0;
- const front=g.c<=1||flood,back=flood?Z2-.5:g.backZ(),blueOn=front&&(g.stock>.5||flood);
- for(let i=0;i<COLS;i++){const x=X0+i*S,w=wave(x),zl=lz+w;
-  // red: from the line back to where the carpet starts
-  for(let k=0;rn<NR;k++){const z=zl-.2-k*S;if(z<FARZ)break;if(z>BOT_Z)continue;if(!open(x,z))continue;const h=hash(i,k);setI(rA,rn++,x+(k&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*7+h*40))*.05,z+(hash(k,i)-.5)*.14,.95+h*.25)}
-  // blue: from the line toward the upper gate, as deep as the stock allows
-  if(blueOn)for(let k=0;bn<NB-900;k++){const z=zl+.28+k*S;if(z>back+.22*Math.sin(x*2+clock)+.14*Math.sin(x*4.7-clock*.7))break;if(z<ZFAR||!open(x,z))continue;const h=hash(i+7,k);setI(bA,bn++,x+(k&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*8+h*40))*.06,z+(hash(k,i+3)-.5)*.14,.95+h*.25)}
-  // white dust where they clash, in ragged clumps
-  if(blueOn&&!flood&&dn<500){const q=Math.floor(clock*5),cl=.5+.5*Math.sin(x*1.9+hash(i,Math.floor(clock*1.7))*2+clock*.6);
-   for(let j=0;j<5;j++){const h=hash(i+j*17,q+j),h2=hash(i+50+j,q+3);if(h2>.35+cl*.55)continue;setI(dustI,dn++,x+(h-.5)*.3,.28+h*.22,zl+.1-j*.17+(h2-.5)*.5,.45+h*.75*(.4+cl))}}}
- // blue rows on their way up from the upper gate
- for(const r of g.rows){const lines=clamp(Math.round(2.4+r.n*.9),3,5);for(let l=0;l<lines;l++)for(let i=0;i<COLS&&bn<NB-500;i++){const x=X0+i*S,h=hash(i,l+Math.floor(r.n*9));setI(bA,bn++,x+(l&1)*S*.5+(h-.5)*.14,Math.abs(Math.sin(clock*14+h*30))*.09,r.z+l*S+.1*Math.sin(x*3+clock*5),.95+h*.25)}}
- // the pen between the two gates, filling while the cannon feeds it
- if(g.pen>.02){const sc=clock*4.5,sh=Math.floor(sc/S),fr=sc%S,n=Math.floor((PW*2-.7)/S);for(let i=0;i<n;i++)for(let k=0;k<18&&bn<NB-260;k++){const x=-(n-1)/2*S+i*S,z=Z1-.5-k*S-fr+S;if(z<Z2+.45||z<lz+.4)continue;const h=hash(i,k+sh);if(h>g.pen*1.15)continue;setI(bA,bn++,x+(hash(k+sh,i)-.5)*.12,Math.abs(Math.sin(clock*14+h*30))*.08,z,.95+h*.25)}}
- // soldiers in the air, each with a pale streak behind
- for(const s of g.shots){if(bn>=NB)break;if(s.in)continue;const y=.3+Math.abs(Math.sin(s.z*2.2))*.25;setI(bA,bn++,s.x,y,s.z,1.3);if(tn<260)setI(trailI,tn++,s.x,y+.25,s.z+.62,1,1)}
- bA.count=bn;rA.count=rn;dustI.count=dn;trailI.count=tn;bA.instanceMatrix.needsUpdate=rA.instanceMatrix.needsUpdate=dustI.instanceMatrix.needsUpdate=trailI.instanceMatrix.needsUpdate=true;
+ // every man of the rules: red, blue, the pen between the gates and the ones in the air. Where two men fight they flash white
+ const A=g.army,blueOn=A.held>.3;let tn=0;men.begin(clock);
+ for(let c=0;c<NL;c++){const l=A.lanes[c],R=l.red,B=l.blue,rq=R.length?R[0].q:999;
+  for(let i=0;i<R.length;i++){const m=R[i],p=pos(c,m.q,m.j);men.man(false,p[0],p[1],m.j,false)}
+  for(let i=0;i<B.length;i++){const m=B[i],p=pos(c,m.q,m.j);men.man(true,p[0],p[1],m.j,rq-m.q<1.6+m.j*1.6||g.t-m.t0<.16+m.j*.12)}}
+ for(const m of g.pen)men.man(true,m.x,m.z,m.j,m.a<.12+m.j*.1);
+ for(const s of g.shots){men.man(true,s.x,s.z,hash(s.x,1),false,1.25);if(tn<260)setI(trailI,tn++,s.x,.5,s.z+.62,1,1)}
+ men.fallen(A.dead);men.end(dt);trailI.count=tn;trailI.instanceMatrix.needsUpdate=true;
  carpetT.offset.y=(clock*.25)%1;carpet.visible=!flood;
  // smoke puffs swell and fade
  let sn=0;for(const s of smoke){if(s.t>=1)continue;s.t=Math.min(1,s.t+dt/s.d);s.y+=dt*1.2;const k=s.t<.25?s.t/.25:1-(s.t-.25)/.75;setI(smokeI,sn++,s.x,s.y,s.z,s.r*(.4+.9*s.t)*Math.max(.02,Math.sqrt(k)))}smokeI.count=sn;smokeI.instanceMatrix.needsUpdate=true;
@@ -775,7 +831,7 @@ function frame(dt){const g=game;clock+=dt;
    if(smash){boss.rotation.x=-.15;const k=1-clamp(g.end/1.5,0,1),zt=-3.6;boss.position.z+=(zt-boss.position.z)*Math.min(1,dt*5);boss.position.x+=(g.x*.8-boss.position.x)*Math.min(1,dt*5);
     bossArm.rotation.x=g.state==='lose'?.9:k<.45?-2.2*(k/.45):-2.2+3.1*Math.min(1,(k-.45)/.12);
     if(!broken&&k>=.57){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x6fb6ff,60,7,9);burst(g.x,.6,0,0xffc36b,40,7,10);burst(g.x,.6,0,0x5b6570,30,5,8);puff(g.x,.6,0,8,1.4,1.2)}}
-   else{boss.rotation.x=-.3;boss.position.set(0,Math.abs(Math.sin(clock*4))*.12,b.z);bossArm.rotation.x=b.on?-1.1+1.5*Math.max(0,Math.sin(clock*5)):-.3+.3*Math.sin(clock*4);
+   else{boss.rotation.x=-.3;boss.position.set(0,Math.abs(Math.sin(clock*4))*.12,b.z);{const n=b.next,k=STRIKE-n;bossArm.rotation.x=b.on?(n<.7?-.4-2*Math.min(1,(.7-n)/.45):k<.6?(k<.12?-2.4+3*k/.12:.6-(k-.12)*1.8):-.3+.15*Math.sin(clock*4)):-.3+.3*Math.sin(clock*4)}
     if((stepT-=dt)<=0){stepT=.52;if(playing&&g.state==='play'){play('boom',b.on?.3:.2,b.on?1.1:1.3);shake=Math.max(shake,b.on?.12:.07)}}}}
   else if(boss.rotation.x<1.5){boss.rotation.x=Math.min(1.5,boss.rotation.x+dt*3.5);boss.position.y=0}}
  // overrun without the boss: the red crowd breaks the cannon
@@ -1107,7 +1163,7 @@ return{scene,camera,build,frame,resize,grab:()=>game.x,
    The camera is the ad's own (a 4:5 video shot from high behind the cannon), and the walls, gates and rooms stand where they do in the ad's first frame.
    Everything is built from boxes, cylinders and canvas textures made here. ---------- */
 const snowFort=()=>{
-const{XW,CL,CR,CX,ZS,ZN,ZG,HOLD,RB,PFULL,ROOM,Snow,BOT}=SNOW;
+const{XW,CL,CR,CX,ZS,ZN,ZG,RFAR,AX,AZ,NL,BACK,pos,ROOM,Snow,BOT}=SNOW;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f8);
 const camera=new THREE.PerspectiveCamera(44,1,2,160);
 scene.add(new THREE.HemisphereLight(0xf4f6ff,0xb4bcd4,.84));
@@ -1211,26 +1267,10 @@ const flashS=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(t)=>{t
   for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.42-i*.1,.5,7),i%2?T2:T1);c.position.y=.3+i*.3;c.castShadow=true;g.add(c)}}
  for(const[x,z,s]of[[-7.6,-.6,.4],[9.6,-6.5,.3],[-9.9,7,.35],[7.3,6.3,.3]]){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),RK);r.position.set(x,s*.3,z);r.scale.y=.55;r.castShadow=true;scene.add(r)}}
 
-/* ---- soldiers: one small figure per team, drawn thousands of times. Each brings its own dark patch of ground, so a packed crowd looks packed. ---- */
-function figure(body,head,dark,gun){const disc=new THREE.CircleGeometry(.2,gun?8:6);disc.rotateX(-Math.PI/2);
- const parts=gun==null?[[disc,dark,0,.012,0],[new THREE.CylinderGeometry(.07,.1,.27,5,1,true),body,0,.2,0],[new THREE.SphereGeometry(.082,5,4),head,0,.405,0]]:[[disc,dark,0,.012,0],[new THREE.BoxGeometry(.16,.15,.1),dark,0,.085,0],[new THREE.CylinderGeometry(.07,.1,.19,6),body,0,.25,0],[new THREE.SphereGeometry(.082,7,5),head,0,.405,0],[new THREE.BoxGeometry(.035,.035,.32),gun,.112,.27,-.06]],pos=[],nor=[],col=[];
- for(const[g,c,x,y,z]of parts){const q=g.toNonIndexed();q.translate(x,y,z);const p=q.attributes.position.array,n=q.attributes.normal.array,k=new THREE.Color(c);for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(k.r,k.g,k.b)}}
- const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
-const kMat=new THREE.MeshLambertMaterial({vertexColors:true});
-function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.frustumCulled=false;scene.add(m);return m}
-const setI=(I,n,x,y,z,s)=>{const a=I.instanceMatrix.array,o=n*16;a[o]=s;a[o+5]=s;a[o+10]=s;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1};
-// where a soldier can stand in the yard (dw = how far from the middle of the ground x99 clears, dm = how far from the corridor's mouth) and in the corridor's line
-const WAVE=[-1.8,-8.4],yard=[],far=[],cor=[],FARZ=-19.6,FADEZ=-31,FS=1.3,FB=1.05;   // how big a red and a blue figure are drawn
-for(let r=0;;r++){const z=ZN-.22-r*.27;if(z<FADEZ)break;const half=8.7+.2*(-8-z);for(let x=-half+(r%2)*.15;x<=half;x+=.3){if(z>gateZ(x)-.24)continue;const q={x:x+(hash(r,x)-.5)*.08,z:z+(hash(x,r)-.5)*.08,h:hash(r+5,x+2),gz:gateZ(x)-.24,zv:-8.5-.62*Math.abs(x-CX),dw:Math.hypot(x-WAVE[0],z-WAVE[1]),a:Math.atan2(z-WAVE[1],x-WAVE[0])};
-  if(z>=FARZ)yard.push(q);else{q.s=FS*Math.sqrt(clamp((z-FADEZ)/3.5,0,1));far.push(q)}}}   // rows beyond FARZ are plainer figures that never move, and the last of them shrink into the flat picture behind
-const CROWS=[];for(let r=0;;r++){const z=ZN-.1+r*.2;if(z>1.45)break;CROWS.push(z);for(let c=0;c<13;c++)cor.push({x:CL+.15+c*(CR-CL-.3)/12+(hash(r+40,c)-.5)*.04,z,r,c,h:hash(c+9,r+3)})}
-const BMAX=2600,redI=inst(figure(0xe0141f,0xff424a,0x520810,0x40060c),kMat,yard.length+cor.length),blueI=inst(figure(0x2583f5,0x62b0ff,0x153f9e,0x0d1b3a),kMat,BMAX);
-const farI=inst(figure(0xe0141f,0xff424a,0x520810),kMat,far.length);
-function farDraw(R){let n=0;for(const q of far)if(q.dw>=R)setI(farI,n++,q.x,0,q.z,q.s);farI.count=n;farI.instanceMatrix.needsUpdate=true}
-const ghostI=inst(figure(0xf3f5f9,0xffffff,0x9aa3ae,0xd0d5dc),new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.9}),48),ghosts=Array.from({length:48},()=>({x:0,z:0,t:0}));let gi=0;
-/* Far from the cannon, and under the figures, the horde is a flat picture of itself. It gets a round hole where blue holds the ground, and in the opening second its front is the wide V the horde starts in (uV.z goes from 1 to 0 as it closes on the gates). */
-const uA={value:new THREE.Vector3(WAVE[0],WAVE[1],0)},uV={value:new THREE.Vector3(CX,ZN,0)};
-const carpetT=ctex(256,256,(t)=>{t.fillStyle='#7c111c';t.fillRect(0,0,256,256);for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*32+(j%2?16:0)+16+rnd(-2,2),y=j*32+16+rnd(-2,2);for(const dx of[0,-256,256]){t.fillStyle='#e4202b';t.beginPath();t.ellipse(x+dx,y+5,13,11,0,0,TAU);t.fill();t.fillStyle='#ff4e56';t.beginPath();t.arc(x+dx,y-6,10,0,TAU);t.fill()}}});
+/* ---- soldiers: see crowd(). Only the horde far behind the front is a flat picture of itself ---- */
+const FB=.95,men=crowd(scene,.78,7400,Math.ceil(NL*(BACK+9)));
+const uA={value:new THREE.Vector3(AX,AZ,RFAR-.3)},uV={value:new THREE.Vector3(CX,ZN,0)};
+const carpetT=ctex(256,256,(t)=>{t.fillStyle='#5c0814';t.fillRect(0,0,256,256);for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*32+(j%2?16:0)+16+rnd(-2,2),y=j*32+16+rnd(-2,2);for(const dx of[0,-256,256]){t.fillStyle='#b80a24';t.beginPath();t.ellipse(x+dx,y+5,13,11,0,0,TAU);t.fill();t.fillStyle='#e02038';t.beginPath();t.arc(x+dx,y-6,10,0,TAU);t.fill()}}});
 carpetT.wrapS=carpetT.wrapT=THREE.RepeatWrapping;
 {const g=new THREE.ShapeGeometry(new THREE.Shape(YARD.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/2.4,-p.getZ(i)/2.16);
  const m=new THREE.MeshLambertMaterial({map:carpetT});m.onBeforeCompile=sh=>{sh.uniforms.uA=uA;sh.uniforms.uV=uV;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
@@ -1263,17 +1303,15 @@ sounds(()=>{
 let game;
 function build(){game=new Snow();BOT.mid=BOT.left=false;
  tiles.forEach((q,i)=>{q.gone=false;tile(i)});snowI.instanceMatrix.needsUpdate=true;
- cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);broken=0;flashT=0;g20F=0;yGate.L.flash=yGate.R.flash=0;for(const q of ghosts)q.t=0;
- clock=0;camX=game.x*.22;shake=0;waveAt=-1;farDraw(0);built(2)}
+ cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);broken=0;flashT=0;g20F=0;yGate.L.flash=yGate.R.flash=0;men.clear();uA.value.set(AX,AZ,RFAR-.3);
+ clock=0;camX=game.x*.22;shake=0;built(2)}
 // The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
 function finish(win){showEnd({win,text:tr(win?'cannonWin3':'cannonLose3'),main:tr(win?'again':'retry')});if(win)return;cv.classList.add('gray');
  if(!$('fortB')){const d=document.createElement('div');d.id='fortB';d.innerHTML='<svg viewBox="0 0 150 150"><g stroke="#4f5766" stroke-width="3" stroke-linejoin="round"><g fill="#cfd6e0"><path d="M18 22l8-8 92 92-8 8z"/><path d="M132 22l-8-8-92 92 8 8z"/><path d="M96 118l22-22 8 8-22 22z" fill="#8f98a8"/><path d="M54 118L32 96l-8 8 22 22z" fill="#8f98a8"/></g><path d="M75 26l40 12v36c0 26-17 43-40 53-23-10-40-27-40-53V38z" fill="#dfe4ec"/><path d="M75 37l29 9v28c0 19-12 32-29 40-17-8-29-21-29-40V46z" fill="#aeb7c6" stroke-width="2"/><path d="M57 92V70l9 8 9-12 9 12 9-8v22z" fill="#e9edf3" stroke-width="2"/><path d="M98 30L80 58l12 8-14 22 8 6-8 22" fill="none" stroke="#3d4552" stroke-width="3.5"/></g></svg>';$('end').prepend(d)}
  $('end').classList.add('fort');$('endH').textContent=tr('cannonLoseH3')}
-function ghost(x,z){const q=ghosts[gi++%ghosts.length];q.x=x;q.z=z;q.t=.55}
 
 /* ---- one frame: step the game, play what happened, draw the crowds ---- */
-let clock=0,camX=0,shake=0,broken=0,recoil=0,flashT=0,g20F=0,gateT=0,tickT=0,puffT=0,fightT=0,marchT=0,waveAt=-1;
-const rowS=new Uint8Array(CROWS.length);
+let clock=0,camX=0,shake=0,broken=0,recoil=0,flashT=0,g20F=0,gateT=0,tickT=0,puffT=0,fightT=0,marchT=0;
 function frame(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)g.tx=clamp(g.tx+d*9*dt,-SNOW.XMAX,SNOW.XMAX)}
   g.update(dt)}
@@ -1281,7 +1319,6 @@ function frame(dt){const g=game;clock+=dt;
  for(const e of g.ev){
   if(e.k==='shot'){recoil=1;flashT=.12;play('pop',.24,rnd(1.05,1.2))}
   else if(e.k==='gate'){g20F=1;if(gateT<=0){gateT=.08;play('ting',.09,rnd(.96,1.1))}burst(e.x,.5,ZG-.3,0xbfe6ff,3,1.6,3)}
-  else if(e.k==='join'){play('thud',.06,rnd(1.1,1.4))}
   else if(e.k==='clash'){burst(e.x,.4,e.z,0xffffff,4,2,3);play('thud',.1,rnd(.9,1.2))}
   else if(e.k==='puff'){burst(e.x,.4,e.z,0xdfe4ec,3,1.5,2.5);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
   else if(e.k==='dig'){const p=ROOM[e.side].at(g.room[e.side].d);burst(p.x,.45,p.z,0xffffff,3,1.8,3.2);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
@@ -1291,49 +1328,35 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
   else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
  g.ev.length=0;
- const flood=g.state==='flood'||g.state==='win',over=g.state==='overrun'||g.state==='lose',open=g.R>.6;
- if(g.R<=.05)waveAt=-1;else if(waveAt<0)waveAt=g.t;const waveT=waveAt<0?0:g.t-waveAt;   // how long blue has held the open ground
+ const flood=g.state==='flood'||g.state==='win',over=g.state==='overrun'||g.state==='lose',open=g.f<ZN-1.6;
  // the cannon kicks back on every shot; when red reaches it, it goes over
  recoil=Math.max(0,recoil-dt*8);if(!broken)cannon.position.set(g.x,0,recoil*.14);
  flashT=Math.max(0,flashT-dt);flashS.visible=flashT>0;if(flashT>0){const k=1-flashT/.12;flashS.position.set(g.x,.75,-.95-k*.25);flashS.scale.setScalar(.75+k*.7);flashS.material.opacity=1-k*k;flashS.material.rotation=clock*9}
- if(over&&!broken&&g.f>=-.35&&Math.abs(g.x-CX)<1.5){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xe0201f,40,6,9)}
+ if(over&&!broken&&g.end<1.1){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);burst(g.x,.6,0,0x9fc3e8,50,6,9);burst(g.x,.6,0,0xe0201f,40,6,9)}
  if(broken){broken=Math.min(2,broken+dt*3);cannon.rotation.z=Math.min(1.3,(broken-1)*2.2);cannon.position.y=-Math.min(.2,(broken-1)*.4)}
  // gates flash white when soldiers pour through
  g20F=Math.max(0,g20F-dt*2.6);g20Glow.material.opacity=g20F*.72;b20.scale.setScalar(1+g20F*.05);
- {const down=!flood&&g.f>ZG+.1&&g.R<=.6,k=b20.rotation.x+((down?-1.5:-.62)-b20.rotation.x)*Math.min(1,dt*7);b20.rotation.x=g20Glow.rotation.x=k;b20.position.y=.6-.52*clamp((-.62-k)/.88,0,1);g20Glow.position.y=b20.position.y+.01}   // trampled flat once red is past it
+ {const down=!flood&&g.f>ZG+.1,k=b20.rotation.x+((down?-1.5:-.62)-b20.rotation.x)*Math.min(1,dt*7);b20.rotation.x=g20Glow.rotation.x=k;b20.position.y=.6-.52*clamp((-.62-k)/.88,0,1);g20Glow.position.y=b20.position.y+.01}   // trampled flat once red is past it
  for(const k of['L','R']){const y=yGate[k];y.flash=Math.max(0,y.flash-dt*1.6);y.glow.material.opacity=Math.min(.9,y.flash*.8);y.m.scale.setScalar(1+Math.min(1,y.flash)*.06)}
  // snow in the way of the trench is thrown out as its head arrives
  {let ch=false;for(let i=0;i<tiles.length;i++){const q=tiles[i];if(!q.gone&&q.d>=0&&g.room[q.side].d>=q.d-.3){q.gone=true;tile(i);ch=true;burst(q.x,.35,q.z,0xffffff,5,2.2,4);burst(q.x,.3,q.z,0xdce6f2,3,1.6,3)}}if(ch)snowI.instanceMatrix.needsUpdate=true}
- // ---- the yard: red everywhere except the ground blue holds; blue stands as a band along that ground's edge and thins out as its stock runs down
- const hole=g.R,vk=flood?0:clamp((ZN-g.f-.15)/.95,0,1),band=flood?3.4:Math.max(.8+.6*Math.min(1,g.P/PFULL),hole-Math.max(0,waveT-2.4)*2.2);
- uA.value.z=Math.max(0,hole-.12);uV.value.z=vk;
- if(flood)farDraw(hole);
- let rn=0,bn=0;
- for(const q of yard){const edge=hole+.22*Math.sin(q.a*5+clock*1.6)+.12*Math.sin(q.a*11-clock*2.3);
-  if(q.dw<edge){if(bn<BMAX-700&&hole>.3&&(edge-q.dw<band||flood&&q.h<.3))setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*9+q.h*40))*(flood&&edge-q.dw>=band?.22:.045),q.z,FS)}
-  else if(q.z<=q.gz+(q.zv-q.gz)*vk)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*7+q.h*40))*.035,q.z,FS)}
- // ---- the corridor's line: red down to its front, the blue that holds it, and the x20 blocks walking up
- const fz=g.f,sz=Math.max(fz,HOLD)+.13;rowS.fill(0);
- for(let r=0;r<CROWS.length;r++){const z=CROWS[r];if(!open&&!flood&&g.S>.05&&z>=sz&&z<sz+Math.max(.22,g.S*RB))rowS[r]=2;for(const b of g.blocks)if(z>=b.z&&z<b.z+RB*.82)rowS[r]=3}
- for(const q of cor){
-  if(!flood&&q.z<fz&&Math.abs(q.x-CX)<(fz-q.z)*1.5+.3)setI(redI,rn++,q.x,Math.abs(Math.sin(clock*8+q.h*40))*.04,q.z,FS);
-  else if(rowS[q.r]&&bn<BMAX-600)setI(blueI,bn++,q.x,Math.abs(Math.sin(clock*(rowS[q.r]===3?14:9)+q.h*40))*(rowS[q.r]===3?.07:.04),q.z,FB)}
+ // every man of the rules, on the yard and in the corridor; where two men fight they flash white
+ const A=g.army;men.begin(clock);if(flood)uA.value.set(2.9,-8.5,Math.max(RFAR+4,g.R));
+ for(let c=0;c<NL;c++){const l=A.lanes[c],rq=l.red.length?l.red[0].q:999;
+  for(const m of l.red){const p=pos(c,m.q,m.j);men.man(false,p[0],p[1],m.j,false)}
+  for(const m of l.blue)men.man(true,m.x,m.z,m.j,m.a<.18+m.j*.15||m.near&&rq-m.q<1.5+m.j*1.5)}
  // ---- the rooms: the pack queues back from the head of its trench along the way in, and newcomers run up to it
- for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,170),ham=m.d<r.gate;
-  for(let j=0;j<N&&bn<BMAX-200;j++){const row=j>>2,d=m.d-.14-row*.17,p=r.at(Math.max(0,d)),o=((j&3)-1.5)*.2+(hash(j,7)-.5)*.1+(d<0?(hash(j,3)-.5)*.5:0);
-   setI(blueI,bn++,p.x-p.tz*o,Math.abs(Math.sin(clock*(ham&&row<3?16:9)+j))*(ham&&row<3?.09:.04),p.z+p.tx*o+(d<0?-d*.5:0),FB)}
-  for(const w of m.walk){const p=r.at(w.d),ox=w.ox*Math.max(0,1-w.d/1.1);for(let j=0;j<4&&bn<BMAX-100;j++)setI(blueI,bn++,p.x+ox+((j&1)-.5)*.22,Math.abs(Math.sin(clock*14+j*1.7+w.d*3))*.07,p.z+((j>>1)-.5)*.22,FB)}}
+ for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,900),ham=m.d<r.gate;
+  for(let j=0;j<N;j++){const row=j>>2,d=m.d-.14-row*.17,p=r.at(Math.max(0,d)),o=((j&3)-1.5)*.2+(hash(j,7)-.5)*.1+(d<0?(hash(j,3)-.5)*.5:0);
+   men.man(true,p.x-p.tz*o,p.z+p.tx*o+(d<0?-d*.5:0)-(ham&&row<3?Math.abs(Math.sin(clock*12+j))*.07:0),hash(j,5),false)}
+  for(const w of m.walk){const p=r.at(w.d),ox=w.ox*Math.max(0,1-w.d/1.1);for(let j=0;j<4;j++)men.man(true,p.x+ox+((j&1)-.5)*.24,p.z+((j>>1)-.5)*.24,hash(j,9),false,FB)}}
  // squads on the road
- for(const s of g.shots)for(let j=0;j<4&&bn<BMAX;j++)setI(blueI,bn++,s.x+((j&1)-.5)*.23,Math.abs(Math.sin(clock*14+j*1.7+s.z*3))*.08,s.z+((j>>1)-.5)*.23,FB);
- // the fallen turn pale where the two sides meet
- const fight=!flood&&!over&&(open||g.S>.05&&g.f>=HOLD-.3);
- if(playing&&fight&&Math.random()<dt*(open?40:14)){if(open){const a=-rnd(.15,Math.PI-.15),x=WAVE[0]+Math.cos(a)*hole,z=WAVE[1]+Math.sin(a)*hole;if(z<gateZ(x)-.3)ghost(x,z)}else ghost(rnd(CL+.2,CR-.2),fz+rnd(-.15,.2))}
- if(flood&&Math.random()<dt*40){const a=-rnd(.1,Math.PI-.1);ghost(WAVE[0]+Math.cos(a)*hole,WAVE[1]+Math.sin(a)*hole)}
- let gn=0;for(const q of ghosts){if(q.t<=0)continue;q.t-=dt;const k=1-q.t/.55;setI(ghostI,gn++,q.x,k*.25,q.z,1.35-k*.5)}
- blueI.count=bn;redI.count=rn;ghostI.count=gn;blueI.instanceMatrix.needsUpdate=redI.instanceMatrix.needsUpdate=ghostI.instanceMatrix.needsUpdate=true;
+ for(const s of g.shots)for(let j=0;j<4;j++)men.man(true,s.x+(j-1.5)*.2,s.z+(j&1)*.12,hash(j,9),false,1.05);
+ men.fallen(A.dead);men.end(dt);
+ const fight=!flood&&!over&&A.held>.3;
  // battle noise while the lines touch, and the horde's tread when nothing stands in its way
  if(playing&&fight&&(fightT-=dt)<=0){fightT=rnd(.09,.2)*(open?.7:1);play('thud',open?.09:.07,rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
- if(playing&&g.state==='play'&&!open&&g.S<=.05&&g.f>HOLD&&(marchT-=dt)<=0){marchT=.34;play('boom',.12+.3*clamp((g.f-HOLD)/6,0,1),1.5);shake=Math.max(shake,.04+.1*clamp((g.f-HOLD)/6,0,1))}
+ if(playing&&g.state==='play'&&!fight&&g.f>ZN+.4&&(marchT-=dt)<=0){marchT=.34;play('boom',.12+.3*clamp((g.f-ZN)/6,0,1),1.5);shake=Math.max(shake,.04+.1*clamp((g.f-ZN)/6,0,1))}
  stepPts(dt);
  // the camera slides a little with the cannon, like the ad's
  camX+=(g.x*.22-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.45,cx=camX+.07+rnd(-sh,sh),cz=rnd(-sh,sh);
