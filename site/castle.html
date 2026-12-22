@@ -180,7 +180,7 @@ const mats={rock:M(0xbab6aa),rock2:M(0xa5a195),rockD:M(0x8f8b80),water:M(0x3e8fd
  blossom:M(0xf2b6cf),blossom2:M(0xe79ab9),trunk:M(0x5a3b2a),pine:M(0x3f7a3a),pine2:M(0x2f6330),bamboo:M(0x5f9c48),
  skin:M(0xf2c9a0),hero:M(0x2a5fc4),heroD:M(0x1d3f86),black:M(0x1b1f26),bow:M(0xe0782f),steel:M(0xc9d2da,{metalness:.6,roughness:.3}),
  foe:M(0xd42a2a),foeD:M(0x9c1b1b),oni:M(0xc93a30),oniD:M(0x8a221c),horn:M(0xf3e6c8),hair:M(0xf1ece4),
- coin:M(0xe39545,{metalness:.35,roughness:.4,emissive:0x5a2a00,emissiveIntensity:.25}),flash:new THREE.MeshStandardMaterial({color:0xff3a30,emissive:0xd01810,emissiveIntensity:.55,roughness:.7}),
+ coin:M(0xe39545,{metalness:.35,roughness:.4,emissive:0x5a2a00,emissiveIntensity:.25}),
  bolt:new THREE.MeshBasicMaterial({color:0xfff1a8}),dust:M(0xe6dcc4),spark:new THREE.MeshBasicMaterial({color:0xfff6c2}),arrow:new THREE.MeshStandardMaterial({color:0xffd02b,emissive:0x8a6a00,emissiveIntensity:.5}),
  torii:M(0xc8352a),toriiD:M(0x2a2a2a)};
 const G={box:new THREE.BoxGeometry(1,1,1),sph:new THREE.SphereGeometry(1,16,12),cyl:new THREE.CylinderGeometry(1,1,1,14),cone:new THREE.ConeGeometry(1,1,10),roof:new THREE.ConeGeometry(1,1,4),plane:new THREE.PlaneGeometry(1,1)};
@@ -271,7 +271,6 @@ function ogre(){const g=new THREE.Group();scene.add(g);g.scale.setScalar(1.5);co
 const foeV=new Map(),foePool={s:[],o:[]};
 function foeGet(f){const v=foePool[f.k].pop()||(f.k==='o'?ogre():soldier());v.g.visible=true;scene.add(v.g);v.flash=0;v.die=0;foeV.set(f.id,v);return v}
 function foePut(v){scene.remove(v.g);foePool[v.k].push(v)}
-function setFlash(v,on){if(v.flashOn===on)return;v.flashOn=on;for(const p of v.parts)p.material=on?mats.flash:(p.userData.m||(p.userData.m=p.material))}
 
 /* Coins on the ground and in the air, all drawn by one instanced mesh */
 const MAXC=900,coinGeo=new THREE.CylinderGeometry(.25,.25,.08,14),coinIM=new THREE.InstancedMesh(coinGeo,mats.coin,MAXC);coinIM.castShadow=true;coinIM.count=0;scene.add(coinIM);
@@ -357,8 +356,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  // enemies
  const live=new Set();for(const f of g.foes){live.add(f.id);const v=foeV.get(f.id)||foeGet(f);v.g.position.set(f.x,0,f.z);v.g.rotation.y=turn(v.g.rotation.y,f.f,Math.min(1,dt*10));
   const w=Math.sin(clock*(f.k==='o'?7:12)+f.id);v.body.position.y=Math.abs(w)*(f.k==='o'?.06:.08);v.body.rotation.z=w*.08;v.sw.rotation.x=(f.k==='o'?-.6:.3)+Math.sin(clock*(f.k==='o'?3.5:6)+f.id)*.35;
-  v.flash=Math.max(0,v.flash-dt);setFlash(v,v.flash>0)}
- for(const[id,v]of foeV){if(live.has(id))continue;v.die-=dt;if(v.die>0){setFlash(v,true);v.g.scale.setScalar((v.k==='o'?1.5:1)*Math.max(.01,v.die/.35));v.g.position.y+=dt*1.5}else{setFlash(v,false);v.g.scale.setScalar(v.k==='o'?1.5:1);foePut(v);foeV.delete(id)}}
+  v.flash=Math.max(0,v.flash-dt);v.body.scale.setScalar(1+v.flash*1.6)}   // a struck enemy swells for a moment; its clothes never change colour
+ for(const[id,v]of foeV){if(live.has(id))continue;v.die-=dt;if(v.die>0){v.g.scale.setScalar((v.k==='o'?1.5:1)*Math.max(.01,v.die/.35));v.g.position.y+=dt*1.5}else{v.g.scale.setScalar(v.k==='o'?1.5:1);foePut(v);foeV.delete(id)}}
  // bolts
  for(let i=boltV.length;i--;){const b=boltV[i],dx=b.f.x-b.x,dz=b.f.z-b.z,d=Math.hypot(dx,dz),st=b.sp*dt;if(d<=st+.2||b.f.hp<=0){scene.remove(b.m);boltV.splice(i,1);continue}
   b.x+=dx/d*st;b.z+=dz/d*st;b.y+=(.8-b.y)*Math.min(1,dt*6);b.m.position.set(b.x,b.y,b.z);b.m.rotation.y=Math.atan2(dx,dz)}
