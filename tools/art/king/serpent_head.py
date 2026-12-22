@@ -35,9 +35,9 @@ def crest(p, line):
         c = m < d; d = np.where(c, m, d); up = np.where(c, ss(7.5, .5, l)*ss(-2, 3, o@n), up)
     return up
 def colour(p, which=0):
-    d, horn, cheek = head(p, True); x, y = p[..., 0], p[..., 1]; g, l, o, u = rgb('#5aa816'), rgb('#8fd22c'), rgb('#cf9f1a'), rgb('#8f9a16')
-    c = mix(np.broadcast_to(g, p.shape), l, ss(-12, 34, y)*.6); c = mix(c, o, crest(p, RIDGE)*.85); c = mix(c, o, ss(-66, -104, x)*.7); c = mix(c, o, ss(-52, -78, x)*ss(-8, -26, y)*.8)
-    c = mix(c, u, ss(-6, -34, y)*.8); c = mix(c, o, ss(40, 58, x)*.3); c = mix(c, o, ss(3.5, 0, path(sym(p), curve([(37, 4, 20), (27, 14, 24.5), (9, 10, 31)]), np.linspace(4., 5.4, 11)))*.45)
+    d, horn, cheek = head(p, True); x, y = p[..., 0], p[..., 1]; g, l, o, u = rgb('#6ba620'), rgb('#9ccb3a'), rgb('#b0a428'), rgb('#7f981a')
+    c = mix(np.broadcast_to(g, p.shape), l, ss(-12, 34, y)*.6); c = mix(c, o, crest(p, RIDGE)*.5); c = mix(c, o, ss(-66, -104, x)*.7); c = mix(c, o, ss(-52, -78, x)*ss(-8, -26, y)*.8)
+    c = mix(c, u, ss(-6, -34, y)*.8); c = mix(c, o, ss(40, 58, x)*.3); c = mix(c, o, ss(3.5, 0, path(sym(p), curve([(37, 4, 20), (27, 14, 24.5), (9, 10, 31)]), np.linspace(4., 5.4, 11)))*.2)
     return c*(1+.05*wobble(p, .5, 9))[..., None]
 def cone(a, b, r, n=14):
     a, b = np.array(a, float), np.array(b, float); d = b-a; d /= np.linalg.norm(d); u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); w = np.cross(d, u); t = np.arange(n)/n*2*np.pi

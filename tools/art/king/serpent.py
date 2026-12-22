@@ -24,8 +24,8 @@ def plate_shape():
         lip = i-len(k)+1
         if lip > 0: b = [0, .5, .9, 1.02, .8, -.6][lip]; q = [0, .28, .85, 1.7, 2.6, 3.0][lip]; l = l+b*2.6; r = r-q*2.1/R0
         A.append(l); F.append(f); Q.append(r); g = s((l-6)/44)
-        base, tip, dark = np.array([.45, .60, .085]), np.array([.76, .92, .19]), np.array([.22, .30, .03])
-        c = base+(tip-base)*(g*.75+keel*.25*s(t*1.6))[:, None]; c = c+(dark-c)*(np.clip((d-80)/45, 0, 1)*.8)[:, None]
+        base, tip, dark = np.array([.50, .62, .10]), np.array([.77, .90, .22]), np.array([.24, .31, .04])
+        c = base+(tip-base)*(g*.75+keel*.25*s(t*1.6))[:, None]; c = c+(dark-c)*(np.clip((d-80)/45, 0, 1)*.6)[:, None]
         if lip > 2: c = c*.5
         C.append(np.clip(c, 0, 1))
     return np.array(A), np.array(F), np.array(Q), np.array(C)
@@ -57,6 +57,7 @@ def head(npz, m):
         fix(o); shade(o); o['layer'] = 'serpent'; return o
     raw('skull', Z['head_v'], Z['head_f'], m, Z['head_c']); j = raw('jaw', Z['jaw_v'], Z['jaw_f'], m, Z['jaw_c'])
     teeth = mat('teeth', '#f4efe0', rough=.3); t = raw('teeth', Z['teeth_v'], Z['teeth_f'], teeth)
+    if 'under_v' in Z: raw('under', Z['under_v'], Z['under_f'], teeth)
     dark = mat('mouth', '#2a0d0a', rough=.6); s = np.linspace(0, 1, 13)
     def ball_(c, r, mt, sc=(1, 1, 1), n=32, cap=1., ax=None):
         """a ball, or only the cap of it around the direction ax"""
@@ -67,7 +68,9 @@ def head(npz, m):
         f = [(i*n+l, i*n+(l+1) % n, (i+1)*n+(l+1) % n, (i+1)*n+l) for i in range(k) for l in range(n)]; return raw('ball', v, f, mt)
     ball_((18, -17, 0), 1, dark, (26, 5, 17)); white = mat('eye', '#f2c593', rough=.25, spec=.5); black = mat('pupil', '#0b0909', rough=.12, spec=.6); shine = mat('shine', '#ffffff', rough=.2, emit='#ffffff')
     for z in (1, -1):
-        c = np.array((21., -4., z*22.)); a = np.array((.66, .20, z*.86)); ball_(c, 13., white, (1, 1.14, 1)); ball_(c, 13.4, black, (1, 1.14, 1), 32, .18, a); g = a+np.array((.20, .22, 0)); g /= np.linalg.norm(g); ball_(c+g*13.1, 2.1, shine, (1, 1, 1), 16)
+        E = Z['eye'] if 'eye' in Z else (21., -4., 22., 13.); c = np.array((E[0], E[1], z*E[2])); r = E[3]; a = np.array((.66, .20, z*.86)) if 'eye' not in Z else np.array((.52, .36, z*.78)); q = (1, 1.14 if 'eye' not in Z else 1.24, 1); ball_(c, r, white, q); ball_(c, r*1.03, black, q, 32, .18, a); g = a+np.array((.20, .22 if "eye" not in Z else .02, 0)); g /= np.linalg.norm(g); ball_(c+g*r*1.008, r*.16, shine, (1, 1, 1), 16)
+        if 'eye' in Z:                                                                                 # the heavy lid that makes it look angry
+            l = ball_(c, r*1.13, m, q, 40, .25, (.38, .92, z*.30)); colours(l, np.tile(np.array([[.47, .66, .14]]), (len(l.data.vertices), 1)))
     return e
 def place(e, pos, fwd, up, scale=1.):
     """puts the head at a game position, looking along fwd with up on top"""

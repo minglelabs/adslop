@@ -10,17 +10,17 @@ def noise(n, f, seed):
     for k in range(4): g = r.random((f*2**k+3, f*2**k+3)).astype(np.float32); o += np.asarray(Image.fromarray(g, 'F').resize((n, n), Image.BICUBIC))/2**k
     return (o-o.min())/(o.max()-o.min())
 # the castle: a wide cut for lying screens and a tall one for phones; the mask says what stands in front of the stones and the serpent
-X0, Y0, P = -510, -340, 2.2; a, f = im('lay3/all.png').convert('RGB'), im('lay3/front.png'); m = f.getchannel('A'); art['cut'] = {}
+X0, Y0, P = -510, -340, 2.2; a, f = im('lay/all.png').convert('RGB'), im('lay/front.png'); m = f.getchannel('A'); art['cut'] = {}
 for n, (x0, y0, x1, y1) in dict(wide=(-510, -30, 1160, 850), tall=(-20, -340, 670, 1060)).items():
     c = tuple(round(v) for v in ((x0-X0)*P, (y0-Y0)*P, (x1-X0)*P, (y1-Y0)*P)); c = (c[0], c[1], c[0]+(c[2]-c[0])//8*8, c[1]+(c[3]-c[1])//8*8); art['cut'][n] = [round(c[0]/P+X0, 2), round(c[1]/P+Y0, 2), round(c[2]/P+X0, 2), round(c[3]/P+Y0, 2)]
     jobs += [(a.crop(c), 'castle_'+n, .64, 86), (m.crop(c), 'front_'+n, .64, 88)]
 # light on the stones' plane, brightest = 1
-s = np.asarray(im('lay3/shade.png').convert('RGB')).astype(np.float32); s = s/np.percentile(s.max(-1), 99.5); s = np.clip(s/np.maximum(s.max((0, 1)), 1e-3)*1.0, 0, 1)
+s = np.asarray(im('lay/shade.png').convert('RGB')).astype(np.float32); s = s/np.percentile(s.max(-1), 99.5); s = np.clip(s/np.maximum(s.max((0, 1)), 1e-3)*1.0, 0, 1)
 os.makedirs(OUT, exist_ok=True); webp(Image.fromarray((s*255).astype(np.uint8)), OUT+'/light.webp', 90); art['light'] = [-510, -340, 1160, 1060]
 # the king
 A = Atlas(4096); moves = {}; BOX = dict(push=(-8, 140, 138), strain=(-8, 152, 132), back=(-14, 78, 146), cheer=(-52, 52, 170), turn=(-22, 124, 150))
 for mv, (x0, x1, h) in BOX.items():
-    L = sorted(glob.glob(SRC+'/king3/%s_*.png' % mv)); moves[mv] = len(L)
+    L = sorted(glob.glob(SRC+'/king/%s_*.png' % mv)); moves[mv] = len(L)
     for i, p in enumerate(L): g = Image.open(p); A.add('%s%d' % (mv, i), g, g.width/(x1-x0), -x0*g.width/(x1-x0), g.height-3*g.height/(h+6))
 sheet = A.pack(); jobs.append((sheet, 'king', .6, 84)); art['king'] = A.out; art['moves'] = moves; print('king', sheet.size)
 # the serpent: heads by direction, one pitch of the body by direction
@@ -33,7 +33,7 @@ A = Atlas(2048)
 for q in range(4): A.add('t%d' % q, grade(im('block%d.png' % q), (.955, .955, .965)), 2.2, 12*2.2, 12*2.2, False)
 p = im('pieces.png')
 for i, (mul, sat) in enumerate((((1.02, .92, .92), 1.16), ((.55, 1.13, .62), 1.12), ((1., 1., .82), 1.08))): A.add('p%d' % (i+1), grade(p.crop((i*132, 0, i*132+132, 132)), mul, sat), 3.3*1.03, 66, 66)
-g = im('lay3/wood.png'); A.add('wood', g.crop((6, 6, g.width-6, g.height-6)), 2.4, 0, 0, False)
+g = im('lay/wood.png'); A.add('wood', g.crop((6, 6, g.width-6, g.height-6)), 2.4, 0, 0, False)
 y, x = np.mgrid[0:160, 0:160]/79.5-1; d = np.hypot(x, y)
 for i in range(4):
     v = np.clip((1-d)*1.9-noise(160, 3, i)*.9, 0, 1)**.8; sh = np.clip(.80+.24*noise(160, 4, 9+i)-.16*(y+.2), 0, 1); q = np.zeros((160, 160, 4)); q[..., :3] = sh[..., None]*np.array((255, 250, 242)); q[..., 3] = v*235; A.add('puff%d' % i, Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), 80, 80, 80, False)

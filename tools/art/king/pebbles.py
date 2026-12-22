@@ -15,17 +15,19 @@ def shape(i):
         p = np.array(v.co); d = np.maximum(p@k.T, 1e-3); e = h/d; m = (np.sum(e**-7.)+1.02**-7.)**(-1/7.); x, y, z = p*m*ax
         v.co = (x*math.cos(a)-z*math.sin(a), y, x*math.sin(a)+z*math.cos(a))
     b.to_mesh(me); b.free(); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); return me
-def stone_mat(i):
+def stone_mat(i, glow=0.):
     r = rng(900+i); g = r.choice([r.uniform(200, 224), r.uniform(160, 192), r.uniform(120, 150)], p=[.34, .38, .28]); t = r.uniform(-3, 3)
     m = mat('peb%d' % i, (g+t, g, g-t+3), rough=.5, spec=.4)
     x = node(m, 'ShaderNodeTexNoise'); x.inputs['Scale'].default_value = 1.5; x.inputs['Detail'].default_value = 5; c = node(m, 'ShaderNodeTexCoord'); link(m, c.outputs['Object'], x.inputs['Vector'])
     b = node(m, 'ShaderNodeBump'); b.inputs['Strength'].default_value = .25; b.inputs['Distance'].default_value = .08; link(m, x.outputs['Fac'], b.inputs['Height']); link(m, b.outputs[0], bsdf(m).inputs['Normal'])
     k = node(m, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); k.inputs[0].default_value = 1; q = node(m, 'ShaderNodeMapRange'); q.inputs[3].default_value = .78; q.inputs[4].default_value = 1.18
     link(m, x.outputs['Fac'], q.inputs[0]); k.inputs[6].default_value = bsdf(m).inputs['Base Color'].default_value; cc = node(m, 'ShaderNodeCombineColor'); [link(m, q.outputs[0], cc.inputs[j]) for j in range(3)]
-    link(m, cc.outputs[0], k.inputs[7]); link(m, k.outputs[2], bsdf(m).inputs['Base Color']); return m
-def shapes():
+    link(m, cc.outputs[0], k.inputs[7]); link(m, k.outputs[2], bsdf(m).inputs['Base Color'])
+    if glow: link(m, k.outputs[2], bsdf(m).inputs['Emission Color']); bsdf(m).inputs['Emission Strength'].default_value = glow
+    return m
+def shapes(glow=0.):
     L = []
-    for i in range(N): me = shape(i); me.materials.append(stone_mat(i)); L.append(me)
+    for i in range(N): me = shape(i); me.materials.append(stone_mat(i, glow)); L.append(me)
     return L
 def put(me, x, y, z, r, sc=1.12):
     o = bpy.data.objects.new('stone', me); bpy.context.scene.collection.objects.link(o); o.location = P(x, y, z); o.scale = (r*sc*U,)*3; o['layer'] = 'stones'; return o

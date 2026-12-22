@@ -7,11 +7,11 @@ def step(u, z0, z1, lift=5.):
     u %= 1.
     if u < .68: k = u/.68; return z1+(z0-z1)*k, 0, -10*max(0, k-.75)*4*0+14*max(0, k-.7)/.3
     k = (u-.68)/.32; e = k*k*(3-2*k); return z0+(z1-z0)*e, lift*math.sin(math.pi*k), 14*(1-k)
-def push(u, lean=29, board=71., bow=4., yaw=-108, wide=-4.):
-    """walking on the spot against the board in front of him, both palms flat on it"""
-    b = .5*sn(u*2); zl, yl, pl = step(u, -20-wide, 13); zr, yr, pr = step(u+.5, -34-wide, 1); hip = (1.2*sn(u), 43.5+1.1*cs(u*2)-wide*.10, -2+1.2*b-wide*.25); l = lean+1.8*cs(u*2)
-    y = 86-1.1*wide*.2+bow*.30; return dict(yaw=yaw, pelvis=(hip, (l, 3*sn(u), 2.5*sn(u))), chest=(-3+bow*.25+1.2*b, -5*sn(u), -2.5*sn(u)), chest_off=(0, 0, 0), head=(-lean*.50+bow+2.5*b, 6*sn(u)*.5, 0), look=(0, -6), hands=[((9.5, y+1.0*b, board-4.2), palm(1, 6), 'push'), ((-9.5, y+3-1.0*b, board-4.2), palm(-1, -4), 'push')],
-        elbows=[(.45, -1, -.1), (-.45, -1, -.1)], feet=[((9, 9.4+yl, zl), (pl, 6, 0)), ((-9, 9.4+yr, zr), (pr, -8, 0))], knees=[(.10, .15, 1), (-.10, .15, 1)], swing=(1.5*sn(u), 0, -3+1.6*cs(u*2)), brows=.4, arm=1.17, neck=(0, -5.5, 5.))
+def push(u, lean=29, board=60., bow=4., yaw=-108, wide=-4.):
+    """walking on the spot against the board in front of him: hips well behind his hands, legs under them, one palm high and one low"""
+    b = .5*sn(u*2); zl, yl, pl = step(u, -31-wide, 5); zr, yr, pr = step(u+.5, -47-wide, -9); hip = (1.2*sn(u), 42.5+1.1*cs(u*2)-wide*.10, -15.5+1.2*b-wide*.2); l = lean+1.8*cs(u*2)
+    y = 87-1.1*wide*.2+bow*.30; return dict(yaw=yaw, pelvis=(hip, (l, 3*sn(u), 2.5*sn(u))), chest=(1+bow*.35+1.2*b, -5*sn(u), -2.5*sn(u)), chest_off=(0, 0, 0), head=(-lean*.62+bow+2.5*b, 6*sn(u)*.5, 0), look=(0, -6), hands=[((9.5, y-3+1.0*b, board-4.2), palm(1, 6), 'push'), ((-9.5, y-15-1.0*b, board-4.2), palm(-1, -4), 'push')],
+        elbows=[(.25, -1, .1), (-.25, -1, .1)], feet=[((9, 9.4+yl, zl), (pl, 6, 0)), ((-9, 9.4+yr, zr), (pr, -8, 0))], knees=[(.10, .15, 1), (-.10, .15, 1)], swing=(1.5*sn(u), 7, 6+1.6*cs(u*2)), brows=.4, arm=1.2, neck=(0, -5.0, 4.6), sag=.85)
 def palm(s, turn=0):
     """a hand flat against a board ahead of him, fingers up. s: 1 left, -1 right"""
     t = math.radians(turn); x = np.array((math.sin(t), math.cos(t), 0)); y = np.array((0, 0, -1.)); return np.stack([x, y, np.cross(x, y)*1.], 1)

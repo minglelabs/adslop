@@ -11,29 +11,22 @@ px = lambda l: [(x*PX, y*PX) for x, y in l]
 # the way of the stones and the serpent, then the king's room, traced on the ad
 LEFT = px([[243,993],[243,620],[247,570],[253,530],[265,490],[285,455],[313,420],[350,387],[400,353],[450,329],[500,309],[550,293],[600,280],[650,268],[700,258],[750,250.5],[800,247],[843,245.5],[851,242],[853,236],[850,229],[842,226],[800,222],[750,217],[700,210.5],[650,201],[600,187],[550,168.5],[500,148],[450,124],[400,93],[350,49],[305,0],[281,-45],[270,-100],[267,-170],[267,-3100]])
 RIGHT = px([[507,-3100],[507,-290],[518,-222],[552,-160],[618,-112],[700,-78],[800,-47],[880,-24],[950,-3],[1000,17],[1050,45],[1100,82],[1140,126],[1165,172],[1176,220],[1177,260],[1171,302],[1155,344],[1125,381],[1090,405],[1050,421],[1000,437],[950,450],[900,463],[850,477],[800,490],[750,502],[700,513],[650,525],[600,536.5],[550,547],[519,553],[507,557],[503,562],[506,570],[519,582],[538,590],[560,592],[800,592]])
-TUBE = [(1388,-154),(1396,-205),(1438,-261),(1503,-313),(1568,-374),(1611,-458),(1617,-542),(1617,-800),(1617,-1390)]
 TOP = -3100*PX
 
 def smooth(p, n=3):
     """rounds a traced line a little without moving its corners much"""
     q = spline(p, n); return [tuple(v) for v in q]
-def tube_sides(w=59):
-    c = spline(TUBE, 10); t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.stack([-t[:, 1], t[:, 0]], 1)
-    return [tuple(v) for v in c+n*w], [tuple(v) for v in c-n*w]
+CEIL = [(746, 216), (1000, 52), (1255, -113), (1361, -171), (2300, -745)]          # the chute at the upper right: its ceiling, its floor
+CHUTE = [(882, 299), (1311, 17), (1397, -40), (2300, -638)]
 def hollow():
     """the outline of all the air inside the wall"""
-    b = BOARD; x1 = b['x']+b['c']*b['t']; a, c = tube_sides()
-    up, down = (c, a) if c[4][0] > a[4][0] else (a, c)   # the tube's right and left side
-    r = smooth(RIGHT[1:30])
+    b = BOARD; x1 = b['x']+b['c']*b['t']; r = smooth(RIGHT[1:30])
     return ([(LEFT[0][0], 1400)] + [(LEFT[0][0], LEFT[0][1])] + smooth(LEFT[1:-2]) + [(LEFT[-1][0], TOP), (RIGHT[0][0], TOP)] + r + RIGHT[30:-1] +
-        [(800*PX, 592*PX), (800*PX, 530*PX), (1340*PX, 530*PX), (1340*PX, TOP), (746, TOP), (746, 216), (1020, 46), (930, 46), (930, -154)] +
-        [p for p in down if p[1] < -156] + [(down[-1][0], TOP), (up[-1][0], TOP)] + [p for p in up if p[1] < -156][::-1] +
-        [(1447, -154), (1555, -154), (1555, 46), (1435, 46), (1435, 299), (2300, 299), (2300, FLOOR), (1435, FLOOR), (1435, 1400), (1315, 1400), (1315, FLOOR),
-         (487*PX, FLOOR), (487*PX, BOARD['y']), (x1, BOARD['y']), (x1, 1400)])
-ISLAND = [(882, 299), (1290, 46), (1315, 46), (1315, 299)]
+        [(800*PX, 592*PX), (800*PX, 530*PX), (1340*PX, 530*PX), (1340*PX, TOP), (746, TOP)] + CEIL + CHUTE[::-1] +
+        [(2300, 299), (2300, FLOOR), (487*PX, FLOOR), (487*PX, BOARD['y']), (x1, BOARD['y']), (x1, 1400)])
 
 # ---- painted pictures
-def bricks(kind, ppu=5, cols=8, rows=16, w=88*PX, h=44.1*PX, seed=3):
+def bricks(kind, ppu=5, cols=8, rows=16, w=88*PX, h=44.1*PX, seed=3, tone=(1, 1, 1), soft=0.):
     r = rng(seed); W, H = round(cols*w*ppu), round(rows*h*ppu); y, x = np.mgrid[0:H, 0:W].astype(float); x = (x+.5)/ppu; y = (y+.5)/ppu
     row = np.floor(y/h).astype(int); sx = x+(row % 2)*w/2; col = np.floor(sx/w).astype(int) % cols
     dx = np.abs((sx % w)-w/2); dy = np.abs((y % h)-h/2); e = np.minimum(w/2-dx, h/2-dy)       # distance to the brick's edge
@@ -42,7 +35,7 @@ def bricks(kind, ppu=5, cols=8, rows=16, w=88*PX, h=44.1*PX, seed=3):
         base = np.array([216, 130, 24.]); dark = np.array([168, 103, 28.]); warm = np.array([221, 132, 20.]); line = np.array([104, 52, 8.])
     else:
         base = np.array([57, 38, 26.]); dark = np.array([44, 29, 20.]); warm = np.array([62, 41, 26.]); line = np.array([13, 7, 4.])
-    streak = noise2(H, W, (4, 26), seed+1, 2); patch = noise2(H, W, (9, 9), seed+2, 2); fine = noise2(H, W, (30, 60), seed+4, 2)
+    base, dark, warm, line = (c*np.array(tone) for c in (base, dark, warm, line)); line = line+(base-line)*soft; streak = noise2(H, W, (4, 26), seed+1, 2); patch = noise2(H, W, (9, 9), seed+2, 2); fine = noise2(H, W, (30, 60), seed+4, 2)
     k = np.clip((streak-.5)*2.6+(patch-.45)*1.6+(v[row, col]-.72)*1.3, 0, 1)[..., None]*.75
     c = base+(warm-base)*u[row, col][..., None]; c = c+(dark-c)*k; c = c*(1+(fine-.5)*.05)[..., None]*(1+(q[row, col]-.5)*.07)[..., None]
     lw = .62; m = np.clip((e-lw)/.35, 0, 1)[..., None]; edge = np.clip(1-(e-lw)/1.6, 0, 1)[..., None]
@@ -59,14 +52,15 @@ def band(ppu=8):
     for a in (.2, .86): c = np.where((np.abs(y-a) < .025)[..., None], dk, c)
     c = c*(1+(noise2(H, W, (3, 40), 5, 2)-.5)*.14)[..., None]; return np.clip(c/255, 0, 1), w, h
 
-def materials():
-    M = {}
-    a, h, w, t = bricks('front'); ia, ih = image('brick', a), image('brickh', h, False)
+def materials(k=1., front=(1, 1, 1), back=(1, 1, 1), soft=(0., 0.), gold=('#e79a14', '#c98a0c')):
+    """k: how large the bricks are; front, back, soft, gold: how the ad's other shot tints them, their joints and the edges"""
+    M = {}; size = dict(ppu=5/k, w=88*PX*k, h=44.1*PX*k)
+    a, h, w, t = bricks('front', tone=front, soft=soft[0], **size); ia, ih = image('brick', a), image('brickh', h, False)
     M['brick'] = mat('brick', rough=.62, spec=.25); tiled(M['brick'], ia, w, t, 21.8, 259.5, 'xy', ih, 1.1)
-    a, h, w, t = bricks('back', seed=8); ia, ih = image('dark', a), image('darkh', h, False)
+    a, h, w, t = bricks('back', seed=8, tone=back, soft=soft[1], **size); ia, ih = image('dark', a), image('darkh', h, False)
     M['dark'] = mat('dark', rough=.75, spec=.2); tiled(M['dark'], ia, w, t, 6, 3, 'xy', ih, 1.4)
-    M['rim'] = mat('rim', '#e79a14', rough=.42, spec=.4)
-    M['side'] = mat('side', '#c98a0c', rough=.55, spec=.3)
+    M['rim'] = mat('rim', gold[0], rough=.42, spec=.4)
+    M['side'] = mat('side', gold[1], rough=.55, spec=.3)
     M['yellow'] = mat('yellow', '#f4b80c', rough=.34, spec=.5, coat=.2)
     M['groove'] = mat('groove', '#6b3a08', rough=.9, spec=.1)
     b, w, h = band(); M['band'] = mat('band', rough=.5, spec=.3); tiled(M['band'], image('band', b), w, h, 487*PX, FLOOR, 'xy')
@@ -88,10 +82,10 @@ def wall(M, x0=-1500, x1=2400, y0=TOP-40, y1=1420):
     outer = [(x0, y0+30), (x1, y0+30), (x1, y1-60), (x0, y1-60)]
     # the hollow runs past the picture at the top and the bottom, so the face is cut where it does
     f = [(x, min(max(y, y0+31), y1-61)) for x, y in face]
-    tag(sheet(outer, [clean(f)], 0, M['brick'], 'face'), 'front'); tag(sheet(offset(ISLAND, -edge), [], 0, M['brick'], 'island'), 'front')
+    tag(sheet(outer, [clean(f)], 0, M['brick'], 'face'), 'front')
     rim = [(edge+.5, .6), (edge+.4, -.7), (edge-.1, -1.5), (edge-.9, -1.8), (1., -1.8), (.3, -1.5), (0, -.8), (0, 7)]
     groove = [(edge+1.0, -.05), (edge-.5, -.05)]
-    for o, air in ((h, True), (ISLAND, False)):
+    for o, air in ((h, True),):
         tag(sweep(o, rim, M['rim'], air, 50, 'rim'), 'front'); tag(sweep(o, groove, M['groove'], air, 35, 'groove'), 'front')
         tag(sweep(o, [(0, 6), (0, D+2)], M['side'], air, 30, 'side'), 'back')
     b = mesh('back', [(x0, y0, D), (x1, y0, D), (x1, y1, D), (x0, y1, D)], [(0, 1, 2, 3)], M['dark']); tag(fix(b), 'back')
@@ -125,7 +119,7 @@ def arm(M, spikes=8):
     for i in range(spikes):
         y = (643+39*i)*PX
         for z in (30,):
-            add(lathe([(0, 1062*PX), (.35, 1062.6*PX), (5.6, 1159*PX), (5.6, 1160*PX)], M['spike'], 40, (0, y, z), 'x'))
+            add(lathe([(0, 1074*PX), (.35, 1074.6*PX), (5.6, 1159*PX), (5.6, 1160*PX)], M['spike'], 40, (0, y, z), 'x'))
             add(lathe([(0, 1158*PX), (5.9, 1158*PX), (6.2, 1159*PX), (6.2, 1164*PX), (5.7, 1165*PX), (4.2, 1165*PX), (4.2, 1174*PX)], M['yellow'], 40, (0, y, z), 'x'))
     r = 45*PX
     add(lathe([(r*.72, 4), (r*.72, -7), (r*.77, -9.6), (r*.93, -9.6), (r, -7.6), (r, 8)], M['copper'], 72, (hx, hy, 0)))
