@@ -2,6 +2,8 @@
 const Anthropic=require('@anthropic-ai/sdk').default??require('@anthropic-ai/sdk');
 const MODEL=process.env.MATCH_MODEL||'claude-opus-5-5',DAILY=Number(process.env.AI_DAILY_LIMIT||300);
 const GAMES={
+  pour:{what:'a cutaway side view: on top a small gunner holds a ledge against a crowd walking in from the right and a big boss; below, a cup or bucket the player slides left and right drops balls or bullets one by one into a pit, where a net or plate holds them until enough have piled up, coloured gates (x2, x3, x5, x35) and one big sliding gate multiply them, and everything funnels into a pipe that carries it up to the gunner as ammo',re:/양동이|컵.{0,12}(총알|공|구슬|붓|떨|쏟)|(총알|공|구슬).{0,12}(컵|파이프|붓|떨어뜨)|파이프.{0,12}(총|대포)|\bcup hero|\bbucket\b|\bcups?\b.{0,24}\b(bullets?|balls?)\b|\b(bullets?|balls?)\b.{0,24}\b(cups?|pipe)\b/i},
+  siege:{what:'seen from high above, a cannon in a narrow gully between cliffs fires small squads of blue soldiers; two multiply gates (x20) in the middle turn them into wide blue rows that hold a solid horde; on the left a gray siege machine or horses and on the right a gray siege tower or catapult with a 0/15 counter come alive when enough soldiers are shot into them; a giant boss breaks through the middle',re:/공성|투석|쇠뇌|돌\s?거인|협곡|\bsiege\b|\bcatapult\b|\bballista\b|\bgorge\b/i},
   bridge:{what:'on a gray bridge road high above a hazy city of skyscrapers a lone blue soldier sweeps a long blade through zombie crowds, picks up a green rifle on a glowing yellow pad, then a small blue squad at the bottom slides left and right firing tracers by itself; a narrow ramp on the right is packed with pale zombies and red number gates (-10, -18, -20) slide down and count up when shot until they turn blue; on the left a tall white ribbed cylinder with a werewolf drawing sinks as it is shot and a giant red werewolf rises out; a fat gray-green ogre in a brown apron with 888 over his head slams the ground; lost soldiers turn into ghosts; slanted DEFEAT end card with a rank badge',re:/좀비|늑대\s?인간|늑대|\bzombies?\b|\bwerewol(f|ves)\b|\bundead\b/i},
   net:{what:'a white fur-coated worker wades in a river packed with blue tuna beside a waterfall and scoops them up with a rope hoop net, pushes the netted heap onto a grinder of spiked steel rollers on a salmon-pink deck, carries a very tall stack of round tuna steaks to a bench where a yellow-coated crowd pays cash, then buys a bigger net, hires brown-coated helpers with nets and unlocks a padlocked gate to a soup pot',re:/그물|분쇄기|스테이크|\bnets?\b|\bnetting\b|\bgrinder\b|\bsteaks?\b/i},
   ice:{what:'a fur-coated worker spins hammers to smash ice blocks of tuna drifting down a river toward a waterfall, carries the fish to a camp butcher who cuts steaks, and serves a hungry crowd behind a fence, spending cash on upgrades',re:/얼음|생선|물고기|참치|폭포|썰|\btuna\b|\bwaterfall\b|굶|배고|(마을|사람).{0,12}(먹|살리)|\bfrozen\b|\bfish\b|\bfed\b|\bhungry\b/i},
@@ -20,6 +22,8 @@ const GAMES={
   tower:{what:'a hero with a power number attacks numbered enemies on the floors of a tower, weaker ones first',re:/탑|타워|\btower\b|(숫자|전투력).{0,12}(낮|높|싸)/i}};
 // The same keywords in the other languages the site speaks (ja, zh, vi, th, id, tl, ar). No \b next to non-ASCII letters: JS word boundaries only know a-z.
 const WORLD={
+ pour:/バケツ|コップ.{0,8}(弾|玉|球)|水桶.{0,8}(球|子弹|子彈)|杯.{0,8}(球|子弹|子彈)|cái xô|cốc.{0,12}(bi|đạn|bóng)|ถัง|ถ้วย.{0,12}(ลูก|กระสุน)|\bember\b|\bgelas\b.{0,16}(bola|peluru)|\btimba\b|\bbaso\b.{0,16}(bola|bala)|دلو|جردل|كوب.{0,16}(كرات|رصاص|كور)/i,
+ siege:/攻城|投石|công thành|máy bắn đá|เครื่องยิงหิน|หอยิงหิน|\bpengepungan\b|\bpelontar\b|\btirador na tore\b|pagkubkob|منجنيق|حصار/i,
  bridge:/ゾンビ|僵尸|殭屍|喪屍|丧尸|狼男|人狼|狼人|thây ma|xác sống|người sói|ซอมบี้|มนุษย์หมาป่า|\bzombi\b|\bserigala\b|\bmayat hidup\b|\btaong lobo\b|زومبي|مستذئب/i,
  net:/投網|漁網|魚網|渔网|鱼网|網で|撒网|撒網|捞鱼|撈魚|ステーキ|鱼排|魚排|絞肉|绞肉|lưới|máy xay|ทอดแห|ตาข่าย|สเต็ก|\bjaring\b|\bjala\b|\blambat\b|شبكة|شبكه|مفرمة/i,
  ice:/氷|冰|魚|鱼|マグロ|金枪鱼|鮪魚|滝|瀑布|băng|cá ngừ| cá |thác nước|น้ำแข็ง|ปลา|น้ำตก|\bes\b|\bikan\b|air terjun|\byelo\b|\bisda\b|\btalon\b|جليد|تلج|ثلج|سمك|تونة|شلال|\bice\b/i,
@@ -87,8 +91,8 @@ async function askAI(text,link,images,lang){
   const a=JSON.parse(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
   return{game:Object.hasOwn(GAMES,a.game)?a.game:null,same:a.same===true,summary:String(a.summary||'').slice(0,160)}}
 
-// The cannon ads (a straight lane, a x99 gate) are one game (/p/shooter): each ad opens its own map there (cannon.2 is the second map, cannon.3 the third). A new ad of that kind gets a line in GAMES above and one here.
-const PLAY={cannon:['shooter','cannon'],cliff:['shooter','cannon.2'],snow:['shooter','cannon.3']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
+// The cannon ads (a straight lane, a x99 gate) are one game (/p/shooter): each ad opens its own map there (cannon.2 is the second map, cannon.3 the third, cannon.4 the fourth). A new ad of that kind gets a line in GAMES above and one here.
+const PLAY={cannon:['shooter','cannon'],cliff:['shooter','cannon.2'],snow:['shooter','cannon.3'],siege:['shooter','cannon.4']},place=r=>PLAY[r.game]?{...r,game:PLAY[r.game][0],mode:PLAY[r.game][1]}:r;
 async function match({text,images,lang}){
   const url=findLink(text),words=text.replace(url||'','').trim(),link=url?await readLink(url):null;
   const pics=link?.image?[link.image,...images]:images,base={url,linkSeen:link?link.ok:null,summary:'',context:{text:words,linkText:link?.text||'',images:pics}};
