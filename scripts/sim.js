@@ -53,11 +53,11 @@ const R=Math.random;let wins=0;for(let k=0;k<5;k++){let sd=k*977+11;Math.random=
  console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}Math.random=R;if(!wins)throw new Error('castle bot never won')
 {const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp);if(g.state!=='lose')throw new Error('castle must be lost without towers')}
 `)()}
-// car jam: the hint bot clears every lot; the lot is built so the hinted order always works
+// car jam: the hint bot clears every lot in time, also at an easy pace, and doing nothing runs out of time; the lot is built so the hinted order always works
 {const s=require('fs').readFileSync('site/carjam.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
-for(let l=0;l<4;l++){const g=new Lot(l);let t=0,cd=0;while(g.state==='play'&&t<400){if((cd-=1/60)<=0){cd=.5;const id=g.next();if(id>=0)g.tap(id)}g.update(1/60);g.ev.length=0;t+=1/60}
- console.log('carjam',l,g.state,'t='+t.toFixed(0)+'s','cars',g.cars.length,'people',g.queue.length);if(g.state!=='win')throw new Error('carjam level '+l+' broken')}
+for(const pace of[.5,1.1,0])for(let l=0;l<4;l++){const g=new Lot(l);let t=0,cd=0;while(g.state==='play'&&t<400){if(pace&&(cd-=1/60)<=0){cd=pace;const id=g.next();if(id>=0)g.tap(id)}g.update(1/60);g.ev.length=0;t+=1/60}
+ console.log('carjam',l,pace?'a car every '+pace+'s':'idle',g.state,'left',g.time.toFixed(0),'t='+t.toFixed(0)+'s','cars',g.cars.length,'people',g.queue.length);if(g.state!==(pace?'win':'lose')||!pace&&!g.late)throw new Error('carjam level '+l+' broken')}
 `)()}
 // archer squad runs in its own page: a bot grabs flowing +1 boxes, fights behind the damage gates, breaks the gate for +99 and beats the army; doing nothing must lose
 {const s=require('fs').readFileSync('site/army.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
@@ -108,11 +108,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>null,'lose'],['ad',g=>g.t<8?CX:!g.room.L.out?xl:g.t<27?xr:g.t<33?CX:xr,'lose']]){const g=new Snow();BOT.mid=BOT.left=false;let t=0;
   while(g.state!=='win'&&g.state!=='lose'&&t<200){const x=g.state==='play'?ctl(g):null;if(x!=null)g.tx=x;g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('snow',name,g.state,'t='+t.toFixed(0)+'s','trenches',g.room.L.d.toFixed(1),g.room.R.d.toFixed(1));if(g.state!==want)throw new Error('snow broken')}}
-// siege gorge map: the bot keeps the line fed, takes turns between the horses and the war tower to bring the giant down; a cannon left in the middle, or one that never feeds the line, must lose; the horde (its front on the field and its head in the road) may never stand still for 5 s
+// siege gorge map: the bot holds with horses and fills the war tower three times, once for each giant; a cannon left in the middle, on the tower only or on the horses only must lose; one full tower must take at least 8000 men; the horde (its front on the field and its head in the road) may never stand still for 5 s
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Siege,BOT,ZN}=new Function(s+';return SIEGE')();
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['tower only',()=>2.2,'lose']]){const g=new Siege();BOT.mid=false;let t=0,at=0,f0=0,still=0,out=0,bulge=0;
-  while(g.state!=='win'&&g.state!=='lose'&&t<200){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60;if(g.state==='play'){for(const F of g.files)for(const m of F.men)if(m.z>(m.in?ZN+.02:-4.9))out++;if(g.neck<-6.2)bulge=Math.max(bulge,g.at(0,8)-Math.max(g.at(-3.5,8),g.at(3.5,8)))}const f=g.f+g.neck;if(Math.abs(f-f0)>.1){f0=f;at=t}still=Math.max(still,t-at)}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['tower only',()=>2.2,'lose'],['horses only',()=>-1.9,'lose']]){const g=new Siege();BOT.mid=false;let t=0,at=0,f0=0,still=0,out=0,bulge=0;
+  while(g.state!=='win'&&g.state!=='lose'&&t<200){g.tx=ctl(g);g.update(1/60);for(const e of g.ev)if(e.k==='burnt'&&e.n<8000)throw new Error('siege tower took only '+e.n);g.ev.length=0;t+=1/60;if(g.state==='play'){for(const F of g.files)for(const m of F.men)if(m.z>(m.in?ZN+.02:-4.9))out++;if(g.neck<-6.2)bulge=Math.max(bulge,g.at(0,8)-Math.max(g.at(-3.5,8),g.at(3.5,8)))}const f=g.f+g.neck;if(Math.abs(f-f0)>.1){f0=f;at=t}still=Math.max(still,t-at)}
   if(g.made!==g.count+g.lost+g.wait.length||g.files.reduce((n,F)=>n+F.men.length,0)!==g.count)throw new Error('siege soldiers do not add up');
   if(out)throw new Error('siege soldiers outside the field: '+out);if(bulge>1)throw new Error('siege line broken through only in the middle: '+bulge.toFixed(2));
   if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');

@@ -28,17 +28,17 @@ html:lang(th),html:lang(th) body{line-height:1.45}
    Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
    A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
 const I18N={
-en:{title:"Parking Lot Escape",level:"Level {n}",first:"This one boards first",noRoom:"No free spot",win:"Everyone's on board!",lose:"The spots are full",winP:"Level {n} cleared · {cars} cars sent off",loseP:"First move out the cars that match the colour of the people at the front",next:"Next level",retry:"Try again"},
-ko:{title:"주차장 탈출",level:"레벨 {n}",first:"이 손님부터 타요",noRoom:"자리가 없어요",win:"모두 태웠어요!",lose:"자리가 꽉 찼어요",winP:"레벨 {n} 성공 · {cars}대 출발",loseP:"앞줄 사람 색과 같은 차를 먼저 빼주세요",next:"다음 판",retry:"다시 하기"},
-ja:{title:"駐車場からの脱出",level:"レベル {n}",first:"この人から乗るよ",noRoom:"空きがないよ",win:"全員乗せた！",lose:"駐車スペースが満車",winP:"レベル {n} クリア · {cars}台出発",loseP:"先頭の人と同じ色の車から出そう",next:"次へ",retry:"もう一度"},
-'zh-Hans':{title:"停车场大逃脱",level:"第 {n} 关",first:"这位先上车",noRoom:"没有车位了",win:"全部上车了！",lose:"车位停满了",winP:"第 {n} 关通过 · 开走 {cars} 辆",loseP:"先开出和排头的人同色的车",next:"下一关",retry:"再来一次"},
-'zh-Hant':{title:"停車場大逃脫",level:"第 {n} 關",first:"這位先上車",noRoom:"沒有車位了",win:"全部上車了！",lose:"車位停滿了",winP:"第 {n} 關通過 · 開走 {cars} 輛",loseP:"先開出和排頭的人同色的車",next:"下一關",retry:"再來一次"},
-vi:{title:"Thoát khỏi bãi đỗ xe",level:"Màn {n}",first:"Người này lên trước",noRoom:"Hết chỗ rồi",win:"Đã đón hết mọi người!",lose:"Hết chỗ đỗ rồi",winP:"Qua màn {n} · {cars} xe đã chạy",loseP:"Hãy cho xe cùng màu với người đứng đầu hàng ra trước",next:"Màn tiếp",retry:"Chơi lại"},
-th:{title:"หนีออกจากลานจอดรถ",level:"ด่าน {n}",first:"คนนี้ขึ้นก่อน",noRoom:"ไม่มีที่ว่าง",win:"รับครบทุกคนแล้ว!",lose:"ที่จอดเต็มแล้ว",winP:"ผ่านด่าน {n} · ออกไป {cars} คัน",loseP:"เอารถสีเดียวกับคนหน้าแถวออกก่อน",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
-id:{title:"Kabur dari Parkiran",level:"Level {n}",first:"Yang ini naik dulu",noRoom:"Tidak ada tempat",win:"Semua sudah naik!",lose:"Tempat parkir penuh",winP:"Level {n} selesai · {cars} mobil berangkat",loseP:"Keluarkan dulu mobil yang warnanya sama dengan orang di barisan depan",next:"Level berikutnya",retry:"Coba lagi"},
-tl:{title:"Takas sa Paradahan",level:"Level {n}",first:"Ito ang unang sasakay",noRoom:"Walang bakante",win:"Nakasakay na lahat!",lose:"Puno na ang paradahan",winP:"Tapos ang level {n} · {cars} kotse ang umalis",loseP:"Ilabas muna ang mga kotseng kakulay ng mga taong nasa unahan ng pila",next:"Susunod na level",retry:"Subukan ulit"},
-ar:{title:"الهروب من موقف السيارات",level:"المستوى {n}",first:"هذا يركب أولًا",noRoom:"لا يوجد مكان",win:"ركب الجميع!",lose:"امتلأت المواقف",winP:"اكتمل المستوى {n} · انطلقت {cars} سيارة",loseP:"أخرج أولًا السيارات التي لها لون الأشخاص في أول الصف",next:"المستوى التالي",retry:"حاول مجددًا"},
-arz:{title:"الهروب من الجراج",level:"المستوى {n}",first:"ده يركب الأول",noRoom:"مفيش مكان",win:"كله ركب!",lose:"الأماكن اتملت",winP:"خلّصت المستوى {n} · {cars} عربية مشيت",loseP:"طلّع الأول العربيات اللي لونها زي لون الناس اللي في أول الطابور",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+en:{title:"Parking Lot Escape",level:"Level {n}",first:"This one boards first",noRoom:"No free spot",win:"Everyone's on board!",lose:"The spots are full",winP:"Level {n} cleared · {cars} cars sent off",loseP:"First move out the cars that match the colour of the people at the front",late:"Time's up!",lateP:"Send off the cars blocking the way first, and don't stop",next:"Next level",retry:"Try again"},
+ko:{title:"주차장 탈출",level:"레벨 {n}",first:"이 손님부터 타요",noRoom:"자리가 없어요",win:"모두 태웠어요!",lose:"자리가 꽉 찼어요",winP:"레벨 {n} 성공 · {cars}대 출발",loseP:"앞줄 사람 색과 같은 차를 먼저 빼주세요",late:"시간이 다 됐어요",lateP:"길을 막은 차부터 쉬지 말고 빼 보세요",next:"다음 판",retry:"다시 하기"},
+ja:{title:"駐車場からの脱出",level:"レベル {n}",first:"この人から乗るよ",noRoom:"空きがないよ",win:"全員乗せた！",lose:"駐車スペースが満車",winP:"レベル {n} クリア · {cars}台出発",loseP:"先頭の人と同じ色の車から出そう",late:"時間切れ！",lateP:"道をふさぐ車から休まず出そう",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"停车场大逃脱",level:"第 {n} 关",first:"这位先上车",noRoom:"没有车位了",win:"全部上车了！",lose:"车位停满了",winP:"第 {n} 关通过 · 开走 {cars} 辆",loseP:"先开出和排头的人同色的车",late:"时间到！",lateP:"先开走挡路的车，别停下来",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"停車場大逃脫",level:"第 {n} 關",first:"這位先上車",noRoom:"沒有車位了",win:"全部上車了！",lose:"車位停滿了",winP:"第 {n} 關通過 · 開走 {cars} 輛",loseP:"先開出和排頭的人同色的車",late:"時間到！",lateP:"先開走擋路的車，別停下來",next:"下一關",retry:"再來一次"},
+vi:{title:"Thoát khỏi bãi đỗ xe",level:"Màn {n}",first:"Người này lên trước",noRoom:"Hết chỗ rồi",win:"Đã đón hết mọi người!",lose:"Hết chỗ đỗ rồi",winP:"Qua màn {n} · {cars} xe đã chạy",loseP:"Hãy cho xe cùng màu với người đứng đầu hàng ra trước",late:"Hết giờ!",lateP:"Cho xe chắn đường đi trước và đừng dừng tay",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"หนีออกจากลานจอดรถ",level:"ด่าน {n}",first:"คนนี้ขึ้นก่อน",noRoom:"ไม่มีที่ว่าง",win:"รับครบทุกคนแล้ว!",lose:"ที่จอดเต็มแล้ว",winP:"ผ่านด่าน {n} · ออกไป {cars} คัน",loseP:"เอารถสีเดียวกับคนหน้าแถวออกก่อน",late:"หมดเวลา!",lateP:"เอารถที่ขวางทางออกก่อน และอย่าหยุดมือ",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Kabur dari Parkiran",level:"Level {n}",first:"Yang ini naik dulu",noRoom:"Tidak ada tempat",win:"Semua sudah naik!",lose:"Tempat parkir penuh",winP:"Level {n} selesai · {cars} mobil berangkat",loseP:"Keluarkan dulu mobil yang warnanya sama dengan orang di barisan depan",late:"Waktu habis!",lateP:"Keluarkan dulu mobil yang menghalangi, dan jangan berhenti",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Takas sa Paradahan",level:"Level {n}",first:"Ito ang unang sasakay",noRoom:"Walang bakante",win:"Nakasakay na lahat!",lose:"Puno na ang paradahan",winP:"Tapos ang level {n} · {cars} kotse ang umalis",loseP:"Ilabas muna ang mga kotseng kakulay ng mga taong nasa unahan ng pila",late:"Ubos na ang oras!",lateP:"Unahin ang mga kotseng nakaharang at huwag tumigil",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"الهروب من موقف السيارات",level:"المستوى {n}",first:"هذا يركب أولًا",noRoom:"لا يوجد مكان",win:"ركب الجميع!",lose:"امتلأت المواقف",winP:"اكتمل المستوى {n} · انطلقت {cars} سيارة",loseP:"أخرج أولًا السيارات التي لها لون الأشخاص في أول الصف",late:"انتهى الوقت!",lateP:"أخرج أولًا السيارات التي تسد الطريق ولا تتوقف",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"الهروب من الجراج",level:"المستوى {n}",first:"ده يركب الأول",noRoom:"مفيش مكان",win:"كله ركب!",lose:"الأماكن اتملت",winP:"خلّصت المستوى {n} · {cars} عربية مشيت",loseP:"طلّع الأول العربيات اللي لونها زي لون الناس اللي في أول الطابور",late:"الوقت خلص!",lateP:"طلّع الأول العربيات اللي سادة الطريق ومتوقفش",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -50,10 +50,10 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
    Tap a car: if nothing stands between it and the edge of the lot along its arrow, it drives
    out and round to a free slot. The person at the front of the line boards a parked car of
    their colour; a full car leaves and frees its slot. Four parked cars nobody at the front
-   can board is a loss. */
+   can board is a loss, and so is running out of time. */
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],HEAD=[-Math.PI/2,0,Math.PI/2,Math.PI];
 const LEVELS=[{c:10,r:11,n:999,seed:4},{c:12,r:13,n:999,seed:12},{c:14,r:15,n:999,seed:31}];
-const NSLOT=4,SLOTY=-3.35,ROADY=-1.35,ROPEY=-4.75,SP=.4,V=13,BOARD=.3;
+const NSLOT=4,SLOTY=-3.35,ROADY=-1.35,ROPEY=-4.75,SP=.4,V=13,BOARD=.3,PACE=[1.7,1.5,1.35,1.25];   // PACE: seconds allowed per car, less on every level
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 class Lot{
@@ -83,7 +83,7 @@ class Lot{
    if(run<=0){col=1-col;run=col?1+Math.floor(R()*2):2+Math.floor(R()*4)}run--;
    Object.assign(c,{col,cap:c.len*4,st:'lot',seats:0,pend:0,slot:-1,v:0,wp:null,bump:0,bd:0});
    const[px,py]=this.center(c);c.px=px;c.py=py;c.a=HEAD[c.dir];for(let i=0;i<c.cap;i++)this.queue.push(col)}
-  this.qi=0}
+  this.qi=0;this.time=Math.round(this.cars.length*PACE[Math.min(l,PACE.length-1)])}
  cellsOf(c){const o=[];for(let i=0;i<c.len;i++)o.push(c.dir%2===0?[c.x,c.y+i]:[c.x+i,c.y]);return o}
  pathOf(c){const o=[];
   if(c.dir===0)for(let y=c.y-1;y>=0;y--)o.push([c.x,y]);
@@ -109,7 +109,7 @@ class Lot{
   this.slots[s]=id;c.slot=s;for(const[a,b2]of this.cellsOf(c))this.occ[b2*this.C+a]=-1;
   c.st='drive';c.v=3;c.wp=this.route(c,s);this.taps++;this.ev.push({k:'go',id});return 1}
  left(){return this.queue.length-this.qi}
- update(dt){this.t+=dt;if(this.state!=='play')this.endT+=dt;
+ update(dt){this.t+=dt;if(this.state!=='play')this.endT+=dt;else this.time=Math.max(0,this.time-dt);
   for(const c of this.cars){if(c.bump>0)c.bump=Math.max(0,c.bump-dt*2.6);
    if(c.st!=='drive'&&c.st!=='leave')continue;c.v=Math.min(V,c.v+45*dt);let step=c.v*dt;
    while(step>0&&c.wp.length){const[tx,ty]=c.wp[0],dx=tx-c.px,dy=ty-c.py,d=Math.hypot(dx,dy);
@@ -126,7 +126,8 @@ class Lot{
    const c=this.cars[w.id];c.seats++;c.pend--;this.ev.push({k:'board',id:c.id});
    if(c.seats===c.cap){c.st='leave';c.v=1;this.slots[c.slot]=-1;c.wp=[[c.px,ROADY],[this.C+9,ROADY]];this.ev.push({k:'full',id:c.id,go:1})}}
   if(this.qi>=this.queue.length&&!this.walk.length&&this.cars.every(c=>c.st==='gone'||c.st==='leave')){this.state='win';this.ev.push({k:'win'})}
-  else if(!this.walk.length&&this.slots.every(s=>s>=0)&&this.cars.every(c=>c.st!=='drive')&&!this.cars.some(c=>c.st==='park'&&c.col===this.queue[this.qi]&&c.seats+c.pend<c.cap)){this.state='lose';this.ev.push({k:'lose'})}}
+  else if(!this.walk.length&&this.slots.every(s=>s>=0)&&this.cars.every(c=>c.st!=='drive')&&!this.cars.some(c=>c.st==='park'&&c.col===this.queue[this.qi]&&c.seats+c.pend<c.cap)){this.state='lose';this.ev.push({k:'lose'})}
+  else if(this.time<=0){this.state='lose';this.late=true;this.ev.push({k:'lose'})}}
  // The hint: the next car in the order the lot was built to clear, if it can go; else a free car of the first colour in line nobody has room for.
  next(){if(this.slots.indexOf(-1)<0)return -1;const m=this.cars.filter(c=>c.st==='lot'&&!this.blocker(c));if(!m.length)return -1;
   const k=this.cars.filter(c=>c.st==='lot').sort((a,b)=>b.id-a.id)[0];if(k&&!this.blocker(k))return k.id;
@@ -159,6 +160,15 @@ start(0);resize();
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
 function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+// a car pulling away: a low putter that swells and fades, muffled, with no hard edge at the start (a sharp one sounded like a gunshot)
+function engine(){if(!ac)return;const t=ac.currentTime+.01,d=.85,f=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+ f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(220,t);f.frequency.linearRampToValueAtTime(620,t+.4);f.frequency.linearRampToValueAtTime(300,t+d);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.14);g.gain.linearRampToValueAtTime(.09,t+.5);g.gain.linearRampToValueAtTime(0,t+d);
+ p.gain.value=.65;l.type='sine';l.frequency.setValueAtTime(17,t);l.frequency.linearRampToValueAtTime(38,t+d);lg.gain.value=.35;l.connect(lg).connect(p.gain);l.start(t);l.stop(t+d);
+ for(const[k,type]of[[1,'sawtooth'],[1.51,'triangle'],[.5,'sawtooth']]){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(62*k,t);o.frequency.linearRampToValueAtTime(132*k,t+.45);o.frequency.linearRampToValueAtTime(110*k,t+d);o.connect(f);o.start(t);o.stop(t+d)}
+ f.connect(p).connect(g).connect(out)}
+// a soft two-note chime as it stops in its spot
+function soft(f,d,v,at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.01+at;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.025);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
 // sound starts inside a real tap (touchend or click; pointerdown doesn't count on iPhones), same as the castle game.
 // A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
 const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
@@ -180,7 +190,7 @@ function toScreen(x,y){x-=cam.x;y-=cam.y;const c=Math.cos(ROT),s=Math.sin(ROT);r
 addEventListener('pointerdown',e=>{if(e.target.closest('#end'))return;
  if(intro>=0){intro=-1;return}
  const[x,y]=toWorld(e.clientX,e.clientY),id=game.carAt(x,y);if(id<0)return;const n=game.tap(id);idle=0;
- if(n){firstHint=false;const c=game.cars[id];sfx(80,.4,'sawtooth',.06,2.6);sfx(160,.3,'square',.025,2.2);noise(.1,.22,300);navigator.vibrate?.(12);
+ if(n){firstHint=false;const c=game.cars[id];engine();navigator.vibrate?.(12);
   for(let i=0;i<5;i++)parts.push({k:'smoke',x:c.px-Math.cos(c.a)*c.len*.45+(R()-.5)*.4,y:c.py-Math.sin(c.a)*c.len*.45+(R()-.5)*.4,r:.2+R()*.2,t:0,life:.6+R()*.3})}});
 $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 
@@ -188,7 +198,7 @@ function onEvents(){for(const e of game.ev){const c=e.id!=null?game.cars[e.id]:n
  if(e.k==='block'){sfx(392,.12,'square',.05);setTimeout(()=>sfx(330,.16,'square',.05),130);shake=.12;navigator.vibrate?.([20,40,20]);
   const b=game.cars[e.by];parts.push({k:'bang',x:b.px,y:b.py,t:0,life:.5});angry(2)}
  if(e.k==='full'&&!e.go){sfx(180,.18,'square',.04);parts.push({k:'text',x:c.px,y:c.py,t:0,life:.9,s:tr('noRoom')})}
- if(e.k==='park'){noise(.05,.06,1200);sfx(220,.06,'triangle',.05)}
+ if(e.k==='park'){soft(440,.16,.04);soft(587,.2,.035,.07)}
  if(e.k==='board'){sfx(700+c.seats*90,.05,'sine',.035)}
  if(e.k==='full'&&e.go){sfx(520,.08,'triangle',.06,1.5);setTimeout(()=>sfx(780,.1,'triangle',.05),70);for(let i=0;i<8;i++)parts.push({k:'spark',x:c.px,y:c.py,vx:(R()-.5)*4,vy:(R()-.5)*4,t:0,life:.5})}
  if(e.k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.18,'triangle',.06),i*110));flash=.6}
@@ -277,6 +287,12 @@ function hud(){cx.setTransform(dpr,0,0,dpr,0,0);const t=tr('level',{n:level+1});
  const n=String(game.left()),w=cx.measureText(n).width+50;cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(W-14-w,14,w,36,18);cx.fill();
  cx.fillStyle='#ffb34f';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
 
+// the clock in the middle; the last ten seconds are red and tick
+let tickAt=99;function clockHud(){const n=Math.ceil(game.time),low=n<=10&&game.state==='play',t=Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),k=low?1+.1*Math.max(0,1-(Math.ceil(game.time)-game.time)*4):1;
+ if(low&&n>0&&n<tickAt){sfx(880,.07,'sine',.07)}tickAt=low?n:99;
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.save();cx.translate(W/2,34);cx.scale(k,k);cx.font='900 22px "Apple SD Gothic Neo",system-ui,sans-serif';cx.fillStyle=low?'#e0262c':'rgba(29,35,48,.85)';cx.beginPath();cx.roundRect(-48,-21,96,42,21);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,0,1);cx.restore();
+ if(low){const q=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.7);q.addColorStop(0,'rgba(224,38,44,0)');q.addColorStop(1,`rgba(224,38,44,${.22+.12*Math.sin(T*8)})`);cx.fillStyle=q;cx.fillRect(0,0,W,H)}}
+
 /* the opening: close on the crowd yelling at the empty slots, then pull back to the whole lot */
 const INTRO=3;
 let last=performance.now(),T=0;
@@ -293,7 +309,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  snow(dt);
  if(intro>=0){if(intro>.25&&intro<1.5){const[x,y]=toScreen(close.x-.6,ROPEY-1.5);bubble(x,y,'HEY! MOVE!',clamp((intro-.25)*5,0,1)*(1+Math.sin(intro*14)*.03))}
   if(intro>1.2)firstTip(clamp((intro-1.2)*5,0,1))}
- else{hud();
+ else{hud();clockHud();
   if(level===0&&game.qi===0&&game.state==='play')firstTip(1);
   if(game.state==='play'&&(firstHint||idle>4)){const id=game.next();if(id>=0){const c=game.cars[id],[x,y]=toScreen(c.px,c.py);hand(x,y,T)}}
   if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?1:1.2))showEnd()}
@@ -301,8 +317,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 function showEnd(){endShown=true;const win=game.state==='win';parent.postMessage({adslop:win?'win':'lose',l:level},'*');
- $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=tr(win?'win':'lose');
- $('endP').textContent=win?tr('winP',{n:level+1,cars:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');$('end').style.display='flex'}
+ $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=tr(win?'win':game.late?'late':'lose');
+ $('endP').textContent=win?tr('winP',{n:level+1,cars:game.taps}):tr(game.late?'lateP':'loseP');$('endB').textContent=tr(win?'next':'retry');$('end').style.display='flex'}
 intro=0;
 requestAnimationFrame(frame);
 </script>
