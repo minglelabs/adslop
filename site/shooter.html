@@ -118,7 +118,7 @@ class Ranks{
    // the line holds together: every lane keeps abreast of the lanes beside it, so it bends in long waves and never breaks up into spikes
    let av=0,k=0;for(let i=Math.max(0,c-W);i<=Math.min(NL-1,c+W);i++){av+=F[i];k++}av/=k;
    if(r&&at&&r.q-a.q<2.5){const e=av-r.q,s=Math.sign(e)*Math.min(Math.max(0,Math.abs(e)-.5)*5*dt,6*dt),v=Math.max(o.low-r.q,Math.min(o.top-a.q,s));r.q+=v;a.q+=v}
-   if(r&&at&&r.q-a.q<2.5){const g=Math.min(r.q-a.q-1,9*dt);if(g>0){const vr=o.vr(r.q),k=vr/(vr+o.vb(B.length));r.q-=g*k;a.q+=g*(1-k)}}
+   if(r&&at&&r.q-a.q<2.5){const g=Math.min(r.q-a.q-1,9*dt);if(g>0){const vr=o.vr(r.q),k=vr/(vr+o.vb(B.length));r.q-=g*k;a.q+=g*(1-k)}const v=a.q-o.top;if(v>0){a.q-=v;r.q-=v}}
    else{if(r)r.q=Math.max(o.low,r.q-o.rs*(r.q<av-1.2?.2:1)*dt/slope(r.q));if(at)a.q=Math.min(o.top,a.q+o.bs*dt/slope(a.q));
     if(r&&a){if(at){if(a.q>r.q-1)a.q=r.q-1}else if(a.q>r.q-1)a.q=r.q-1}}
    for(let i=1;i<R.length;i++){const m=R[i];m.q=Math.max(R[i-1].q+1,m.q-3*dt/slope(m.q))}
@@ -134,11 +134,13 @@ return{Ranks}})();
 
 /* Cannon mode. Distances are in road units: the cannon stands at z=0 and shoots toward -z. Pace and numbers were read off the ad.
    A soldier through the lower x20 gate becomes 20 men who walk up the pen between the gates; each of them becomes 20 more in the upper gate, spread over the whole width of the field: 400 men for one shot.
-   A lane has no more room than the field; the men who find it full wait behind the gate, up to QUE a lane. */
+   A lane has no more room than the field; the men who find it full wait behind the gate, up to QUE a lane.
+   The push is the same everywhere on the way: a side that is stronger at the gate is stronger at the far end, and nothing but a boss stops the line. A man who marches through the x99 gate brings 98 more up the corridor. The second boss falling wins. */
 const CANNON=(()=>{
 const Z1=-4.6,Z2=-9.4,Z99=-19.6,ZFAR=-64, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor (the ad's proportions, the sand is 11.44 wide)
  PEN=2.35,LANE=2.8,BOXZ=-4.85,          // half width between the gate posts; the gold boxes start this far from the middle; their front face
  NL=52,TOPQ=46,BACK=82,START=61,QUE=12,TIMES=20,   // lanes; the place at the x99 gate; the last place kept as men; where red stands at first; men a lane keeps waiting; both gates multiply by this
+ GOAL=TOPQ+12,                          // as far up the corridor as the line goes while a boss still has to be met
  BOSSES=2,BHP=[1800,2300],BOSS_T=35,STRIKE=2.6,ARMX=3.2,ARMZ=3.4;   // bosses; their health in blows; when the first sets out; seconds between two swings of the lance and what one swing reaches
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*clamp(k,0,1);
 // places: 0 just above the upper gate, TOPQ at the x99 gate, then the narrow corridor; below 0 the pen and the road to the cannon
@@ -156,7 +158,7 @@ class Cannon{
   this.box={L:10,R:300};this.lit=[false,false,false];
   this.shots=[];                                 // soldiers in flight {x,z}
   this.pen=[];                                   // men walking up between the two gates {x,z,j,a}
-  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:()=>START});this.wait=new Int32Array(NL);this.turn=0;
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:()=>START});this.wait=new Int32Array(NL);this.more=new Int32Array(NL);this.bf=0;this.turn=0;
   this.boss=null;this.downs=0;this.rest=0}       // downs = bosses beaten, rest = seconds before the next may come
  get n(){return this.army.n}
  lineZ(){return zAt(this.army.f)}
@@ -166,9 +168,9 @@ class Cannon{
  // one man of the pen steps through the upper gate as TIMES men, one in every lane in turn
  rise(){for(let i=0;i<TIMES;i++){const c=this.turn=(this.turn+23)%NL;if(this.wait[c]<QUE)this.wait[c]++}}
  update(dt){const A=this.army,won=this.downs>=BOSSES;
-  const o={rs:won?.6:1.9,bs:2.3,low:-26,top:this.state==='flood'?BACK:TOPQ-1,dry:this.state==='flood',
-   vr:q=>(q>0?.5+4.5*Math.pow(Math.min(1,q/TOPQ),3):.6)*(1+.02*this.t)*(won?.15:1)*(this.boss&&this.boss.on&&this.boss.hp>0?2.4:1),
-   vb:n=>.4+.06*Math.min(n,40),worth:()=>won?8:1.8/(1+.01*this.t)*(this.boss&&this.boss.on&&this.boss.hp>0?.65:1),cd:()=>.16,
+  const o={rs:won?.6:1.9,bs:2.3,low:-26,top:this.state==='flood'?BACK:GOAL,dry:this.state==='flood',
+   vr:()=>2.1*(1+.004*this.t)*(won?.15:1)*(this.boss&&this.boss.on&&this.boss.hp>0?2.4:1),
+   vb:n=>(.4+.33*Math.min(n,6))*(1+.15*this.gun),worth:()=>won?8:1.6*(this.boss&&this.boss.on&&this.boss.hp>0?.65:1),cd:()=>.16,
    hit:c=>{const b=this.boss;if(b&&b.on&&b.hp>0&&Math.abs((c+.5)/NL*2-1)*5.5<2.6)b.hp-=1}};
   if(this.state==='flood'){this.t+=dt;A.step(dt,o);this.fill();if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
   if(this.state==='smash'){this.t+=dt;A.step(dt,o);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
@@ -197,19 +199,24 @@ class Cannon{
   this.fill();
   // the boss walks down the corridor, takes his place right behind the line and swings his lance over it
   if(this.boss&&this.boss.hp<=0&&!won&&(this.boss.gone-=dt)<=0){this.boss=null;this.rest=5}
+  {let q=0;for(const l of A.lanes)q+=l.blue.length?l.blue[0].q:0;this.bf=q/NL}   // how far up blue stands; a boss sets out at once when blue comes through the x99 gate
+  if(this.downs&&this.bf>TOPQ+2)this.rest=Math.min(this.rest,1);
   const b=this.boss;
-  if(!b&&!won&&(this.rest-=dt)<=0&&(this.downs||this.t>=BOSS_T)){const hp=BHP[this.downs];this.boss={z:Z99-11,hp,max:hp,on:false,next:STRIKE};this.ev.push({k:'boss'})}
+  if(!b&&!won&&(this.rest-=dt)<=0&&(this.downs||this.t>=BOSS_T||this.bf>TOPQ+2)){const hp=BHP[this.downs];this.boss={z:Z99-11,hp,max:hp,on:false,next:STRIKE};this.ev.push({k:'boss'})}
   if(b&&b.hp>0){const to=lz-1.1;
    if(!b.on){b.z+=2.4*dt;if(b.z>=to){b.on=true;this.ev.push({k:'bossOn'})}}
    else{b.z+=clamp(to-b.z,-2*dt,2.4*dt);
     if((b.next-=dt)<=0){b.next=STRIKE;this.ev.push({k:'sweep',z:b.z});A.kill((x,z)=>(x/ARMX)**2+((z-b.z)/ARMZ)**2<1,false)}}}
   A.step(dt,o);
   if(b&&b.hp<=0&&b.gone===undefined)this.fell();
-  if(this.downs>=BOSSES&&A.f>=TOPQ-3){this.state='flood';this.end=3.2;this.lit[2]=true;A.kill(()=>true,true);this.ev.push({k:'flood'});return}
+  if(this.downs>=BOSSES){this.state='flood';this.end=3.2;this.lit[2]=true;A.kill(()=>true,true);this.ev.push({k:'flood'});return}
   let at=0;for(const l of A.lanes)if(l.red.length&&zAt(l.red[0].q)>-1.6)at++;
   if(at>5||b&&b.on&&b.hp>0&&b.z>-3){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!(b&&b.on&&b.hp>0)})}}
  clash(x,n){const h=this.army,c=clamp(Math.round((x/4.4+.5)*NL),0,NL-1);for(let i=0;i<n;i++){const l=h.lanes[(c+i)%NL];if(l.red.length)h.fall(c,l.red.shift(),true)}}
- fill(){this.army.lanes.forEach((l,c)=>{if(!this.wait[c])return;const B=l.blue,z=B[B.length-1];if(l.red.length&&l.red[0].q<1.2)return;if(!z||z.q>=1){this.wait[c]--;B.push({q:0,j:this.rnd(),t0:this.t})}})}}
+ fill(){this.army.lanes.forEach((l,c)=>{const B=l.blue;
+   for(const m of B){if(m.q<=TOPQ)break;if(!m.k){m.k=1;this.more[c]=Math.min(990,this.more[c]+98);if(!this.lit[2]){this.lit[2]=true;this.ev.push({k:'lit',i:2})}}}
+   for(let z=B[B.length-1];z&&this.more[c]&&z.q>=TOPQ+1;){this.more[c]--;B.push(z={q:z.q-1,j:this.rnd(),t0:this.t,k:1})}
+   if(!this.wait[c])return;const z=B[B.length-1];if(l.red.length&&l.red[0].q<1.2)return;if(!z||z.q>=1){this.wait[c]--;B.push({q:0,j:this.rnd(),t0:this.t})}})}}
 /* Plays by itself: one barrel on the left box first, then keeps the field stocked and spends the rest on the 300 box. */
 const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;if(g.boss&&g.box.R<140&&g.army.f>12)return 4;
  const low=g.n<(BOT.c?1800:800)||g.army.f<14;BOT.c=low;return low?0:4};
