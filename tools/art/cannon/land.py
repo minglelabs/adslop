@@ -8,12 +8,14 @@ from kit import *
 P44 = math.radians(44.8)
 CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0, 0, -9.1), tall=(-.172, .172, -.345, .235), wide=(-.50, .50, -.225, .225)),
            cliff=dict(eye=(.08, 20.29, 16.69), at=(.08, 0, -6.72), tall=(-.315, .315, -.70, .55), wide=(-.86, .86, -.52, .45)),
-           snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.39, .39, -.68, .78), wide=(-.95, .95, -.53, .58)))
+           snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.39, .39, -.68, .78), wide=(-.95, .95, -.53, .58)),
+           siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
 def daylight(): world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 5, '#fff1dc')
 def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
+def gorge(): world('#e8e6f0', .62, .4); sun((.43, -1, -.13), 1.55, 3.5, '#fffaf2')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
     n = node(m, 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; g = node(m, 'ShaderNodeNewGeometry'); link(m, g.outputs['Position'], n.inputs['Vector']); return n.outputs[0]
@@ -59,9 +61,9 @@ def capped(m, side):
     """another colour on its upright faces"""
     q = bsdf(m).inputs['Base Color']; was = q.links[0].from_socket; g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Normal'], s.inputs[0]); e = node(m, 'ShaderNodeMapRange'); e.inputs[1].default_value = .25; e.inputs[2].default_value = .8; link(m, s.outputs[2], e.inputs[0]); link(m, mixc(m, side, was, e.outputs[0]), q); return m
 def along(m, axis, stops):
-    """a colour by where the point lies on one axis of the game: stops = (x or z, colour)"""
-    g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); a, b = stops[0][0], stops[-1][0]; e = node(m, 'ShaderNodeMapRange'); e.inputs[1].default_value = a if axis == 'x' else -a; e.inputs[2].default_value = b if axis == 'x' else -b
-    link(m, s.outputs[0 if axis == 'x' else 1], e.inputs[0]); return ramp(m, e.outputs[0], [((p-a)/(b-a), c) for p, c in stops])
+    """a colour by where the point lies on one axis of the game: stops = (x, y or z, colour)"""
+    g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); a, b = stops[0][0], stops[-1][0]; e = node(m, 'ShaderNodeMapRange'); k = -1 if axis == 'z' else 1; e.inputs[1].default_value = a*k; e.inputs[2].default_value = b*k
+    link(m, s.outputs['xzy'.index(axis)], e.inputs[0]); return ramp(m, e.outputs[0], [((p-a)/(b-a), c) for p, c in stops])
 # ---- shapes
 def ground(x0, x1, z0, z1, m, y=0., n=1): return mesh([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [(0, 1, 2, 3)], m)
 def patch(p, m, y):
@@ -254,6 +256,58 @@ def snow(far=False):
     for x, z, q in [(-7.75, -.45, .34), (9.6, -6.5, .3), (-9.9, 7, .35), (7.3, 6.3, .3)]+[((1 if r.random() < .5 else -1)*(9+20*r.random()), 14-20*r.random(), .2+.3*r.random()) for _ in range(12)]:
         if abs(x) < yard(z)+1.4 and z < -8: continue
         shard((x, q*.22, z), (q*1.25, q*.62, q), (r.random()*20-10, r.random()*360, 0), RK, r, 14)
-MAPS = dict(sand=sand, cliff=cliff, snow=snow); LIGHT = dict(snow=winter)
+# half the width of the fourth map's field at each z, from the gates to the far end. The same numbers stand in site/shooter.html (SIEGE: HW)
+FIELD = [(1.22, -3.95), (1.24, -4.75), (1.45, -5.05), (1.80, -5.30), (2.35, -5.55), (3.3, -5.70), (4.8, -5.87), (5.75, -6.15), (6.2, -6.5), (6.5, -7.1), (6.98, -8.0), (7.46, -9.1), (8.0, -10.5), (8.7, -12.6), (8.9, -14.5), (8.98, -18), (9.03, -26), (9.3, -40)]
+ROADSIDE = [(44, -2.22), (3.52, -2.22), (3.24, -2.13), (3.07, -1.90), (3.02, -1.55), (3.04, .4), (3.18, 3.0), (3.30, 6.0), (3.5, 12), (3.9, 30)]
+def along_line(pts, step=.07):
+    """a smooth line through the points, one point every step, with the direction to its left (seen from above with z down the page)"""
+    p = np.asarray(pts, float); q = [p[0]]
+    for a, b in zip(p, p[1:]):
+        n = max(1, int(np.linalg.norm(b-a)/.5)); q += [a+(b-a)*(i+1)/n for i in range(n)]
+    f, L = walk(spline(np.array(q), 6)); n = int(L/step); P = np.array([f(L*i/n) for i in range(n+1)]); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; return P, np.stack([t[:, 1], -t[:, 0]], 1), np.linspace(0, L, n+1)
+def wavy(s, r, *w):
+    """a value that wanders along a line: w = (length of a wave, how far it goes)"""
+    o = np.zeros(len(s))
+    for l, a in w: q = r.random(int(s[-1]/l)+3)*2-1; i = (s/l).astype(int); f = s/l-i; f = f*f*(3-2*f); o += a*(q[i]+(q[i+1]-q[i])*f)
+    return o
+def outline_field(lines, rect, k, reach=1.6):
+    """for every point of rect (k points per unit): how far the nearest of the lines is, and which way (x) that line's own side points"""
+    x0, x1, z0, z1 = rect; w, h = int((x1-x0)*k), int((z1-z0)*k); X, Z = np.meshgrid(x0+(np.arange(w)+.5)/k, z0+(np.arange(h)+.5)/k); D = np.full((h, w), 9., np.float32); S = np.zeros((h, w), np.float32)
+    for P, N in lines:
+        q = abs(P[:, 0]) < x1+1; N = N[q][::3]; P = P[q][::3]
+        for a, b, c in zip(P, P[1:], N):
+            lo, hi = np.minimum(a, b)-reach, np.maximum(a, b)+reach; i0, i1 = [int(np.clip((v-z0)*k, 0, h)) for v in (lo[1], hi[1])]; j0, j1 = [int(np.clip((v-x0)*k, 0, w)) for v in (lo[0], hi[0])]
+            if i1 <= i0 or j1 <= j0: continue
+            u, v = X[i0:i1, j0:j1]-a[0], Z[i0:i1, j0:j1]-a[1]; d = b-a; t = np.clip((u*d[0]+v*d[1])/max(1e-9, d@d), 0, 1); l = np.hypot(u-t*d[0], v-t*d[1]); m = l < D[i0:i1, j0:j1]; D[i0:i1, j0:j1][m] = l[m]; S[i0:i1, j0:j1][m] = c[0]
+    return X, Z, D, S
+def laid(m, name, a, rect):
+    """a picture of values laid over the ground, x to the right and z down the page"""
+    x0, x1, z0, z1 = rect; g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); c = node(m, 'ShaderNodeCombineXYZ')
+    for i, lo, hi in ((0, x0, x1), (1, -z1, -z0)): r = node(m, 'ShaderNodeMapRange'); r.inputs[1].default_value = lo; r.inputs[2].default_value = hi; link(m, s.outputs[i], r.inputs[0]); link(m, r.outputs[0], c.inputs[i])
+    t = node(m, 'ShaderNodeTexImage', image=image(name, a, False), extension='EXTEND'); link(m, c.outputs[0], t.inputs[0]); return t.outputs[0]
+def siege(far=False):
+    """a sand road between low snow banks, a gate through the bank across it, and a field that widens behind. Lengths as in the fourth map of site/shooter.html"""
+    r = rng(21); H = .95; R = (-18, 18, -42, 32); mir = lambda l: [(-x, z) for x, z in l]; smooth = lambda v: v*v*(3-2*v)
+    F = [(44, -3.95), (1.72, -3.95), (1.50, -3.99), (1.34, -4.09), (1.25, -4.26), (1.22, -4.48)]+FIELD[1:]
+    banks = [along_line(l)+(k, c) for l, k, c in ((F, -1, [(44, -40)]), (mir(F), 1, [(-44, -40)]), (ROADSIDE, 1, [(44, 30)]), (mir(ROADSIDE), -1, [(-44, 30)]))]
+    X, Z, D, S = outline_field([(P, N*k) for P, N, s, k, c in banks], R, 20); wv = noise2(*D.shape, (74, 36), 5, 3)-.5
+    # snow: white along its rounded edge, a shade greyer on top
+    SNOW = mat('snow', '#f3f3f7', .95, 0, .1); c = ramp(SNOW, noise(SNOW, .42, 3, .5), [(.30, '#d9d9e3'), (.55, '#e2e2ec'), (.8, '#e7e7f0')]); c = mixc(SNOW, c, '#fafafd', laid(SNOW, 'rim', smooth(np.clip(1-D/(.85+.8*wv), 0, 1))*np.where(Z > -3, .55, .9), R)); link(SNOW, c, bsdf(SNOW).inputs['Base Color']); bumpy(SNOW, (noise(SNOW, .55, 2, .45), .13), (noise(SNOW, 2.6, 2, .4), .008))
+    ICE = mat('ice', '#6d7cb4', .55, 0, .35); c = along(ICE, 'y', [(0, '#e4e8f6'), (.10, '#b6bfe6'), (.30, '#8090cf'), (.58, '#5a6bb4'), (.85, '#43539b')]); c = mixc(ICE, c, ramp(ICE, noise(ICE, 1.5, 3, .6), [(.3, '#8e8e8e'), (.5, '#bcbcbc'), (.7, '#e0e0e0')]), .7, 'OVERLAY'); link(ICE, c, bsdf(ICE).inputs['Base Color']); bumpy(ICE, (noise(ICE, 2.6, 4, .55), .05), (noise(ICE, 14, 3, .6), .008))
+    for P, N, s, k, close in banks:
+        N = N*k; n = len(P); lip = wavy(s, r, (.95, .055), (.33, .022)); out = wavy(s, r, (1.3, .055), (.42, .022)); hump = wavy(s, r, (2.6, .035)); v = []
+        for i, (o, y, l, h) in enumerate([(.06, H-.02, 1, 0), (-.03, H-.08, 1, 0), (-.075, H-.04, .8, 0), (-.085, H+.01, .3, .3), (-.055, H+.055, 0, .7), (.02, H+.09, 0, 1), (.13, H+.118, 0, .6), (.30, H+.13, 0, 0)]): q = P+N*(o+out*(i < 6))[:, None]; v += list(zip(q[:, 0], y+lip*l+hump*h, q[:, 1]))
+        mesh(v, [(a*n+i, a*n+i+1, (a+1)*n+i+1, (a+1)*n+i) for a in range(7) for i in range(n-1)], SNOW, smooth=70); patch([tuple(q) for q in P+N*.30]+close, SNOW, H+.13)
+        i = 0   # the wall under it: blocks of blue ice, none quite in line with the next
+        while i < n-1:
+            e = min(n-1, i+int((1.5+1.5*r.random())/.07)); e = n-1 if n-1-e < 10 else e; m = e-i+1; d = .02+(r.random()-.5)*.03; w = np.minimum(1, np.minimum(np.arange(m), m-1-np.arange(m))*1.4); f = d+.045*(1-np.sqrt(np.maximum(0, 1-(1-w)**2))); v = []
+            for y, b in ((-.05, -.035), (.12, -.01), (.5, 0), (H, .01)): q = P[i:e+1]+N[i:e+1]*(f+b)[:, None]; v += [(x, y, z) for x, z in q]
+            mesh(v, [(a*m+j, a*m+j+1, (a+1)*m+j+1, (a+1)*m+j) for a in range(3) for j in range(m-1)], ICE, smooth=50); i = e
+    # sand, and the snow that has drifted onto it: thin where the sun falls on it, thicker at the foot of the wall by the gate and in the shade of a bank
+    K = np.clip(1-D/(.60+.40*wv), 0, 1)**1.5*.95; foot = np.clip((abs(X)-1.3)/.5, 0, 1)*(abs(Z+3.6) < .8); K = np.maximum(K, foot*smooth(np.clip(1-(D-.12)/(.42+.3*wv), 0, 1))*.95)
+    e = np.clip((-S-.25)/.5, 0, 1); K = np.maximum(K, np.clip((.50+.14*wv-D)/.14, 0, 1)*.9*e*np.where(Z < -5, .45, 1))
+    SAND = mat('sand', '#f2d3b2', .95, 0, .15); c = along(SAND, 'z', [(-40, '#ebccaf'), (-14, '#eccdb0'), (-4, '#efd1b3'), (0, '#ecccac'), (3, '#e2bf9e'), (6, '#d8b391'), (10, '#cfa885'), (30, '#c49d7a')]); c = mixc(SAND, c, ramp(SAND, noise(SAND, .35, 3, .5), [(.3, '#b4b4b4'), (.5, '#bcbcbc'), (.7, '#c4c4c4')]), .4, 'OVERLAY')
+    link(SAND, mixc(SAND, c, '#eeeef5', laid(SAND, 'dust', K, R)), bsdf(SAND).inputs['Base Color']); bumpy(SAND, (noise(SAND, .9, 3, .5), .04), (noise(SAND, 24, 2, .5), .003)); ground(-60, 60, -60, 60, SAND, 0)
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege); LIGHT = dict(snow=winter, siege=gorge)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)

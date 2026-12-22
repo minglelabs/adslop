@@ -123,31 +123,29 @@ def tower():
     # the bed of the cart
     for z in (-.50, .50): B(2.75, .17, .12, .10, .42, z, W); B(2.75, .05, .14, .10, .525, z, W3)
     for x in (-1.1, -.5, .3, .9, 1.4): B(.12, .13, 1.0, x, .40, 0, W2)
-    for i in range(6): B(1.26, .05, .152, -.62, .545, -.405+i*.162, DK, bev=.012)
-    B(.06, .10, 1.06, -1.25, .56, 0, W3)
+    for i in range(3): B(1.26, .05, .315, -.62, .545, (i-1)*.32, DK, bev=.008)
+    B(.07, .11, 1.08, -1.25, .56, 0, W3); B(1.30, .07, .06, -.60, .58, -.50, W3); B(1.30, .07, .06, -.60, .58, .50, W3)
     for x in (-.95, .18, 1.30):
         cyl(.05, .05, 1.35, ST2, root, T(x, .29, -.675)@R('x', 90), 14, .01)
         for k in (1, -1):
-            M = T(x, .29, k*.62)@R('x', k*90); r = .29 if x != .18 else .22; ring(r*.70, r, .12, W2 if x != .18 else W, root, M, 32, .03); cyl(r*.72, r*.72, .05, BK, root, M@T(0, .02, 0), 28); cyl(.085, .085, .16, ST, root, M, 18, .03)
-            for a in range(0, 180, 45): B_ = box(r*1.5, .05, .055, W3, root, M@T(0, .075, 0)@R('y', a), .012)
-            ring(r*.94, r*1.03, .05, ST2, root, M@T(0, .035, 0), 32, .01)
+            M = T(x, .29, k*.62)@R('x', k*90); r = .29 if x != .18 else .22; ring(r*.78, r, .15, W2, root, M, 32, .03); cyl(r*.80, r*.80, .10, W, root, M@T(0, .01, 0), 28); cyl(.075, .06, .19, ST2, root, M, 16, .02)
+            for a in range(0, 360, 72): cyl(r*.19, r*.19, .02, BK, root, M@R('y', a+20)@T(r*.50, .098, 0), 12)
     # the prow: an iron-bound board leaning forward, three beaks
     M = T(-1.34, .52, 0)@R('z', 16); box(.12, .56, 1.12, ST2, root, M, .03);
     for y in (-.22, .22): box(.16, .07, 1.16, ST, root, M@T(0, y, 0), .02)
     for z in (-.55, .55): box(.17, .60, .08, ST, root, M@T(0, 0, z), .02)
-    for z, y in ((-.36, .02), (0, .10), (.36, -.06)):
-        Q = M@T(-.05, y-.05, z)@R('z', 98); v = [(-.17, 0, -.14), (.17, 0, -.14), (.17, 0, .14), (-.17, 0, .14), (0, .62, 0), (0, .10, .0)]; o = mesh(v, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], ST, root, Q); bevel(o, .012, 2, 20); box(.40, .06, .34, ST2, root, Q@T(0, .02, 0), .015)
+    for z, y, a in ((-.37, .10, -9), (.02, .02, 0), (.39, -.10, 9)): Q = M@T(-.04, y-.05, z)@R('y', a)@R('z', 97); cyl(.205, .185, .08, ST2, root, Q, 16, .02); spike(.18, .56, ST, root, Q@T(0, .05, 0), 14)
     # the tower: four leaning posts with cross beams, a boxed upper room, a rim with a floor inside
-    cart = root; root = named('top', cart); place(root, T(0, .5, 0)@S(1, 1.3, 1)@T(0, -.5, 0))
-    lo, hi = .39, .30; y0, y1 = .50, 1.26; cx = .50
+    cart = root; root = named('top', cart); cx = .50; place(root, T(cx-.10, .5, 0)@S(.80, 1.3, .80)@T(-cx, -.5, 0))
+    lo, hi = .39, .30; y0, y1 = .50, 1.26
     for a in (-1, 1):
         for b in (-1, 1): tube([(cx+a*lo, y0, b*lo), (cx+a*hi, y1, b*hi)], .055, W, root, None, 8)
     for y, m in ((.60, W), (.92, W3), (1.26, W)):
         s_ = lo+(hi-lo)*(y-y0)/(y1-y0)
         for b in (-1, 1): B(s_*2+.16, .085, .085, cx, y, b*s_, m); B(.085, .085, s_*2+.16, cx+b*s_, y, 0, m)
-    for i in range(4): B(.13, .64, .03, cx-.22+i*.147, .90, .30, DK, bev=.008, rx=-6); B(.03, .64, .13, cx+.30, .90, -.22+i*.147, DK, bev=.008); B(.03, .64, .13, cx-.30, .90, -.22+i*.147, DK, bev=.008)
+    for i in range(4): B(.13, .64, .03, cx-.22+i*.147, .90, .30, W2, bev=.008, rx=-6); B(.03, .64, .13, cx+.30, .90, -.22+i*.147, W2, bev=.008); B(.03, .64, .13, cx-.30, .90, -.22+i*.147, W2, bev=.008)
     for i in range(4):
-        for b in (-1, 1): B(.150, .50, .05, cx-.236+i*.157, 1.55, b*.33, W if i % 2 else DK, bev=.012); B(.05, .50, .150, cx+b*.33, 1.55, -.236+i*.157, W if i % 2 else DK, bev=.012)
+        for b in (-1, 1): B(.150, .50, .05, cx-.236+i*.157, 1.55, b*.33, W if i % 2 else W2, bev=.012); B(.05, .50, .150, cx+b*.33, 1.55, -.236+i*.157, W if i % 2 else W2, bev=.012)
     for a in (-1, 1):
         for b in (-1, 1): B(.10, .62, .10, cx+a*.34, 1.56, b*.34, W3)
     for y in (1.33, 1.80):
@@ -155,9 +153,9 @@ def tower():
     B(.62, .04, .62, cx, 1.70, 0, DK)
     for b in (-1, 1): B(.92, .13, .11, cx, 1.90, b*.40, ST2, bev=.025); B(.11, .13, .92, cx+b*.40, 1.90, 0, ST2, bev=.025)
     for a in (-1, 1):
-        for b in (-1, 1): B(.15, .20, .15, cx+a*.40, 1.93, b*.40, ST, bev=.03)
-    # two spears that stick out over the deck, a ladder that leans on the back
-    for z in (-.18, .20): cyl(.026, .026, .60, W2, root, T(cx-.30, 1.50, z)@R('z', 90), 10); spike(.065, .30, ST, root, T(cx-.86, 1.50, z)@R('z', 90), 12)
+        for b in (-1, 1): B(.13, .16, .13, cx+a*.40, 1.905, b*.40, ST2, bev=.025)
+    # a short beak over the deck, a ladder that leans on the back
+    cyl(.055, .055, .14, ST2, root, T(cx-.38, 1.56, -.04)@R('z', 90), 10); spike(.10, .36, ST, root, T(cx-.50, 1.56, -.04)@R('z', 90), 12)
     for b in (-1, 1): tube([(1.55, .50, b*.30), (cx+.34, 1.30, b*.24)], .05, W3, root, None, 8); tube([(1.45, .52, b*.46), (cx+.30, .62, b*.42)], .045, W, root, None, 8)
     for i in range(6): t = (i+.5)/6; B(.10, .035, .56-.1*t, 1.55+(cx+.34-1.55)*t, .53+.78*t, 0, DK, 34, .01)
     root = cart; B(.50, .12, 1.06, 1.42, .47, 0, W2); B(.12, .26, 1.10, 1.52, .47, 0, W, bev=.03); return root
