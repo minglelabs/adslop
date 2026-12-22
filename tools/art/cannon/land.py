@@ -1,5 +1,6 @@
 """The ground of the cannon game's maps, lit in Cycles and seen by the game's own camera:
-  blender -b --factory-startup -P land.py -- <map> <cut> <out.png> [points per unit of slope] [samples]
+  blender -b --factory-startup -P land.py -- <map>[-far] <cut> <out.png> [points per unit of slope] [samples]
+-far is only what lies behind and below the road (water, rocks, the chasm): the game shows it where the view has slid past the edge of the road.
 The game lays the picture back over a few plain boxes with the same outlines (site/shooter.html, land()), so soldiers can walk behind walls and the view can pan a little.
 A cut is a window [x0, x1, y0, y1] in slopes (sideways or up divided by distance) as the camera at EYE sees it while looking at AT. The game's numbers must match CAM below."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -76,15 +77,20 @@ def shard(at, size, tilt, m, r, n=16):
     for p in q: b.verts.new(V(p))
     bmesh.ops.convex_hull(b, input=b.verts); me = bpy.data.meshes.new('shard'); b.to_mesh(me); b.free(); o = bpy.data.objects.new('shard', me); bpy.context.scene.collection.objects.link(o); me.materials.append(m); place(o, T(*at)@R('y', tilt[1])@R('z', tilt[2])@R('x', tilt[0])@S(*size)); return o
 # ---- the maps
-def sand():
+def sand(far=False):
     """a sand road between grass and slate walls, standing in deep dark water. Lengths as in MODES.cannon"""
-    r = rng(7); Z1, Z2, Z99, FAR, BOT = -4.6, -9.4, -19.6, -64, 26; SW, CW, WALL, CWALL, PW = 5.72, 2.6, 6.34, 3.12, 2.68; WATER = '#22323f'
-    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#676d7c', '#565c6a', '#767c8a'), ('#6e7483', '#5d6371', '#7d8391'), ('#616776', '#515764', '#707684')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7, 1), WATER, -.9, -5.5)
+    r = rng(7); Z1, Z2, Z99, FAR, BOT = -4.6, -9.4, -19.6, -64, 26; SW, CW, WALL, CWALL, PW, IN = 5.72, 2.6, 6.34, 3.12, 2.68, .25; WATER = '#22323f'
+    if not far: sand_road(r, Z1, Z2, Z99, FAR, BOT, SW, CW, WALL, CWALL, PW, IN, WATER)
+    RK = fogged(stony('rock', '#4c5a66', '#424f5a', '#586672', .4, 1), WATER, -1.4, -6.0); r = rng(11)
+    for at, size, tilt in (((4.6, -3.6, Z99-7.5), (1.2, 2.6, 4.6), (12, 14, -20)), ((6.4, -5.2, Z99-3.5), (1.4, 3.0, 3.6), (-8, -18, -26)), ((4.6, -4.4, Z99-20), (1.2, 2.8, 5.0), (6, 8, -18)), ((8.4, -6.0, Z99+5), (1.3, 3.0, 3.4), (0, 24, -30)), ((-4.6, -4.8, Z99-13), (1.0, 2.8, 2.0), (12, -30, 24)), ((-8.0, -5.6, Z99+2), (1.1, 2.6, 1.6), (0, 20, 30)), ((8.6, -6.2, Z99-30), (2.0, 3.2, 6), (4, 14, -24)), ((-11, -6.6, 4), (1.6, 2.6, 3), (0, 20, 24)), ((11, -6.6, -6), (1.6, 2.6, 4), (0, -12, -24))): shard(at, size, tilt, RK, r, 14)
+    ground(-130, 130, -170, 60, glowing('water', [(.30, '#1b2a37'), (.52, WATER), (.75, '#293c4b')], .045), -10.5)
+def sand_road(r, Z1, Z2, Z99, FAR, BOT, SW, CW, WALL, CWALL, PW, IN, WATER):
+    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#717787', '#5f6573', '#818795'), ('#787e8e', '#666c7b', '#888e9c'), ('#6b7181', '#5a606e', '#7b818f')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7, 1), WATER, -.9, -5.5)
     SAND = sandy(); GR = mat('grass', '#5f7a34', .85, 0, .2, sheen=.2); link(GR, ramp(GR, noise(GR, 5, 4, .6), [(.3, '#42562a'), (.5, '#536a31'), (.72, '#6a7d3c')]), bsdf(GR).inputs['Base Color']); bumpy(GR, (noise(GR, 22, 3, .6), .03)); BL = mat('blades', '#657d3a', .7, 0, .3)
-    ground(-WALL, WALL, Z99, BOT, GR, -.004); ground(-CWALL, CWALL, FAR, Z99+.02, GR, -.004)
+    ground(-WALL, WALL, Z99, Z2, GR, -.004); ground(-WALL+IN, WALL-IN, Z2, BOT, GR, -.004); ground(-CWALL, CWALL, FAR, Z99+.02, GR, -.004)
     # the sand, frayed where the grass begins
-    t = .25; L = ragged((-SW, BOT), (-SW, Z2+.62), 1, r); R_ = ragged((SW, Z2+.62), (SW, BOT), 1, r); patch(L+ragged((-SW+.05, Z2+.72), (-PW-.32, Z2+.72), 1, r)+[(-PW, Z2+.3), (-PW, Z2-.1), (PW, Z2-.1), (PW, Z2+.3)]+ragged((PW+.32, Z2+.72), (SW-.05, Z2+.72), 1, r)+R_, SAND, 0)
-    l2 = ragged((-SW, Z2-.42), (-SW, Z99+.1), 1, r); r2 = ragged((SW, Z99+.1), (SW, Z2-.42), 1, r); b2 = ragged((SW-.05, Z2-.50), (PW+.2, Z2-.44), 1, r)+[(PW-.1, Z2-.05), (-PW+.1, Z2-.05)]+ragged((-PW-.2, Z2-.44), (-SW+.05, Z2-.50), 1, r); patch(l2+r2+b2, SAND, .001)
+    t = .25; S2 = SW-IN; L = ragged((-S2, BOT), (-S2, Z2+.52), 1, r); R_ = ragged((S2, Z2+.52), (S2, BOT), 1, r); patch(L+ragged((-S2+.05, Z2+.60), (-PW-.28, Z2+.60), 1, r)+[(-PW, Z2+.3), (-PW, Z2-.1), (PW, Z2-.1), (PW, Z2+.3)]+ragged((PW+.28, Z2+.60), (S2-.05, Z2+.60), 1, r)+R_, SAND, 0)
+    l2 = ragged((-SW, Z2-.62), (-SW, Z99+.1), 1, r); r2 = ragged((SW, Z99+.1), (SW, Z2-.62), 1, r); b2 = ragged((SW-.05, Z2-.70), (PW+.2, Z2-.64), 1, r)+[(PW-.1, Z2-.05), (-PW+.1, Z2-.05)]+ragged((-PW-.2, Z2-.64), (-SW+.05, Z2-.70), 1, r); patch(l2+r2+b2, SAND, .001)
     l3 = ragged((-CW, Z99+.2), (-CW, FAR), 1, r); r3 = ragged((CW, FAR), (CW, Z99+.2), 1, r); patch(l3+r3, SAND, .002)
     e = [p for q in (L, R_, l2, r2, b2, l3[:160], r3[-160:]) for p in q]; tufts([(x+(r.random()-.5)*.08, z+(r.random()-.5)*.1) for x, z in e if r.random() < .8 and abs(x) > PW-.3], BL, r)
     tufts([(s*(SW+.05+r.random()*.32), z) for s in (-1, 1) for z in np.arange(Z99, BOT, .05) if r.random() < .3], BL, r, .04, .10, 5)
@@ -93,13 +99,10 @@ def sand():
         x, z = (r.random()*2-1)*(SW-.4), r.random()*(BOT-6-Z99)+Z99
         if abs(z-Z2) < 1.0: continue
         for k in range(int(r.integers(1, 3))): q = .035+.05*r.random(); shard((x+k*.12, q*.35, z+k*.05), (q*1.3, q*.8, q), (r.random()*40, r.random()*360, 0), peb[int(r.integers(3))], r, 12)
-    H = .62; w = .50
-    for s in (-1, 1): stones((s*WALL, BOT), (s*WALL, Z99-.1), H, w, ms, r); stones((s*CWALL, Z99+.1), (s*CWALL, FAR), H, w, ms, r); stones((s*PW, Z1-.02), (s*PW, Z2-.02), H, .42, ms, r, .95); stones((s*(WALL-.26), Z2), (s*(PW+.22), Z2), H, .42, ms, r, .95)
+    H = .46; w = .50
+    for s in (-1, 1): stones((s*WALL, Z2+.27), (s*WALL, Z99-.1), H, w, ms, r, .72); stones((s*(WALL-IN), BOT), (s*(WALL-IN), Z2+.28), H, w, ms, r, .72); stones((s*CWALL, Z99+.1), (s*CWALL, FAR), H, w, ms, r, .72); stones((s*PW, Z1-.02), (s*PW, Z2+.27), H, .36, ms, r, .72); stones((s*(WALL-.26), Z2), (s*(PW-.18), Z2), H, .54, ms, r, .72)
     # what the road stands on, and the rocks around it, sinking into the dark
     for x0, x1, z0, z1 in ((-WALL-.24, WALL+.24, Z99-.1, BOT), (-CWALL-.24, CWALL+.24, FAR, Z99)): box(x1-x0, 7, z1-z0, under, None, T((x0+x1)/2, -3.62, (z0+z1)/2))
-    RK = fogged(stony('rock', '#5f6e7a', '#53616d', '#6c7b87', .4, 1), WATER, -1.4, -6.2)
-    for at, size, tilt in (((4.6, -3.6, Z99-7.5), (1.2, 2.6, 4.6), (12, 14, -20)), ((6.4, -5.2, Z99-3.5), (1.4, 3.0, 3.6), (-8, -18, -26)), ((4.6, -4.4, Z99-20), (1.2, 2.8, 5.0), (6, 8, -18)), ((8.4, -6.0, Z99+5), (1.3, 3.0, 3.4), (0, 24, -30)), ((-4.6, -4.8, Z99-13), (1.0, 2.8, 2.0), (12, -30, 24)), ((-8.0, -5.6, Z99+2), (1.1, 2.6, 1.6), (0, 20, 30)), ((8.6, -6.2, Z99-30), (2.0, 3.2, 6), (4, 14, -24)), ((-11, -6.6, 4), (1.6, 2.6, 3), (0, 20, 24)), ((11, -6.6, -6), (1.6, 2.6, 4), (0, -12, -24))): shard(at, size, tilt, RK, r, 14)
-    ground(-130, 130, -170, 60, glowing('water', [(.30, '#1b2a37'), (.52, WATER), (.75, '#293c4b')], .045), -10.5)
 MAPS = dict(sand=sand)
 if __name__ == '__main__':
-    name, cut, out, *r = args(); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); daylight(); MAPS[name](); view(CAM[name], cut, px); render(out)
+    name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); daylight(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)
