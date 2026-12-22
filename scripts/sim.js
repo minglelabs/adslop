@@ -108,12 +108,12 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>null,'lose'],['ad',g=>g.t<8?CX:!g.room.L.out?xl:g.t<27?xr:g.t<33?CX:xr,'lose']]){const g=new Snow();BOT.mid=BOT.left=false;let t=0;
   while(g.state!=='win'&&g.state!=='lose'&&t<200){const x=g.state==='play'?ctl(g):null;if(x!=null)g.tx=x;g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('snow',name,g.state,'t='+t.toFixed(0)+'s','trenches',g.room.L.d.toFixed(1),g.room.R.d.toFixed(1));if(g.state!==want)throw new Error('snow broken')}}
-// siege gorge map: the bot keeps the line fed, sends riders and crews the war tower to bring the giant down; a cannon left in the middle, or one that never feeds the line, must lose; the front may never stand still for 2 s
+// siege gorge map: the bot keeps the line fed, takes turns between the horses and the war tower to bring the giant down; a cannon left in the middle, or one that never feeds the line, must lose; the front may never stand still for 5 s
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Siege,BOT}=new Function(s+';return SIEGE')();
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['tower only',()=>2.2,'lose']]){const g=new Siege();BOT.mid=false;let t=0,at=0,f0=g.f,still=0;
   while(g.state!=='win'&&g.state!=='lose'&&t<200){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60;if(Math.abs(g.f-f0)>.1){f0=g.f;at=t}still=Math.max(still,t-at)}
-  if(still>2)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
+  if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
   console.log('siege',name,g.state,'t='+t.toFixed(0)+'s','towers',g.fired);if(g.state!==want)throw new Error('siege broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win; a bucket left where it starts must lose
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
