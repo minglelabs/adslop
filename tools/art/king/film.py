@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 SRC, ROOT = sys.argv[1], sys.argv[2]; LAST = int(sys.argv[3]) if len(sys.argv) > 3 else 281; OUT = os.path.join(ROOT, 'site/assets/king'); FPS = 30
 X0, Y0, X1, Y1 = -510, -250, 1160, 1030; PX = 650/720
-CUT = dict(tall=(-20, -250, 670, 1030), wide=(-510, -30, 1160, 850))
+CUT = dict(tall=(-20, -250, 670, 1030), wide=(-510, -165, 1160, 780))
 def noise(n, k, seed):
     r = np.random.default_rng(seed); a = np.zeros((n, n)); amp = 1.
     for i in range(4): g = r.random((k*2**i+1,)*2); a += amp*np.asarray(Image.fromarray((g*255).astype(np.uint8)).resize((n, n), Image.BICUBIC))/255.; amp *= .55
@@ -22,7 +22,8 @@ def born():
         while f < K[-1, 0]: o.append((f, np.interp(f, K[:, 0], K[:, 1])+r.normal()*D['spread'], np.interp(f, K[:, 0], K[:, 2])+r.normal()*D['spread']*.28, D['size']*r.uniform(.7, 1.3), D['life']*r.uniform(.7, 1.3), D['a']*r.uniform(.6, 1.1), D['rise'], int(r.integers(6)), int(r.integers(4)))); f += D['every']
     return o
 P = born(); CAM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'intro_cam.json')))['B']
-def pic(s, f): return np.asarray(Image.open('%s/film/%s%03d.png' % (SRC, s, f)).convert('RGB')).astype(np.float32)
+SIZE = Image.open('%s/film/B%03d.png' % (SRC, LAST)).size          # every frame shows the same window; a stray one may be a point narrower
+def pic(s, f): i = Image.open('%s/film/%s%03d.png' % (SRC, s, f)).convert('RGB'); return np.asarray(i if i.size == SIZE else i.resize(SIZE, Image.LANCZOS)).astype(np.float32)
 def dust(im, f):
     k = im.shape[1]/(X1-X0)
     for f0, px, py, size, life, a, rise, n, turn in P:

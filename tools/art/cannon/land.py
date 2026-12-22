@@ -36,9 +36,11 @@ def bumpy(m, *hs):
     link(m, last, bsdf(m).inputs['Normal'])
 def sandy(name='sand', a='#b09a7f', b='#bba489', spot='#a99175'):
     m = mat(name, a, .95, 0, .2); c = ramp(m, noise(m, .42, 4, .55), [(.34, a), (.66, b)]); c = mixc(m, c, spot, ramp(m, noise(m, 3.1, 3, .6), [(.60, '#000000'), (.80, '#4a4a4a')])); link(m, c, bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 1.4, 4, .5), .05), (noise(m, 26, 2, .5), .004)); return m
-def stony(name, c, d, l, k=1.):
-    """slate: c its colour, d and l what it varies between"""
-    m = mat(name, c, .82, 0, .3); q = ramp(m, noise(m, 2.3*k, 5, .62), [(.30, d), (.5, c), (.74, l)]); link(m, q, bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 5*k, 5, .6), .02), (noise(m, 38*k, 2, .5), .003)); return m
+def stony(name, c, d, l, k=1., side=.42):
+    """slate: c its colour, d and l what it varies between; its upright faces are darker by side, the way the ad paints its walls"""
+    m = mat(name, c, .82, 0, .3); q = ramp(m, noise(m, 2.3*k, 5, .62), [(.30, d), (.5, c), (.74, l)])
+    if side < 1: g = node(m, 'ShaderNodeNewGeometry'); z = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Normal'], z.inputs[0]); q = mixc(m, q, ramp(m, z.outputs[2], [(.25, '#%02x%02x%02x' % ((round(255*side**(1/2.2)),)*3)), (.8, '#ffffff')]), 1., 'MULTIPLY')
+    link(m, q, bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 5*k, 5, .6), .02), (noise(m, 38*k, 2, .5), .003)); return m
 def fogged(m, c, y0, y1):
     """sinks into the colour c between the heights y0 (still clear) and y1 (gone)"""
     t = m.node_tree; out = [n for n in t.nodes if n.type == 'OUTPUT_MATERIAL'][0]; g = node(m, 'ShaderNodeNewGeometry'); s = node(m, 'ShaderNodeSeparateXYZ'); link(m, g.outputs['Position'], s.inputs[0]); r = node(m, 'ShaderNodeMapRange'); r.inputs[1].default_value = y0; r.inputs[2].default_value = y1; link(m, s.outputs[2], r.inputs[0])
@@ -77,7 +79,7 @@ def shard(at, size, tilt, m, r, n=16):
 def sand():
     """a sand road between grass and slate walls, standing in deep dark water. Lengths as in MODES.cannon"""
     r = rng(7); Z1, Z2, Z99, FAR, BOT = -4.6, -9.4, -19.6, -64, 26; SW, CW, WALL, CWALL, PW = 5.72, 2.6, 6.34, 3.12, 2.68; WATER = '#22323f'
-    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#5d6370', '#4d525f', '#6b717d'), ('#646a77', '#545a67', '#727884'), ('#575c69', '#484d5a', '#656b77')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7), WATER, -.9, -5.5)
+    ms = [stony('slate%d' % i, *q) for i, q in enumerate((('#676d7c', '#565c6a', '#767c8a'), ('#6e7483', '#5d6371', '#7d8391'), ('#616776', '#515764', '#707684')))]; under = fogged(stony('under', '#4a505c', '#3c424e', '#575d69', .7, 1), WATER, -.9, -5.5)
     SAND = sandy(); GR = mat('grass', '#5f7a34', .85, 0, .2, sheen=.2); link(GR, ramp(GR, noise(GR, 5, 4, .6), [(.3, '#42562a'), (.5, '#536a31'), (.72, '#6a7d3c')]), bsdf(GR).inputs['Base Color']); bumpy(GR, (noise(GR, 22, 3, .6), .03)); BL = mat('blades', '#657d3a', .7, 0, .3)
     ground(-WALL, WALL, Z99, BOT, GR, -.004); ground(-CWALL, CWALL, FAR, Z99+.02, GR, -.004)
     # the sand, frayed where the grass begins
@@ -95,7 +97,7 @@ def sand():
     for s in (-1, 1): stones((s*WALL, BOT), (s*WALL, Z99-.1), H, w, ms, r); stones((s*CWALL, Z99+.1), (s*CWALL, FAR), H, w, ms, r); stones((s*PW, Z1-.02), (s*PW, Z2-.02), H, .42, ms, r, .95); stones((s*(WALL-.26), Z2), (s*(PW+.22), Z2), H, .42, ms, r, .95)
     # what the road stands on, and the rocks around it, sinking into the dark
     for x0, x1, z0, z1 in ((-WALL-.24, WALL+.24, Z99-.1, BOT), (-CWALL-.24, CWALL+.24, FAR, Z99)): box(x1-x0, 7, z1-z0, under, None, T((x0+x1)/2, -3.62, (z0+z1)/2))
-    RK = fogged(stony('rock', '#5f6e7a', '#53616d', '#6c7b87', .4), WATER, -1.4, -6.2)
+    RK = fogged(stony('rock', '#5f6e7a', '#53616d', '#6c7b87', .4, 1), WATER, -1.4, -6.2)
     for at, size, tilt in (((4.6, -3.6, Z99-7.5), (1.2, 2.6, 4.6), (12, 14, -20)), ((6.4, -5.2, Z99-3.5), (1.4, 3.0, 3.6), (-8, -18, -26)), ((4.6, -4.4, Z99-20), (1.2, 2.8, 5.0), (6, 8, -18)), ((8.4, -6.0, Z99+5), (1.3, 3.0, 3.4), (0, 24, -30)), ((-4.6, -4.8, Z99-13), (1.0, 2.8, 2.0), (12, -30, 24)), ((-8.0, -5.6, Z99+2), (1.1, 2.6, 1.6), (0, 20, 30)), ((8.6, -6.2, Z99-30), (2.0, 3.2, 6), (4, 14, -24)), ((-11, -6.6, 4), (1.6, 2.6, 3), (0, 20, 24)), ((11, -6.6, -6), (1.6, 2.6, 4), (0, -12, -24))): shard(at, size, tilt, RK, r, 14)
     ground(-130, 130, -170, 60, glowing('water', [(.30, '#1b2a37'), (.52, WATER), (.75, '#293c4b')], .045), -10.5)
 MAPS = dict(sand=sand)

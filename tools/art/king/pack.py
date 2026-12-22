@@ -12,7 +12,7 @@ def noise(n, f, seed):
     return (o-o.min())/(o.max()-o.min())
 # the castle: a wide cut for lying screens and a tall one for phones; the mask says what stands in front of the stones and the serpent
 X0, Y0, P = -510, -340, 2.2; a, f = im('lay/all.png').convert('RGB'), im('lay/front.png'); m = f.getchannel('A'); art['cut'] = {}
-for n, (x0, y0, x1, y1) in dict(wide=(-510, -30, 1160, 850), tall=(-20, -340, 670, 1060)).items():
+for n, (x0, y0, x1, y1) in dict(wide=(-510, -165, 1160, 780), tall=(-20, -340, 670, 1060)).items():
     c = tuple(round(v) for v in ((x0-X0)*P, (y0-Y0)*P, (x1-X0)*P, (y1-Y0)*P)); c = (c[0], c[1], c[0]+(c[2]-c[0])//8*8, c[1]+(c[3]-c[1])//8*8); art['cut'][n] = [round(c[0]/P+X0, 2), round(c[1]/P+Y0, 2), round(c[2]/P+X0, 2), round(c[3]/P+Y0, 2)]
     jobs += [(a.crop(c), 'castle_'+n, .64, 86), (m.crop(c), 'front_'+n, .64, 88)]
 # light on the stones' plane, brightest = 1
