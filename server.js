@@ -104,6 +104,13 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/wool')return send(200,wool,maker.HEADERS);
   if(url==='/p/net')return send(200,net,maker.HEADERS);
   if(url==='/p/pour')return send(200,pour,maker.HEADERS);
+  // the ads the home cards play: files in data/ads/cards, never in the repository. Safari only plays video that answers byte ranges.
+  const ad=url.match(/^\/ads\/([a-z]+)\.mp4$/);
+  if(ad)return fs.stat(path.join(DIR,'ads/cards',ad[1]+'.mp4'),(e,st)=>{if(e)return send(404);
+    const f=path.join(DIR,'ads/cards',ad[1]+'.mp4'),r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||''),a=r?+r[1]:0,b=r&&r[2]?Math.min(+r[2],st.size-1):st.size-1,h={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'max-age=3600'};
+    if(a>b)return send(416,'',{'Content-Range':'bytes */'+st.size});
+    res.writeHead(r?206:200,{'X-Content-Type-Options':'nosniff',...h,'Content-Length':b-a+1,...(r?{'Content-Range':`bytes ${a}-${b}/${st.size}`}:{})});
+    if(req.method==='HEAD')return res.end();fs.createReadStream(f,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res)});
   if(url==='/health')return send(200,'ok');
   if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
   if(url==='/stats'){
