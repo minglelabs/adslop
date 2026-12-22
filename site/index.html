@@ -632,7 +632,8 @@ function start(k,l=0,mode){if(GAMES[k].url){kind=k;level=l;return playMade(GAMES
 // Views: home (ad rail) -> find (attach) -> play. The browser's back button moves between them.
 let view='home',madeUrl=null;
 // A fresh iframe each time: pointing the old one at a new address adds a step to the browser history, and then leaving takes two presses.
-function load(url){const old=$('frame'),f=old.cloneNode(false);f.removeAttribute('src');if(url)f.src=url;old.replaceWith(f)}
+// our own games (/p/...) load their pictures from this server; only made ones (/g/...) are boxed in
+function load(url){const old=$('frame'),f=old.cloneNode(false);f.removeAttribute('src');if(url?.startsWith('/p/'))f.removeAttribute('sandbox');else f.setAttribute('sandbox','allow-scripts');if(url)f.src=url;old.replaceWith(f)}
 function paint(v){view=v;for(const x of['home','find','play'])$(x).hidden=x!==v;if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='home')arrows()}
 function go(v){if(v===view)return;history.pushState({v},'');paint(v)}
 history.replaceState({v:'home'},'');

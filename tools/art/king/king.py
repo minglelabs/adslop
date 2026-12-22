@@ -66,7 +66,7 @@ class King:
     def ik(a, w, l1, l2, pole):
         d = w-a; L = min(np.linalg.norm(d), (l1+l2)*.995); u = nrm(d); x = (l1*l1-l2*l2+L*L)/(2*L); h = math.sqrt(max(l1*l1-x*x, 0)); q = np.asarray(pole, float); q = nrm(q-u*(q@u)); return a+u*x+q*h, a+u*L
 
-    def pose(self, x=0, y=FLOOR, z=70, yaw=0, tilt=None, pelvis=((0, 48, 0), (0, 0, 0)), chest=(0, 0, 0), chest_off=(0, 0, 0), head=(0, 0, 0), look=(0, 0), hands=None, feet=None, face='face', brows=0., swing=(0, 0, 0), elbows=None, knees=None, squash=1., blink=0., scale=1.):
+    def pose(self, x=0, y=FLOOR, z=70, yaw=0, tilt=None, pelvis=((0, 48, 0), (0, 0, 0)), chest=(0, 0, 0), chest_off=(0, 0, 0), head=(0, 0, 0), look=(0, 0), hands=None, feet=None, face='face', brows=0., swing=(0, 0, 0), elbows=None, knees=None, squash=1., blink=0., scale=1., arm=1., neck=(0, 0, 0)):
         """angles in degrees, places in his own axes. hands / feet: his left then his right: (place, rotation matrix or angles, kind)"""
         self.clear(); c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); R = np.array([[c, 0, s], [0, -1, 0], [s, 0, -c]])
         R = R if tilt is None else R @ euler(*tilt); self.root = (R*scale, np.array([x, y, z], float)); g = self
@@ -75,7 +75,7 @@ class King:
         def center(h):
             h = np.asarray(h, float)[..., None]; a = 2*h**3-3*h**2+1; b = h**3-2*h**2+h; c_ = -2*h**3+3*h**2; d = h**3-h**2; o = a*Pp+b*m0+c_*Pc+d*m1; lo = np.minimum(h, 0); hi = np.maximum(h-1, 0); return np.where(h < 0, Pp+m0*lo, np.where(h > 1, Pc+m1*hi, o))
         def axes(h): k = S(np.asarray(h, float))[..., None, None]; A = Rp*(1-k)+Rc*k; x_ = A[..., :, 0]; x_ = x_/np.linalg.norm(x_, axis=-1, keepdims=True); z_ = A[..., :, 2]; z_ = z_-x_*(z_*x_).sum(-1, keepdims=True); return x_, z_/np.linalg.norm(z_, axis=-1, keepdims=True)
-        hs = [-.25, -.08, .08, .20, .32, .46, .62, .76, .86, .93, .98, 1.02, 1.08]; rx = [16.5, 17.2, 17.8, 17.6, 18.2, 18.8, 18.6, 18.4, 18.6, 17.2, 13.2, 8.2, 6.6]; rz = [14, 14.6, 15.2, 15.4, 16.4, 17.0, 15.6, 14.2, 12.8, 11.4, 9.2, 7.4, 6.4]; fz = [0, .2, .6, 1.2, 2.0, 2.4, 1.6, .6, 0, -.4, -.4, 0, .4]
+        hs = [-.25, -.08, .08, .20, .32, .46, .62, .76, .86, .93, .98, 1.02, 1.08]; rx = [18.5, 19.4, 20.2, 20.0, 20.6, 21.2, 21.0, 20.8, 20.8, 19.0, 14.2, 8.6, 6.8]; rz = [17, 17.8, 18.6, 19.0, 20.2, 20.6, 19.4, 18.0, 16.0, 13.6, 10.4, 7.8, 6.6]; fz = [0, .4, 1.0, 1.8, 2.8, 3.0, 2.0, .6, -.4, -.8, -.6, 0, .4]
         def tor(h, f, extra=0., ex=None):
             """a point on the trunk at height h (0 hips, 1 neck), angle f from the front towards his left"""
             h = np.asarray(h, float); X, Zz = axes(h); a = np.interp(h, hs, rx)+extra; b = np.interp(h, hs, rz)+(extra if ex is None else ex); q = np.interp(h, hs, fz); w = np.sin(f); v = np.cos(f); w = np.sign(w)*np.abs(w)**.92; v = np.sign(v)*np.abs(v)**.92
@@ -92,9 +92,20 @@ class King:
             p0, A = front(hb, 0, .2); g.surf('button', np.array([[p0+A @ np.array((2.55*math.sin(t)*math.cos(a), 2.55*math.sin(t)*math.sin(a), 1.7*math.cos(t))) for a in np.linspace(0, 2*math.pi, 20, endpoint=False)] for t in np.linspace(0.01, 1.75, 10)]), hx('#f9ad14'), 'gold')
         q = np.array([.86, .875, .91, .96, 1.0, 1.03]); e = np.array([-.4, 1.3, 1.9, 2.2, 2.0, .2]); w = np.linspace(0, 2*math.pi, 64, endpoint=False); dip = (np.cos(w)*.5+.5)**3*.10; g.surf('collar', tor(q[:, None]-dip*np.linspace(1, .1, 6)[:, None], w*np.ones((6, 1)), e[:, None]), hx('#e9a90c'), 'cloth', sub=1)
         # the coat: open at the front, hanging free below the hips
-        n, k = 40, 57; c_ = np.linspace(0, 1, n); hh = 1.0-c_*1.44; op = np.interp(c_, [0, .12, .35, .62, .8, 1], [.46, .54, .66, .74, .84, .96]); f = op[:, None]+(2*math.pi-2*op[:, None])*np.linspace(0, 1, k)
+        n, k = 40, 57; c_ = np.linspace(0, 1, n); hh = 1.0-c_*1.31; op = np.interp(c_, [0, .12, .35, .62, .8, 1], [.46, .54, .66, .74, .84, .96]); f = op[:, None]+(2*math.pi-2*op[:, None])*np.linspace(0, 1, k)
         ext = np.interp(c_, [0, .05, .14, .5, .72, 1.0], [1.6, 2.0, 2.2, 2.6, 4.0, 8.6]); swg = S((c_-.62)/.38)[:, None, None]*(np.asarray(swing, float)); fold = S((c_-.55)/.45)[:, None]*(1.05*np.sin(f*7+.6)+.7*np.sin(f*11.3+2)); fold = fold+.35*np.sin(f*5+c_[:, None]*14)*S((c_-.1)/.2)[:, None]
         coat = tor(np.maximum(hh, -.42)[:, None]*np.ones(k), f, ext[:, None]+fold)+swg; low = np.maximum(-.02-hh, 0)[:, None, None]*H; grav = np.array(pelvis_down(Rp, tilt)); coat = coat+low*(grav-(-up0))*.75
+        # the coat lies over his legs instead of cutting through them
+        feet = feet or [((8.5, 9.4, 0), (0, 8, 0)), ((-8.5, 9.4, 0), (0, -8, 0))]; legs = []
+        for i, sd in enumerate((1, -1)):
+            a = Pp+Rp @ np.array((sd*8.2, -3, 0.)); kn, an = g.ik(a, np.asarray(feet[i][0], float), 20.5, 20.5, np.array(knees[i] if knees else (sd*.12, .1, 1.), float)); legs.append((a, kn, an, g.bend(a, kn, an, 26, .3)))
+        axis = center(np.maximum(hh, -.42))[:, None, :]+low*(grav-(-up0))*.75+swg; o = coat-axis; o = o-up0*(o @ up0)[..., None]; o = o/np.maximum(np.linalg.norm(o, axis=-1, keepdims=True), 1e-6); need = np.zeros(coat.shape[:2])
+        for _, _, _, p_ in legs:
+            N = len(p_); rad = np.interp(np.arange(N)/(N-1), [0, .33, .56, .66, 1], [10.0, 10.4, 9.6, 8.6, 8.0])+1.5
+            for j in range(4, N, 2): v = coat-p_[j]; b = (v*o).sum(-1); cc = (v*v).sum(-1)-rad[j]**2; di = b*b-cc; t = np.where(di > 0, -b+np.sqrt(np.maximum(di, 0)), 0); need = np.maximum(need, np.where(b > -9, t, 0))
+        need *= S((c_-.42)/.12)[:, None]; need = np.clip(need, 0, 13)
+        for _ in range(3): q = np.pad(need, 1, mode='edge'); need = np.maximum(need*.96, (q[:-2, 1:-1]+q[2:, 1:-1]+q[1:-1, :-2]+q[1:-1, 2:]+2*need)/6)
+        coat = coat+o*need[..., None]
         ins = coat-(coat-center(np.maximum(hh, -.42))[:, None, :]-swg)*.055; g.surf('coat', np.concatenate([coat, ins[::-1]]), np.concatenate([np.broadcast_to(red, coat.shape), np.broadcast_to(wine*.8, coat.shape)]), 'cloth', False, 1)
         def trim(line, r, name, seed):
             L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); N = max(8, int(L[-1]/.9)); s_ = np.linspace(0, L[-1], N); p_ = np.stack([np.interp(s_, L, line[:, i]) for i in range(3)], 1); rg = np.random.default_rng(seed); j = rg.normal(size=(N, 28))*.16+.35*np.sin(s_*.55+seed)[:, None]*.6
@@ -110,24 +121,23 @@ class King:
         # arms
         hands = hands or [((30, 62, 6), (0, 0, 0), 'open'), ((-30, 62, 6), (0, 0, 0), 'open')]; Xc, Zc = axes(np.array([.86])); sh = center(np.array([.87]))[0]
         for i, sd in enumerate((1, -1)):
-            a = sh+Xc[0]*sd*14.5-Zc[0]*.5; w0 = np.asarray(hands[i][0], float); pole = np.array(elbows[i] if elbows else (sd*.5, -.8, -.6), float); el, wr = g.ik(a, w0, 23, 22, pole); p_ = g.bend(a, el, wr); N = len(p_)
-            puff = p_[:int(N*.56)]; band = np.clip(np.linspace(0, 1, 12), 0, 1); L = np.linspace(0, 1, len(puff)); g.limb('puff%d' % i, puff, lambda t, q: soft(t, [0, .22, .5, .78, .94, 1], [8.6, 9.2, 10.2, 9.3, 6.6, 5.0])*(1+.05*np.abs(np.sin(q*5))), lambda t, q: np.where((np.cos(q*5+.3) > .05)[:, None], hx('#f6e9e4'), hx('#c4121f')), 'cloth', 60)
-            roll = puff[int(len(puff)*.20):int(len(puff)*.42)]; g.limb('roll%d' % i, roll, lambda t, q: 9.4+2.4*math.sin(math.pi*np.clip(t, .02, .98))**.6+.18*np.sin(q*9), hx('#f0b20e'), 'cloth', 40)
-            top = np.linspace(0, 1, 12)[:, None]; cap_ = a-nrm(el-a)*3; g.limb('cap%d' % i, cap_+(puff[int(len(puff)*.30)]-cap_)*top, lambda t, q: soft(t, [0, .1, .35, 1], [3.5, 7.2, 9.6, 10.2]), red, 'cloth', 40)
-            fore = p_[int(N*.52):]; g.limb('fore%d' % i, fore, lambda t, q: soft(t, [0, .14, .5, 1], [5.6, 6.7, 6.4, 5.0])+.16*np.sin(q*4+t*9), hx('#c4121f'), 'cloth', 32); cuff = p_[int(N*.93):]; g.limb('cuff%d' % i, cuff, lambda t, q: 4.8+1.5*math.sin(math.pi*np.clip(t, .03, .97))**.5, gold, 'cloth', 32)
+            a = sh+Xc[0]*sd*16.4-Zc[0]*.5; w0 = np.asarray(hands[i][0], float); pole = np.array(elbows[i] if elbows else (sd*.5, -.8, -.6), float); el, wr = g.ik(a, w0, 23*arm, 22*arm, pole); p_ = g.bend(a, el, wr); N = len(p_)
+            puff = p_[:int(N*.56)]; band = np.clip(np.linspace(0, 1, 12), 0, 1); L = np.linspace(0, 1, len(puff)); g.limb('puff%d' % i, puff, lambda t, q: soft(t, [0, .22, .5, .78, .94, 1], [9.6, 10.4, 11.6, 10.6, 7.4, 5.4])*(1+.05*np.abs(np.sin(q*5))), lambda t, q: np.where((np.cos(q*5+.3) > .05)[:, None], hx('#f6e9e4'), hx('#c4121f')), 'cloth', 60)
+            roll = puff[int(len(puff)*.20):int(len(puff)*.42)]; g.limb('roll%d' % i, roll, lambda t, q: 10.5+2.5*math.sin(math.pi*np.clip(t, .02, .98))**.6+.18*np.sin(q*9), hx('#f0b20e'), 'cloth', 40)
+            top = np.linspace(0, 1, 12)[:, None]; cap_ = a-nrm(el-a)*3; g.limb('cap%d' % i, cap_+(puff[int(len(puff)*.30)]-cap_)*top, lambda t, q: soft(t, [0, .1, .35, 1], [3.8, 8.0, 10.8, 11.4]), red, 'cloth', 40)
+            fore = p_[int(N*.52):]; g.limb('fore%d' % i, fore, lambda t, q: soft(t, [0, .14, .5, 1], [6.0, 7.3, 7.0, 5.4])+.16*np.sin(q*4+t*9), hx('#c4121f'), 'cloth', 32); cuff = p_[int(N*.93):]; g.limb('cuff%d' % i, cuff, lambda t, q: 5.2+1.5*math.sin(math.pi*np.clip(t, .03, .97))**.5, gold, 'cloth', 32)
             hr = hands[i][1]; dr = nrm(wr-el); A = hr if isinstance(hr, np.ndarray) else None
             if A is None: xx = dr; zz = nrm(np.cross(xx, (0, 1, 0)))*sd if abs(xx[1]) < .95 else np.array((0, 0, 1.)); yy = np.cross(zz, xx)*1; A = np.stack([xx, yy, zz], 1) @ euler(*hr)
             if sd < 0: A = A.copy()
             g.add(g.rigid('hand_'+hands[i][2], 'skin', sd < 0), A*1.16, wr+A[:, 0]*2.8)
         # legs
-        feet = feet or [((8.5, 9.4, 0), (0, 8, 0)), ((-8.5, 9.4, 0), (0, -8, 0))]
         for i, sd in enumerate((1, -1)):
-            a = Pp+Rp @ np.array((sd*8.2, -3, 0.)); w0 = np.asarray(feet[i][0], float); pole = np.array(knees[i] if knees else (sd*.12, .1, 1.), float); kn, an = g.ik(a, w0, 20.5, 20.5, pole); p_ = g.bend(a, kn, an, 26, .3); N = len(p_)
+            a, kn, an, p_ = legs[i]; N = len(p_)
             g.limb('thigh%d' % i, p_[:int(N*.66)], lambda t, q: soft(t, [0, .5, .85, 1], [10, 10.2, 9.0, 7.4])+.25*np.sin(q*5+t*7), blue, 'cloth', 32); g.limb('shaft%d' % i, p_[int(N*.60):], lambda t, q: np.interp(t, [0, 1], [7.0, 6.2]), hx('#7c2f22'), 'leather', 32)
             for u in (.63, .90): b_ = p_[int(N*u):int(N*u)+5]; g.limb('ring%d' % i, g.bend(b_[0], (b_[0]+b_[-1])/2, b_[-1], 8), lambda t, q, u=u: (7.4 if u < .8 else 6.5)+1.3*math.sin(math.pi*np.clip(t, .04, .96))**.5, gold, 'gold', 32)
             fr = feet[i][1]; g.add(g.rigid('boot', 'leather'), fr if isinstance(fr, np.ndarray) else euler(*fr), an)
         # head and crown
-        Rh = Rc @ euler(*head); Rh = Rh*.95; hp = Pc+Rc[:, 1]*5.5+Rh @ np.array((0, 14.5, 2.2)); g.add(g.rigid(face, 'skin'), Rh, hp)
+        Rh = Rc @ euler(*head); Rh = Rh*.95; hp = Pc+Rc @ (np.array((0, 4.4, 0))+neck)+Rh @ np.array((0, 14.5, 2.2)); g.add(g.rigid(face, 'skin'), Rh, hp)
         for nme, mt in (('beard', 'hair'), ('tache', 'hair'), ('hair', 'hair')): g.add(g.rigid(nme, mt), Rh, hp)
         g.add(g.rigid('brow', 'hair'), Rh, hp+Rh @ np.array((0, brows, 0)))
         def cap3(c0, r, ax, cap, m, col, sc=(1, 1, 1), n=24): ax = nrm(ax); u = nrm(np.cross(ax, (.3, 1, .2))); v = np.cross(ax, u); g.surf('eye', np.array([[hp+Rh @ (np.array(c0)+r*(ax*math.cos(t)+math.sin(t)*(u*math.cos(a)+v*math.sin(a)))*np.array(sc)) for a in np.linspace(0, 2*math.pi, n, endpoint=False)] for t in np.linspace(.001, math.pi*cap, 12)]), hx(col), m, flip=True)

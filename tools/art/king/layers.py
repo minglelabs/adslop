@@ -1,7 +1,7 @@
 """The still parts of the puzzle's screen: blender -P layers.py -- all|front|shade|wood out.png"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from world import *
-X0, X1, Y0, Y1, PPU = -510, 1160, -220, 1040, 2.2
+X0, X1, Y0, Y1, PPU = -510, 1160, -340, 1060, 2.2
 def shot(px, x0=X0, x1=X1, y0=Y0, y1=Y1):
     """the game's own camera, showing more to every side: the lens is shifted so that the vanishing point stays put"""
     s = bpy.context.scene; w, h = x1-x0, y1-y0; c = camera(CX, CY, w, h, DIST, px); m = max(w, h); c.data.shift_x = ((x0+x1)/2-CX)/h; c.data.shift_y = -((y0+y1)/2-CY)/h; return c

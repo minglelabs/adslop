@@ -39,7 +39,7 @@ def bricks(kind, ppu=5, cols=8, rows=16, w=88*PX, h=44.1*PX, seed=3):
     dx = np.abs((sx % w)-w/2); dy = np.abs((y % h)-h/2); e = np.minimum(w/2-dx, h/2-dy)       # distance to the brick's edge
     v = r.random((rows, cols)); u = r.random((rows, cols)); q = r.random((rows, cols))
     if kind == 'front':
-        base = np.array([204, 122, 24.]); dark = np.array([160, 98, 28.]); warm = np.array([210, 125, 20.]); line = np.array([104, 52, 8.])
+        base = np.array([216, 130, 24.]); dark = np.array([168, 103, 28.]); warm = np.array([221, 132, 20.]); line = np.array([104, 52, 8.])
     else:
         base = np.array([57, 38, 26.]); dark = np.array([44, 29, 20.]); warm = np.array([62, 41, 26.]); line = np.array([13, 7, 4.])
     streak = noise2(H, W, (4, 26), seed+1, 2); patch = noise2(H, W, (9, 9), seed+2, 2); fine = noise2(H, W, (30, 60), seed+4, 2)
@@ -70,13 +70,13 @@ def materials():
     M['yellow'] = mat('yellow', '#f4b80c', rough=.34, spec=.5, coat=.2)
     M['groove'] = mat('groove', '#6b3a08', rough=.9, spec=.1)
     b, w, h = band(); M['band'] = mat('band', rough=.5, spec=.3); tiled(M['band'], image('band', b), w, h, 487*PX, FLOOR, 'xy')
-    M['steel'] = mat('steel', '#dfe2e4', rough=.3, metal=.25, spec=.6)
+    M['steel'] = mat('steel', '#dfe8f4', rough=.3, metal=.25, spec=.6)
     M['shade'] = mat('shade', '#2b2723', rough=.6, spec=.3)
     M['spike'] = mat('spike', '#e6e2de', rough=.26, metal=.45, spec=.6)
-    M['chrome'] = mat('chrome', '#d9dde2', rough=.14, metal=1.)
-    M['copper'] = mat('copper', '#c87a17', rough=.36, metal=.25, coat=.3)
+    M['chrome'] = mat('chrome', '#c4c9ce', rough=.24, metal=.3, spec=.7)
+    M['copper'] = mat('copper', '#c98a1c', rough=.36, metal=.25, coat=.3)
     M['wood'] = mat('wood', '#6b4a36', rough=.7, spec=.2)
-    M['gate'] = mat('gate', '#5a3418', rough=.6, spec=.25)
+    M['gate'] = mat('gate', '#a8641c', rough=.5, spec=.3); M['bar'] = mat('bar', '#8a4c1e', rough=.5, spec=.3); M['void'] = mat('void', '#050302', rough=1, spec=0)
     M['iron'] = mat('iron', '#8f979c', rough=.34, metal=.6)
     return M
 
@@ -125,8 +125,8 @@ def arm(M, spikes=8):
     for i in range(spikes):
         y = (643+39*i)*PX
         for z in (30,):
-            add(lathe([(0, 1064*PX), (.35, 1064.6*PX), (5.3, 1149*PX), (5.3, 1150*PX)], M['spike'], 40, (0, y, z), 'x'))
-            add(lathe([(0, 1149*PX), (5.9, 1149*PX), (6.1, 1150*PX), (6.1, 1156*PX), (5.7, 1157*PX), (4.2, 1157*PX), (4.2, 1174*PX)], M['yellow'], 40, (0, y, z), 'x'))
+            add(lathe([(0, 1062*PX), (.35, 1062.6*PX), (5.6, 1159*PX), (5.6, 1160*PX)], M['spike'], 40, (0, y, z), 'x'))
+            add(lathe([(0, 1158*PX), (5.9, 1158*PX), (6.2, 1159*PX), (6.2, 1164*PX), (5.7, 1165*PX), (4.2, 1165*PX), (4.2, 1174*PX)], M['yellow'], 40, (0, y, z), 'x'))
     r = 45*PX
     add(lathe([(r*.72, 4), (r*.72, -7), (r*.77, -9.6), (r*.93, -9.6), (r, -7.6), (r, 8)], M['copper'], 72, (hx, hy, 0)))
     add(lathe([(0, 2), (r*.75, 2)], M['groove'], 48, (hx, hy, 0))); add(ball(hx, hy, -3, r*.56, M['chrome'], 64))
@@ -135,18 +135,19 @@ def arm(M, spikes=8):
     return e
 
 def gate(M):
-    """a barred door on the back wall of the king's room"""
-    x0, x1, y0, y1 = 567*PX, 713*PX, 604*PX, 952*PX; r = (x1-x0)/2; cx = (x0+x1)/2; z = D-7
+    """a barred gate on the back wall of the king's room: a copper arch around a black hole, thin bars"""
+    x0, x1, y0, y1 = 567*PX, 713*PX, 604*PX, 952*PX; r = (x1-x0)/2; cx = (x0+x1)/2; z = D-5
     a = [(x0, y1)]+[(cx-r*math.cos(t), y0+r-r*math.sin(t)) for t in np.linspace(0, math.pi, 28)]+[(x1, y1)]
-    tag(tube([(x, y, z) for x, y in a], 4.6, M['gate'], 12), 'back'); tag(sheet(a, [], D-1.5, M['groove'], 'hole'), 'back')
-    for i in range(1, 6):
-        x = x0+(x1-x0)*i/6; h = math.sqrt(max(0, r*r-(x-cx)**2)); tag(tube([(x, y0+r-h, z), (x, y1, z)], 2.4, M['gate'], 10), 'back')
-    for y in (y0+r*.75, y0+r*1.9, y0+r*3.4): 
-        h = r if y > y0+r else math.sqrt(max(0, r*r-(y0+r-y)**2)); tag(tube([(cx-h, y, z-1.5), (cx+h, y, z-1.5)], 2.6, M['gate'], 10), 'back')
+    tag(tube([(x, y, z) for x, y in a], 3.2, M['gate'], 12), 'back'); tag(tube([(cx+(x-cx)*.90, y1-(y1-y)*.975, z+1) for x, y in a], 1.1, M['gate'], 10), 'back'); tag(sheet(a, [], D-1.5, M['void'], 'hole'), 'back')
+    for i in range(1, 7):
+        x = x0+(x1-x0)*i/7; h = math.sqrt(max(0, r*r-(x-cx)**2)); tag(tube([(x, y0+r-h, z), (x, y1, z)], .95, M['bar'], 8), 'back')
+    tag(tube([(x0, y1-3, z-1), (x1, y1-3, z-1)], 2.2, M['gate'], 10), 'back')
 
 def lights(k=1.):
     world('#fff3e2', .50*k)
-    sun(.22, .62, .95, 1.75*k, 50, '#fff6ea')
+    sun(-.20, .62, .95, 1.75*k, 50, '#fff6ea')
+    # a little light of its own in the king's room, where the wall above keeps the rest out
+    area(385, 335, 4, 130, 90, 5*k, '#ffe9cc', (345, 360, D))
 
 def build(intro=False):
     M = materials(); wall(M); frame(M); a = arm(M); gate(M); lights(); return M, a
