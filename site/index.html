@@ -702,7 +702,7 @@ async function make(){
   track('made');offer(tr('madeTitle'),m.summary,null);$('yes').hidden=false;$('yes').onclick=()=>playMade('/g/'+id,m.summary)
  }catch(e){track('makefail');offer(tr(e.message==='busy'?'busyTitle':'failTitle'),tr('logged'),null)}
  finally{clearInterval(clock);making=null;$('making').hidden=true;$('go').disabled=false}}
-addEventListener('message',e=>{if(e.source!==$('frame').contentWindow||!madeUrl)return;if(e.data?.adslop==='error')$('hint').textContent=tr('frameErr');if((e.data?.adslop==='win'||e.data?.adslop==='lose')&&GAMES[kind]?.url)track(e.data.adslop,{k:kind,l:Number.isInteger(e.data.l)?e.data.l:0})});
+addEventListener('message',e=>{if(e.source!==$('frame').contentWindow||!madeUrl)return;if(e.data?.adslop==='error')$('hint').textContent=tr('frameErr');if(e.data?.adslop==='map'&&GAMES[kind]?.url)$('hint').textContent=e.data.tip||GAMES[kind].hint;if((e.data?.adslop==='win'||e.data?.adslop==='lose')&&GAMES[kind]?.url)track(e.data.adslop,{k:kind,l:Number.isInteger(e.data.l)?e.data.l:0})});
 $('askform').onsubmit=async e=>{e.preventDefault();const text=$('words').value.trim();
  if(!text&&!files.length){say(tr('needInput'));$('words').focus();return}
  if($('go').disabled)return;$('go').disabled=true;$('found').hidden=true;say(tr('searching'));track('submit');let build=false;
