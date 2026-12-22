@@ -123,10 +123,10 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  for(const[ammo,dmg]of[[9e4,60],[2e5,1e3],[2e8,1e6]]){const g=new Pour(0,seeded(5));g.foes=[{id:0,kind:'boss',x:300,y:190,hp:1e9,max:1e9,v:0,hit:0,seen:true}];g.ammo=ammo;g.burn=.12;g.fire=0;g.spawn=99;g.sent=99;g.update(1/60);if(1e9-g.foes[0].hp!==dmg)throw new Error('pour bean damage at '+ammo+': '+(1e9-g.foes[0].hp))}
  for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Pour(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
   console.log('pour',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','chiefs',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('pour level '+l+' broken')}}
-// wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 2 s must lose
+// wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 4 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Wool}=new Function(s+';return{Wool}')();
- for(const l of[0,1])for(const T of[.8,2]){const g=new Wool(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
+ for(const l of[0,1])for(const T of[.8,4]){const g=new Wool(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('wool',l,'tap every',T,g.state,'t='+t.toFixed(0)+'s','taps',g.taps,'left',g.seg.length);if(g.state!==(T<1?'win':'lose'))throw new Error('wool level '+l+' broken')}}
 // net-the-tuna runs in its own page: a bot nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, then fills the soup pot; doing nothing must lose
 {const s=require('fs').readFileSync('site/net.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];

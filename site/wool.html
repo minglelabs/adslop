@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Unravel the Wool Snake</title>
-<meta name="claude:search" content="Portrait 2D yarn puzzle seen from above, like a knitting board. A thick knitted rope snake with a dragon head, striped in purple, blue, teal, yellow, orange, red, green and pink, rises out of a tall yarn coil and creeps along a white track shaped like a 6 toward a small orange cat. All around lie small knitted blocks with white arrows. Tap a block whose arrow path is clear: it flies to a wooden holder, becomes a bobbin with a number and a thread pulls that many stitches of its colour out of the snake, which sets the head back. The screen edges flash red and the dragon breathes fire near the end; if it reaches the cat a round red FAIL badge drops. Level 2 is a sandy island wrapped in rings of the same rope. Sound effects, tap to start, 11 languages.">
+<meta name="claude:search" content="Portrait 3D yarn puzzle seen from above. A thick knitted snake with a horned orange dragon head, striped in vivid magenta, blue, teal, yellow, orange, red, green and purple, climbs out of a deep coil that narrows downward and creeps round a hooked dark road with white rails toward a small orange cat, which runs ahead of it and sits down at the end. Knitted blocks with white arrows lie all around, past the edges of the screen, and on floors below. Tap a block whose arrow path is clear: it flies to a holder, becomes a spool with a number that counts down from 6 or 10, and a thread pulls that many stitches of its colour out of the snake, dragging the head back. The screen edges flash bright red near the end; the dragon breathes a long flame, burns the cat if it gets there, and a round red FAIL badge spins in. Level 2 is a sandy island wrapped in rings of the same rope. Sound effects, tap to start, 11 languages.">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#fbe3d2;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#3a2a1c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{display:block}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:56%;background:rgba(40,24,12,.16);cursor:pointer}
+html,body{margin:0;height:100%;overflow:hidden;background:#f8dfd2;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#3a2a1c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:fixed;top:0;left:0}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:min(56%,30vh);background:rgba(40,24,12,.12);cursor:pointer}
 #start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
 @keyframes pop{50%{transform:scale(1.07)}}
-#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:rgba(30,14,10,.62)}
-#endX{width:210px;height:210px;border-radius:50%;background:radial-gradient(#fff 55%,#f1ece6);border:15px solid #d8232a;box-shadow:0 0 0 5px #f3b63a,0 10px 0 5px rgba(0,0,0,.25),inset 0 0 0 3px #f3b63a;display:flex;align-items:center;justify-content:center;animation:drop .5s cubic-bezier(.3,1.5,.5,1) both}
-#endX b{flex:none;font:italic 900 64px/1 "Arial Black",Impact,system-ui,sans-serif;color:#d8232a;transform:rotate(-7deg);text-shadow:0 3px 0 #f3b63a;letter-spacing:1px;white-space:nowrap}
-#endX.ok{border-color:#2fb84a}#endX.ok b{color:#2fb84a}
-@keyframes drop{0%{transform:scale(2.6) rotate(38deg);opacity:0}100%{transform:none;opacity:1}}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:rgba(24,14,14,.42)}
+#endX{width:248px;height:248px;border-radius:50%;background:radial-gradient(#fffdf6 60%,#f3ecdf);border:22px solid #d9262b;box-shadow:0 0 0 4px #f7c63c,0 12px 22px 4px rgba(0,0,0,.35),inset 0 0 0 3px #f7c63c,inset 0 6px 12px rgba(120,0,0,.3);display:flex;align-items:center;justify-content:center;animation:drop .75s ease-out both}
+#endX b{flex:none;font:800 66px/1 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#dc2a2c;-webkit-text-stroke:7px #f7c63c;paint-order:stroke fill;transform:rotate(-3deg);filter:drop-shadow(0 3px 0 #a3181c);white-space:nowrap;padding:0 6px}
+#endX.ok{border-color:#2fb84a}#endX.ok b{color:#2fb84a;filter:drop-shadow(0 3px 0 #1c7a30)}
+@keyframes drop{0%{transform:scale(.45) rotate(200deg)}38%{transform:scale(1.14) rotate(36deg)}66%{transform:scale(.98) rotate(-13deg)}84%{transform:scale(1.02) rotate(4deg)}100%{transform:none}}
 #end p{margin:0;color:#fff3e6;font-weight:700;font-size:16px;max-width:320px}
 #end button{border:0;border-radius:16px;min-height:58px;min-width:220px;padding:0 22px;font:inherit;font-size:21px;background:#ff9a1f;box-shadow:0 5px 0 #c2650a;cursor:pointer;color:#fff}
 html:lang(th),html:lang(th) body{line-height:1.45}
 </style>
 </head>
 <body>
+<canvas id="g"></canvas>
 <canvas id="c"></canvas>
 <div id="start"><span data-tr="start"></span></div>
 <div id="end"><div id="endX"><b id="endT">FAIL</b></div><p id="endP"></p><button id="endB"></button></div>
@@ -34,330 +35,420 @@ html:lang(th),html:lang(th) body{line-height:1.45}
    Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
    A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
 const I18N={
-en:{title:"Unravel the Wool Snake",start:"Tap to start",level:"Level {n}",left:"Yarn left {n}",noRoom:"No free holder",tip:"Tap a block whose arrow path is clear",clear:"CLEAR!",winP:"Level {n} cleared · unravelled with {taps} blocks",loseP:"The snake reached the cat. Tap blocks faster, in colours that are on the rope",next:"Next level",retry:"Try again"},
-ko:{title:"털실 뱀 풀기",start:"탭해서 시작",level:"레벨 {n}",left:"남은 털실 {n}",noRoom:"자리가 없어요",tip:"화살표 길이 뚫린 블록을 누르세요",clear:"성공!",winP:"레벨 {n} 성공 · 블록 {taps}개로 다 풀었어요",loseP:"뱀이 고양이에게 닿았어요. 줄에 있는 색 블록을 더 빨리 눌러보세요",next:"다음 판",retry:"다시 하기"},
-ja:{title:"毛糸のヘビをほどけ",start:"タップでスタート",level:"レベル {n}",left:"残りの毛糸 {n}",noRoom:"空きがないよ",tip:"矢印の先が空いているブロックをタップ",clear:"クリア！",winP:"レベル {n} クリア · ブロック{taps}個でほどいた",loseP:"ヘビが猫に届いた。ロープにある色のブロックをもっと速くタップしよう",next:"次へ",retry:"もう一度"},
-'zh-Hans':{title:"解开毛线蛇",start:"点击开始",level:"第 {n} 关",left:"剩余毛线 {n}",noRoom:"没有空位了",tip:"点击箭头方向畅通的方块",clear:"过关！",winP:"第 {n} 关通过 · 用了 {taps} 个方块",loseP:"蛇碰到小猫了。更快地点击绳子上有的颜色的方块",next:"下一关",retry:"再来一次"},
-'zh-Hant':{title:"解開毛線蛇",start:"點擊開始",level:"第 {n} 關",left:"剩餘毛線 {n}",noRoom:"沒有空位了",tip:"點擊箭頭方向暢通的方塊",clear:"過關！",winP:"第 {n} 關通過 · 用了 {taps} 個方塊",loseP:"蛇碰到小貓了。更快地點擊繩子上有的顏色的方塊",next:"下一關",retry:"再來一次"},
-vi:{title:"Gỡ rắn len",start:"Chạm để bắt đầu",level:"Màn {n}",left:"Len còn lại {n}",noRoom:"Hết chỗ rồi",tip:"Chạm khối có đường mũi tên thông thoáng",clear:"QUA MÀN!",winP:"Qua màn {n} · gỡ hết bằng {taps} khối",loseP:"Rắn đã chạm tới mèo. Hãy chạm nhanh hơn vào các khối có màu trên sợi len",next:"Màn tiếp",retry:"Chơi lại"},
-th:{title:"คลายงูไหมพรม",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",left:"ไหมพรมที่เหลือ {n}",noRoom:"ไม่มีที่ว่าง",tip:"แตะบล็อกที่ทางลูกศรโล่ง",clear:"ผ่านแล้ว!",winP:"ผ่านด่าน {n} · ใช้ {taps} บล็อก",loseP:"งูถึงตัวแมวแล้ว แตะบล็อกสีที่มีบนเชือกให้เร็วขึ้น",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
-id:{title:"Urai Ular Wol",start:"Ketuk untuk mulai",level:"Level {n}",left:"Sisa benang {n}",noRoom:"Tidak ada tempat",tip:"Ketuk balok yang jalur panahnya kosong",clear:"BERHASIL!",winP:"Level {n} selesai · terurai dengan {taps} balok",loseP:"Ular sampai ke kucing. Ketuk lebih cepat balok yang warnanya ada di tali",next:"Level berikutnya",retry:"Coba lagi"},
-tl:{title:"Kalasin ang Ahas na Estambre",start:"I-tap para magsimula",level:"Level {n}",left:"Natitirang estambre {n}",noRoom:"Walang bakante",tip:"I-tap ang block na malinis ang daan ng arrow",clear:"TAPOS!",winP:"Tapos ang level {n} · {taps} block ang ginamit",loseP:"Naabot ng ahas ang pusa. Mas bilisan ang pag-tap sa mga block na kakulay ng nasa lubid",next:"Susunod na level",retry:"Subukan ulit"},
-ar:{title:"فُكّ ثعبان الصوف",start:"اضغط للبدء",level:"المستوى {n}",left:"الصوف المتبقي {n}",noRoom:"لا يوجد مكان",tip:"اضغط المكعب الذي طريق سهمه مفتوح",clear:"نجحت!",winP:"اكتمل المستوى {n} · باستخدام {taps} مكعبًا",loseP:"وصل الثعبان إلى القطة. اضغط أسرع على المكعبات التي لونها موجود على الحبل",next:"المستوى التالي",retry:"حاول مجددًا"},
-arz:{title:"فُكّ تعبان الصوف",start:"دوس عشان تبدأ",level:"المستوى {n}",left:"الصوف اللي فاضل {n}",noRoom:"مفيش مكان",tip:"دوس على المكعب اللي طريق سهمه فاضي",clear:"عدّيت!",winP:"خلّصت المستوى {n} · بـ {taps} مكعب",loseP:"التعبان وصل للقطة. دوس أسرع على المكعبات اللي لونها موجود على الحبل",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+en:{title:"Unravel the Wool Snake",start:"Tap to start",clear:"CLEAR!",winP:"Level {n} cleared · unravelled with {taps} blocks",loseP:"The snake reached the cat. Tap blocks faster, in colours that are on the rope",next:"Next level",retry:"Try again"},
+ko:{title:"털실 뱀 풀기",start:"탭해서 시작",clear:"성공!",winP:"레벨 {n} 성공 · 블록 {taps}개로 다 풀었어요",loseP:"뱀이 고양이에게 닿았어요. 줄에 있는 색 블록을 더 빨리 눌러보세요",next:"다음 판",retry:"다시 하기"},
+ja:{title:"毛糸のヘビをほどけ",start:"タップでスタート",clear:"クリア！",winP:"レベル {n} クリア · ブロック{taps}個でほどいた",loseP:"ヘビが猫に届いた。ロープにある色のブロックをもっと速くタップしよう",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"解开毛线蛇",start:"点击开始",clear:"过关！",winP:"第 {n} 关通过 · 用了 {taps} 个方块",loseP:"蛇碰到小猫了。更快地点击绳子上有的颜色的方块",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"解開毛線蛇",start:"點擊開始",clear:"過關！",winP:"第 {n} 關通過 · 用了 {taps} 個方塊",loseP:"蛇碰到小貓了。更快地點擊繩子上有的顏色的方塊",next:"下一關",retry:"再來一次"},
+vi:{title:"Gỡ rắn len",start:"Chạm để bắt đầu",clear:"QUA MÀN!",winP:"Qua màn {n} · gỡ hết bằng {taps} khối",loseP:"Rắn đã chạm tới mèo. Hãy chạm nhanh hơn vào các khối có màu trên sợi len",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"คลายงูไหมพรม",start:"แตะเพื่อเริ่ม",clear:"ผ่านแล้ว!",winP:"ผ่านด่าน {n} · ใช้ {taps} บล็อก",loseP:"งูถึงตัวแมวแล้ว แตะบล็อกสีที่มีบนเชือกให้เร็วขึ้น",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Urai Ular Wol",start:"Ketuk untuk mulai",clear:"BERHASIL!",winP:"Level {n} selesai · terurai dengan {taps} balok",loseP:"Ular sampai ke kucing. Ketuk lebih cepat balok yang warnanya ada di tali",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Kalasin ang Ahas na Estambre",start:"I-tap para magsimula",clear:"TAPOS!",winP:"Tapos ang level {n} · {taps} block ang ginamit",loseP:"Naabot ng ahas ang pusa. Mas bilisan ang pag-tap sa mga block na kakulay ng nasa lubid",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"فُكّ ثعبان الصوف",start:"اضغط للبدء",clear:"نجحت!",winP:"اكتمل المستوى {n} · باستخدام {taps} مكعبًا",loseP:"وصل الثعبان إلى القطة. اضغط أسرع على المكعبات التي لونها موجود على الحبل",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"فُكّ تعبان الصوف",start:"دوس عشان تبدأ",clear:"عدّيت!",winP:"خلّصت المستوى {n} · بـ {taps} مكعب",loseP:"التعبان وصل للقطة. دوس أسرع على المكعبات اللي لونها موجود على الحبل",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
 if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
 </script>
 <script id="logic">
-/* Game rules, no drawing. The screen is the ad's 360x640 frame. A knitted snake creeps along a track toward a cat;
+/* Game rules, no drawing. The board is the ground plane of the 3D scene: x to the right, z down the screen, in units
+   that are one pixel of the ad's 360x640 frame at its centre. A knitted snake creeps along a track toward a cat;
    its body is a list of coloured stitches, head first. Positions are counted in stitches along the track:
-   0 is where the track starts, L is the cat. Around the track lie arrow blocks on a grid. Tap a block: if
-   nothing stands between it and open ground along its arrow, it flies to a free holder and becomes a bobbin
-   that pulls its number of stitches of its colour out of the snake, the ones nearest the head first. Every
-   stitch pulled sets the head back by one. The head reaching the cat is a loss; no stitches left is a win. */
-const NC=8,DX=[0,1,0,-1],DY=[-1,0,1,0],FLY=.36,WILD=8;
+   0 is where the track leaves the coil (level 1), trk is its end, L is where the head can burn the cat.
+   Around the track lie arrow blocks on a fine grid: a small one is 2x2 cells and pulls 6 stitches, a long one 3x2 or
+   2x3 and pulls 10, as in the ad. Tap a block: if nothing stands between it and open ground along its arrow, it flies
+   to a free holder and becomes a spool that pulls stitches of its colour out of the snake one by one, the ones nearest
+   the head first. The rope closes up behind each stitch, so the head is dragged back. While a spool pulls, the snake
+   can hardly crawl; when none does, it comes on at full speed. No stitches left is a win. */
+const NC=8,DX=[0,1,0,-1],DY=[-1,0,1,0],FLY=.42,DONE=.42,WILD=8,PULL=.28,CLOSE=4.2,CX=14,CZ=12,HOLD=[1,.42,.34,.3,.3];
+// the camera: this far off, looking down 22.4 degrees short of straight. flat() is a ground point in the ad's frame, ground() the way back
+const CAM=1000,CT=.92455,ST=.38107;
+function flat(x,z,y=0){const d=CAM-y*CT-z*ST;return[180+CAM*x/d,320+CAM*(z*CT-y*ST)/d]}
+function ground(fx,fy,y=0){const dy=fy-320,z=(dy*(CAM-y*CT)+CAM*y*ST)/(CAM*CT+dy*ST);return[(fx-180)*(CAM-y*CT-z*ST)/CAM,z]}
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// Level 1: the "6" track, the yarn coil below it and blocks all around. Where open() is true there is no block.
-function open1(x,y){
- if(y>=192&&Math.abs(x-103)<22)return 1;
- if(y<192&&Math.hypot(x-174,y-192)<101)return 1;
- if(y>=150&&y<300&&x>=81&&x<280&&(y>=192||x>=174))return 1;
- const ex=(x-190)/118,ey=(y-425)/98;return ex*ex+ey*ey<1||(y>425&&Math.abs(x-190)<118)?1:0}
-// Level 2: a small heap of blocks on the island. Everything around the heap is open.
-function open2(x,y){const c=Math.floor((x-92)/22),r=Math.floor((y-330)/22);return r===2?(c<1||c>6?1:0):r===3?(c<2||c>5?1:0):0}
+// Where open() is true there is no block. Level 1: the hook of the track, the lane below it, the arch round the coil, and past the screen's sides.
+function open1(x,z){const[fx,fy]=flat(x,z);return Math.abs(fx-180)>198||Math.hypot(fx-175,fy-187)<101||fy>=187&&fx>67&&fx<281||Math.hypot(fx-190,fy-418)<126}
+// Level 2: a small heap of blocks on the island
+const HEAP=[[2,12],[2,12],[0,12],[0,12],[2,9],[2,9],[3,8]];
+function open2(x,z){const c=Math.floor((x+86)/CX),r=HEAP[Math.floor((z-14)/CZ)];return!r||c<r[0]||c>=r[1]}
 const LV=[
- {C:15,R:18,x0:15,y0:34,L:55,p0:40,N:170,slots:2,cap:[3,5],run:[3,6],pull:.1,vNear:2.5,vFar:6,gapV:14,sink:44,reach:20,two:.38,open:open1,seed:7},
- {C:8,R:4,x0:92,y0:330,L:28,p0:3,N:540,slots:4,cap:[9,15],run:[4,6],pull:.05,vNear:5,vFar:11,gapV:34,sink:0,reach:1e9,two:.4,open:open2,seed:21,waves:1}];
+ {C:30,R:35,x0:-210,z0:-345,L:55,trk:59.5,p0:34,N:400,slots:2,v:3.8,reach:57,two:.42,loose:.05,open:open1,seed:7},
+ {C:12,R:7,x0:-86,z0:14,L:31,trk:35.5,p0:2,N:720,slots:4,v:5.4,reach:1e9,two:.5,loose:0,open:open2,seed:21}];
 
 class Wool{
  constructor(l=0){const L=this.L=LV[Math.min(l,LV.length-1)],R=this.R=rng(L.seed+Math.max(0,l-LV.length+1)*131);
-  this.l=l;this.state='play';this.t=0;this.endT=0;this.taps=0;this.ev=[];this.wave=0;this.adv=0;
+  this.l=l;this.state='play';this.t=0;this.endT=0;this.taps=0;this.ev=[];this.wave=0;this.pulling=0;this.danger=false;
   this.hard=1+.12*Math.max(0,l-LV.length+1);
-  // the snake: runs of one colour, never the same colour twice in a row
+  // the snake: runs of one colour, from a single stitch to a long stretch, never the same colour twice in a row
   this.seg=[];this.cnt=Array(NC).fill(0);let col=-1;
-  while(this.seg.length<L.N){let c;do c=Math.floor(R()*NC);while(c===col);col=c;const n=L.run[0]+Math.floor(R()*(L.run[1]-L.run[0]+1));for(let i=0;i<n&&this.seg.length<L.N;i++){this.seg.push(c);this.cnt[c]++}}
+  while(this.seg.length<L.N){let c;do c=Math.floor(R()*NC);while(c===col);col=c;const q=R(),n=q<.2?1:q<.86?2+Math.floor(R()*5):7+Math.floor(R()*6);
+   for(let i=0;i<n&&this.seg.length<L.N;i++){this.seg.push(c);this.cnt[c]++}}
   this.p=L.p0;this.gaps=[];this.blocks=[];this.slots=Array(L.slots).fill(-1);this.occ=new Int16Array(L.C*L.R);this.fill()}
  cell(x,y){const L=this.L;return x<0||y<0||x>=L.C||y>=L.R?-2:this.occ[y*L.C+x]}
- /* Pack the open cells with blocks pointing any which way, then turn stuck blocks round until the whole
+ /* Scatter blocks over the open cells pointing any which way, then turn stuck blocks round until the whole
     board can be cleared, so there is always a block that can leave. */
  fill(){const L=this.L,R=this.R,C=L.C,first=this.blocks.length;
-  for(let y=0;y<L.R;y++)for(let x=0;x<C;x++)this.occ[y*C+x]=L.open(L.x0+x*22+11,L.y0+y*22+11)?-2:-1;
-  for(let y=0;y<L.R;y++)for(let x=0;x<C;x++){if(this.occ[y*C+x]!==-1)continue;let w=1,h=1;
-   if(R()<L.two){const right=this.cell(x+1,y)===-1,down=this.cell(x,y+1)===-1;if(right&&(!down||R()<.55))w=2;else if(down)h=2}
-   const b={id:this.blocks.length,x,y,w,h,dir:w>1?(R()<.5?1:3):h>1?(R()<.5?0:2):Math.floor(R()*4),col:0,cap:L.cap[w+h-2],left:0,st:'lot',t:0,slot:-1,bump:0,cd:0,wait:0};
-   for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.occ[(y+j)*C+x+i]=b.id;this.blocks.push(b)}
-  const occ0=this.occ.slice(),put=(b,v)=>{for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)this.occ[(b.y+j)*C+b.x+i]=v};
+  for(const b of this.blocks)if(b.st==='lot')b.st='gone';
+  for(let y=0;y<L.R;y++)for(let x=0;x<C;x++)this.occ[y*C+x]=L.open(L.x0+(x+.5)*CX,L.z0+(y+.5)*CZ)?-2:-1;
+  const put=(b,v)=>{for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)this.occ[(b.y+j)*C+b.x+i]=v};
+  const fits=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(this.cell(x+i,y+j)!==-1)return false;return true};
+  for(let y=0;y<L.R;y++)for(let x=0;x<C;x++){if(this.occ[y*C+x]!==-1||R()<L.loose||!fits(x,y,2,2))continue;let w=2,h=2;
+   if(R()<L.two){const right=fits(x,y,3,2),down=fits(x,y,2,3);if(right&&(!down||R()<.55))w=3;else if(down)h=3}
+   const b={id:this.blocks.length,x,y,w,h,dir:w>2?(R()<.5?1:3):h>2?(R()<.5?0:2):Math.floor(R()*4),col:0,cap:w*h>4?10:6,left:0,st:'lot',t:0,slot:-1,bump:0,cd:0,wait:0};
+   put(b,b.id);this.blocks.push(b)}
+  const occ0=this.occ.slice();
   for(let tries=0;tries<900;tries++){this.occ.set(occ0);const left=new Set(this.blocks.slice(first));let moved=true;
    while(moved){moved=false;for(const b of left)if(this.blocker(b)<0){left.delete(b);put(b,-1);moved=true}}
    if(!left.size)break;const stuck=[...left],b=stuck[Math.floor(R()*stuck.length)],d0=b.dir;
    // a way that is open right now if there is one, else just another way
-   const ways=(b.w>1?[1,3]:b.h>1?[0,2]:[0,1,2,3]).filter(d=>d!==d0),ok=ways.filter(d=>(b.dir=d,this.blocker(b)<0));
+   const ways=(b.w>2?[1,3]:b.h>2?[0,2]:[0,1,2,3]).filter(d=>d!==d0),ok=ways.filter(d=>(b.dir=d,this.blocker(b)<0));
    b.dir=ok.length?ok[Math.floor(R()*ok.length)]:ways[Math.floor(R()*ways.length)];
-   if(tries===899)for(const k of left){k.st='gone';put(k,-1);for(let q=0;q<occ0.length;q++)if(occ0[q]===k.id)occ0[q]=-1}}
+   if(tries===899)for(const k of left){k.st='gone';for(let q=0;q<occ0.length;q++)if(occ0[q]===k.id)occ0[q]=-1}}
   this.occ.set(occ0);
   // colours follow what is still on the snake, so there is always yarn for the blocks and blocks for the yarn
-  const need=this.cnt.slice();for(const b of this.blocks)if(b.id<first&&b.st!=='gone')need[b.col]-=b.st==='lot'?b.cap:b.left;
+  const need=this.cnt.slice();for(const b of this.blocks)if(b.st==='fly'||b.st==='slot')need[b.col]-=b.left;
   const fresh=this.blocks.slice(first).filter(b=>b.st==='lot').sort(()=>R()-.5);
   for(const b of fresh){const wt=need.map(n=>Math.max(n,0)+.02);let r=R()*wt.reduce((a,c)=>a+c,0),c=0;while(c<NC-1&&(r-=wt[c])>0)c++;b.col=c;need[c]-=b.cap}}
- // the id of the block in the way of b, or -1 when its arrow leads to open ground
- blocker(b){let x=b.dir===1?b.x+b.w:b.dir===3?b.x-1:b.x,y=b.dir===2?b.y+b.h:b.dir===0?b.y-1:b.y;
-  for(;;){const c=this.cell(x,y);if(c===-2)return -1;if(c>=0)return c;x+=DX[b.dir];y+=DY[b.dir]}}
+ // the id of the first block in the way of b's leading edge, or -1 when its arrow leads to open ground
+ blocker(b){const d=b.dir,side=d%2===1,n=side?b.h:b.w;let x=d===1?b.x+b.w:d===3?b.x-1:b.x,y=d===2?b.y+b.h:d===0?b.y-1:b.y;
+  for(;;){let open=true;for(let k=0;k<n;k++){const c=side?this.cell(x,y+k):this.cell(x+k,y);if(c>=0)return c;if(c===-1)open=false}
+   if(open)return -1;x+=DX[d];y+=DY[d]}}
  // how far the gaps left by pulled stitches still push stitch i ahead
  off(i){let o=0;for(const g of this.gaps)if(g.i>i)o+=g.g;return o}
  head(){return this.p+this.off(-1)}
  pos(i){return this.p-i-.5+this.off(i)}
- // level 1: the coil sinks as the snake gets shorter, so more straight rope shows below the track
- floor(){return-this.L.sink*(1-this.seg.length/this.L.N)}
- // the stitch a bobbin of this colour would pull next: the one nearest the head that the thread can reach
- find(col){const n=this.seg.length,wild=n<=WILD,lim=this.floor()-this.L.reach;
+ // the stitch a spool of this colour would pull next: the one nearest the head. The thread reaches the top loop of the coil; far lets it go deeper
+ find(col,far){const n=this.seg.length,wild=n<=WILD,lim=far?-1e9:-this.L.reach;
   for(let i=0;i<n;i++){if(this.p-i-.5<lim)break;if(wild||this.seg[i]===col)return i}return -1}
  take(i){const c=this.seg[i];this.seg.splice(i,1);this.cnt[c]--;this.p-=1;let g=null;
   for(const k of this.gaps){if(k.i>i)k.i--;if(k.i===i)g=k}if(g)g.g+=1;else this.gaps.push({i,g:1});return c}
- blockAt(fx,fy){const L=this.L;let best=-1,bd=15;
-  for(const b of this.blocks){if(b.st!=='lot')continue;const x=L.x0+b.x*22,y=L.y0+b.y*22,w=b.w*22,h=b.h*22;
-   const dx=Math.max(x-fx,0,fx-x-w),dy=Math.max(y-fy,0,fy-y-h),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b.id}}return best}
+ // the block under a point of the board, or the nearest one within a finger's width
+ blockAt(px,pz){const L=this.L;let best=-1,bd=10;
+  for(const b of this.blocks){if(b.st!=='lot')continue;const x=L.x0+b.x*CX,z=L.z0+b.y*CZ,w=b.w*CX,h=b.h*CZ;
+   const dx=Math.max(x-px,0,px-x-w),dz=Math.max(z-pz,0,pz-z-h),d=Math.hypot(dx,dz);if(d<bd){bd=d;best=b.id}}return best}
  tap(id){const b=this.blocks[id];if(this.state!=='play'||!b||b.st!=='lot')return 0;
   const k=this.blocker(b);if(k>=0){b.bump=1;this.ev.push({k:'block',id,by:k});return 0}
   const s=this.slots.indexOf(-1);if(s<0){b.bump=1;this.ev.push({k:'full',id});return 0}
   for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)this.occ[(b.y+j)*this.L.C+b.x+i]=-1;
   this.slots[s]=id;b.slot=s;b.st='fly';b.t=0;b.left=b.cap;this.taps++;this.ev.push({k:'go',id});return 1}
  update(dt){const L=this.L;this.t+=dt;if(this.state!=='play'){this.endT+=dt;return}
+  let pulling=0;
   for(const b of this.blocks){if(b.bump>0)b.bump=Math.max(0,b.bump-dt*4);
-   if(b.st==='fly'){b.t+=dt;if(b.t>=FLY){b.st='slot';b.cd=.1;this.ev.push({k:'land',id:b.id})}}
+   if(b.st==='fly'){b.t+=dt;if(b.t>=FLY){b.st='slot';b.cd=.15;this.ev.push({k:'land',id:b.id})}}
    else if(b.st==='slot'){b.cd-=dt;
-    while(b.cd<=0&&b.left>0&&this.seg.length){const i=this.find(b.col);
+    while(b.cd<=0&&b.left>0&&this.seg.length){const i=this.find(b.col,b.wait>1.2);
      if(i<0){b.cd=0;b.wait+=dt;if(!this.cnt[b.col]&&b.wait>.35){b.left=0;this.ev.push({k:'pop',id:b.id})}break}
-     const s=this.pos(i),c=this.take(i);b.left--;b.wait=0;b.cd+=L.pull;this.ev.push({k:'pull',id:b.id,col:c,s,n:b.cap-b.left})}
-    if(!b.left||!this.seg.length){b.st='done';b.t=0;this.ev.push({k:'done',id:b.id})}}
-   else if(b.st==='done'){b.t+=dt;if(b.t>=.28){b.st='gone';this.slots[b.slot]=-1}}}
-  for(let i=this.gaps.length-1;i>=0;i--){const g=this.gaps[i];g.g-=L.gapV*dt;if(g.g<=0)this.gaps.splice(i,1)}
+     const s=this.pos(i),c=this.take(i);b.left--;b.wait=0;b.cd+=PULL;this.ev.push({k:'pull',id:b.id,col:c,s,n:b.cap-b.left})}
+    if(b.wait===0)pulling++;
+    if(!b.left&&b.cd<=PULL*.4||!this.seg.length){b.st='done';b.t=0;this.ev.push({k:'done',id:b.id})}}
+   else if(b.st==='done'){b.t+=dt;if(b.t>=DONE){b.st='gone';this.slots[b.slot]=-1}}}
+  this.pulling=pulling;
+  for(let i=this.gaps.length-1;i>=0;i--){const g=this.gaps[i];g.g-=CLOSE*dt;if(g.g<=0)this.gaps.splice(i,1)}
   if(!this.seg.length){this.state='win';this.ev.push({k:'win'});return}
-  const f=this.head()/L.L,v=(f<=.45?L.vFar:f>=.8?L.vNear:L.vFar+(L.vNear-L.vFar)*(f-.45)/.35)*this.hard;
-  this.p+=v*dt;this.adv+=v*dt;this.danger=f>.78;
+  // the shorter it gets the angrier it crawls, up to almost twice as fast
+  const v=L.v*this.hard*(1+.9*(1-this.seg.length/L.N))*HOLD[Math.min(pulling,4)];
+  this.p+=v*dt;this.danger=L.L-this.head()<10;
   if(this.head()>=L.L){this.state='lose';this.ev.push({k:'lose'});return}
-  if(L.waves&&!this.blocks.some(b=>b.st==='lot')){this.wave++;this.fill();this.ev.push({k:'wave'})}}
- // the hint: a block that can leave now, best one whose colour the thread can reach
- hint(){if(this.slots.indexOf(-1)<0)return -1;let any=-1;
-  for(const b of this.blocks){if(b.st!=='lot'||this.blocker(b)>=0)continue;if(this.find(b.col)>=0)return b.id;if(any<0)any=b.id}return any}
+  // nothing left on the board that could still pull: a fresh load of blocks
+  if(!this.blocks.some(b=>b.st==='lot'&&(this.cnt[b.col]>0||this.seg.length<=WILD))){this.wave++;this.fill();this.ev.push({k:'wave'})}}
+ // the hint: of the blocks that can leave now, the one with the most yarn of its colour in reach that no spool is after yet
+ hint(){if(this.slots.indexOf(-1)<0)return -1;const n=this.seg.length,lim=-this.L.reach,got=Array(NC).fill(0);let best=-1,bs=-1e9;
+  for(let i=0;i<n&&this.p-i-.5>=lim;i++)got[this.seg[i]]++;
+  for(const b of this.blocks)if(b.st==='fly'||b.st==='slot')got[b.col]-=b.left;
+  for(const b of this.blocks){if(b.st!=='lot'||this.blocker(b)>=0)continue;
+   const fx=flat(this.L.x0+(b.x+b.w/2)*CX,this.L.z0+(b.y+b.h/2)*CZ)[0],s=Math.min(b.cap,n<=WILD?9:got[b.col])-(Math.abs(fx-180)>170?4:0);if(s>bs){bs=s;best=b.id}}
+  return best}
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-/* Drawing, sound and input. The rules are in #logic above. Everything is drawn in the ad's 360x640 frame,
-   scaled to fit the screen and centred. */
-const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-const COL=['#e6252c','#f57a1a','#f7cc18','#34b73b','#1fbfb2','#2c7be6','#8b3fe0','#ee3fac'];
+/* Drawing, sound and input. The rules are in #logic above. The world is three.js on canvas #g, seen by one still camera that
+   shows the ground as the ad's 360x640 frame does; threads, spool numbers, fire, sparks, the hand and the red edges
+   are drawn over it on canvas #c, in frame pixels. */
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),V3=THREE.Vector3;
+const COL=['#e0202a','#f0690f','#edc111','#22b822','#14c8bb','#1c7bf2','#7b20e2','#e83cc8'],RGB=COL.map(c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255]});
 function mix(h,t){const n=parseInt(h.slice(1),16),r=n>>16,gg=n>>8&255,b=n&255,k=t<0?0:255,a=Math.abs(t);return`rgb(${r+(k-r)*a|0},${gg+(k-gg)*a|0},${b+(k-b)*a|0})`}
-const DK=COL.map(c=>mix(c,-.3));
+const DK=COL.map(c=>mix(c,-.4));
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-const E=(x,y,rx,ry=rx,c=g)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()};
+const E=(x,y,rx,ry=rx,c=g)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()},clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=u=>u*u*(3-2*u);
 
-let game,level=0,playing=false,T=0,parts=[],idle=0,tapped=0,endShown=false,toast=0,lastPull=0,alarm=0,waveFirst=1e9,waveT=0,seen=0,ready=false;
-let W=0,H=0,S=1,OX=0,OY=0,dpr=1,VX0=0,VY0=0,VX1=360,VY1=640;
-const bg=document.createElement('canvas'),sprites=new Map(),landT=new Map();let coil=null,coilH=0;
+const DEMO=location.hash==='#demo';
+let game,level=0,playing=DEMO,T=0,parts=[],idle=0,tapped=0,endShown=false,lastPull=0,alarm=0,waveFirst=1e9,waveT=0,seen=0,ready=false,fireT=0,fullT=0,hintId=-1,demoT=0,ropeDirty=true;
+let W=0,H=0,S=1,OX=0,OY=0,LX=0,dpr=1,glow=[];
 const lv=()=>Math.min(game.l,1);
-// holders and the cat, per scene
-const SLOT=[[[168,267],[240,267]],[[89.5,304],[150.5,304],[211.5,304],[272.5,304]]],CAT=[[186,209],[168,187]];
+// holders and where the cat sits, in frame pixels, per scene
+const SLOT=[[[169,260],[232,260]],[[89,303],[150,303],[211,303],[271,303]]],CAT=[[187,226],[190,213]],ROAD=[10,0];
 
-/* The rope's path. Scene 1: up the left side, over the top and round to the cat, like a 6; below the track the rope
-   hangs straight down to the top loop of the coil (FL is where it leaves the coil, CY the coil's height on screen).
-   Scene 2: a spiral that winds in to the island. BT[k] is the angle 2k px back from the cat. */
-const D=[482.6/55,12],HW=[19,20],A1=Math.PI+3.84,RX=88,RY=72,RN=56,RD=2*Math.PI/RN,CX=191;let FL=0,CY=425;
-const IS={x:177,y:292},TH0=-95*Math.PI/180;
-function rad(b){const sm=t=>t*t*(3-2*t);return b<1.9?104+46*sm(b/1.9):b<3.3?150+40*sm((b-1.9)/1.4):190+52*(b-3.3)/(2*Math.PI)}
-const BT=(()=>{const a=[0];let b=0,u=0,x=IS.x+104*Math.cos(TH0),y=IS.y+104*Math.sin(TH0);
- while(a.length<3800){b+=.0015;const r=rad(b),nx=IS.x+r*Math.cos(TH0-b),ny=IS.y+r*Math.sin(TH0-b);u+=Math.hypot(nx-x,ny-y);x=nx;y=ny;while(u>=a.length*2)a.push(b)}return a})();
-// o.x,o.y: the point at stitch s. o.tx,o.ty: one stitch along the rope. o.nx,o.ny: half the rope's width, to the right.
-function P(s,o){
- if(lv()){const d=D[1],u=Math.max(0,(game.L.L-s)*d)/2,k=Math.min(u|0,BT.length-2),b=BT[k]+(BT[k+1]-BT[k])*(u-k),r=rad(b),c=Math.cos(TH0-b),n=Math.sin(TH0-b),dr=(rad(b+.01)-r)/.01;
-  o.x=IS.x+r*c;o.y=IS.y+r*n;const tx=-(dr*c+r*n),ty=-(dr*n-r*c),m=d/Math.hypot(tx,ty);o.tx=tx*m;o.ty=ty*m;o.nx=-o.ty*HW[1]/d;o.ny=o.tx*HW[1]/d;return o}
- const d=D[0];
- if(s<FL){const f=Math.PI-(FL-s)*RD,c=Math.cos(f),n=Math.sin(f);o.x=CX+RX*c;o.y=CY+RY*n;o.tx=-RX*n*RD;o.ty=RY*c*RD;o.nx=-19*c;o.ny=-17*n;return o}
- const u=Math.min(s*d,482.6);if(u<210){o.x=103;o.y=402-u;o.tx=0;o.ty=-d}else{const a=Math.PI+(u-210)/71,c=Math.cos(a),n=Math.sin(a);o.x=174+71*c;o.y=192+71*n;o.tx=-n*d;o.ty=c*d}
- o.nx=-o.ty*HW[0]/d;o.ny=o.tx*HW[0]/d;return o}
-
-function frame(c){c.setTransform(S*dpr,0,0,S*dpr,OX*dpr,OY*dpr)}
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
- S=Math.min(W/360,H/640);OX=(W-360*S)/2;OY=(H-640*S)/2;VX0=-OX/S;VY0=-OY/S;VX1=VX0+W/S;VY1=VY0+H/S;sprites.clear();if(game)build()}
+const renderer=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1,200,3200);
+cam.position.set(0,CAM*CT,CAM*ST);cam.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0xcfc0c8,.7));{const l=new THREE.DirectionalLight(0xffffff,.45);l.position.set(-.35,.86,.38);scene.add(l)}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);H=innerHeight;W=Math.min(innerWidth,Math.round(H*.6));LX=Math.round((innerWidth-W)/2);
+ cv.width=W*dpr;cv.height=H*dpr;for(const c of[cv,$('g')]){c.style.left=LX+'px';c.style.width=W+'px';c.style.height=H+'px'}
+ renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);
+ S=Math.min(W/360,H/640);OX=(W-360*S)/2;OY=(H-640*S)/2;cam.aspect=W/H;cam.fov=Math.atan(H/(2*S*CAM))*360/Math.PI;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 
-/* knitted blocks, drawn once each and kept */
-function arrow(x,cx,cy,dir,len){x.save();x.translate(cx,cy);x.rotate(dir*Math.PI/2);x.lineCap='round';x.lineJoin='round';
- for(const[col,lw]of[['rgba(60,20,0,.28)',4.6],['#fff',3]]){x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(0,len/2);x.lineTo(0,-len/2);x.moveTo(-4.2,-len/2+4.4);x.lineTo(0,-len/2);x.lineTo(4.2,-len/2+4.4);x.stroke()}x.restore()}
-function sprite(b){const key=b.col+'|'+b.w+b.h+b.dir;let c=sprites.get(key);if(c)return c;const k=S*dpr,w=b.w*22,h=b.h*22;
- c=document.createElement('canvas');c.width=Math.ceil((w+4)*k);c.height=Math.ceil((h+6)*k);const x=c.getContext('2d');x.scale(k,k);x.translate(2,2);
- x.fillStyle='rgba(60,25,5,.25)';rr(x,1,5,w-2,h-3,5);x.fill();
- x.fillStyle=DK[b.col];rr(x,1,4,w-2,h-4,5);x.fill();
- x.fillStyle='rgba(255,255,255,.4)';for(let i=4.5;i<w-4;i+=3.5)x.fillRect(i,h-3.6,1.5,1.5);
- x.fillStyle=COL[b.col];rr(x,1,1,w-2,h-7.5,5);x.fill();
- x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=.8;x.beginPath();for(let i=5;i<w-3;i+=3)for(let j=4;j<h-9;j+=3.4){x.moveTo(i-1.2,j);x.lineTo(i,j+1.6);x.lineTo(i+1.2,j)}x.stroke();
- x.fillStyle='rgba(255,255,255,.25)';rr(x,3.5,2.5,w-7,2.6,1.3);x.fill();
- arrow(x,w/2,(h-6.5)/2+1,b.dir,w+h>44?26:12);sprites.set(key,c);return c}
+/* textures, all drawn here */
+function tex(w,h,draw,ru=0,rv=ru){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);if(ru){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(ru,rv)}t.anisotropy=4;return t}
+// the top of a knitted block: rows of little holes between stitches. The side: hanging strands, two rows of them
+const topTex=tex(64,64,c=>{c.fillStyle='#fff';c.fillRect(0,0,64,64);c.fillStyle='rgba(0,0,0,.36)';for(const[x,y]of[[16,16],[48,48]]){E(x,y,8,6,c)}c.strokeStyle='rgba(0,0,0,.1)';c.lineWidth=5;c.beginPath();c.moveTo(0,0);c.lineTo(16,16);c.lineTo(32,0);c.moveTo(32,32);c.lineTo(48,48);c.lineTo(64,32);c.stroke()},1/5.4),
+ sideTex=tex(64,64,c=>{c.fillStyle='#e9e9e9';c.fillRect(0,0,64,64);c.fillStyle='rgba(0,0,0,.42)';rr(c,24,6,14,48,7);c.fill();c.fillStyle='rgba(255,255,255,.5)';c.fillRect(6,0,8,64);c.fillStyle='rgba(0,0,0,.12)';c.fillRect(0,56,64,8)},1/3.6,1/11),
+ yarnTex=tex(64,64,c=>{c.fillStyle='#fff';c.fillRect(0,0,64,64);c.strokeStyle='rgba(0,0,0,.2)';c.lineWidth=7;c.beginPath();for(const y of[-6,26,58]){c.moveTo(0,y);c.lineTo(32,y+18);c.lineTo(64,y)}c.stroke()},9,7),
+ clothTex=(col,line)=>tex(128,128,c=>{const R=rng(3);c.fillStyle=col;c.fillRect(0,0,128,128);c.strokeStyle=line;c.lineWidth=1;for(let i=0;i<70;i++){const x=R()*128,y=R()*128,l=6+R()*16;c.beginPath();c.moveTo(x,y);R()<.6?c.lineTo(x,y+l):c.lineTo(x+l,y);c.stroke()}},1/110),
+ blobTex=tex(64,64,c=>{const q=c.createRadialGradient(32,32,6,32,32,32);q.addColorStop(0,'rgba(50,25,20,.55)');q.addColorStop(.6,'rgba(50,25,20,.3)');q.addColorStop(1,'rgba(50,25,20,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}),
+ boxTex=tex(64,64,c=>{c.fillStyle='rgba(60,30,20,.09)';for(let k=0;k<9;k++){rr(c,4+k*1.5,4+k*1.5,56-k*3,56-k*3,12-k);c.fill()}});
+const flatM=(color,o={})=>new THREE.MeshPhongMaterial({color,flatShading:true,shininess:0,specular:0,side:THREE.DoubleSide,...o}),plain=(color,o={})=>new THREE.MeshBasicMaterial({color,...o}),
+ clear=map=>new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+
+/* the path of the rope, one point a unit, from the end of the track backwards; what lies past the track is coil or spiral.
+   Level 1: a hook, a long straight and a helix that goes down in loops 106 apart. Level 2: rings that step outward once a turn. */
+const HOOK=[[208,215],[222,212],[238,200],[247,180],[245,157],[233,137],[212,123],[185,119],[155,122],[130,131],[112,148],[103,170],[101,195],[101,260],[101,340],[102,400]],DROP=106;
+const sm=t=>t>=1?1:ease(Math.max(0,t));
+function rad(b){if(b<6.1)return 92+58*sm(b/2.1);const u=(b-6.1)/(2*Math.PI),k=Math.floor(u);return 150+56*(k+sm((u-k)*2*Math.PI/2.1))}
+const PATH=LV.map((L,l)=>{const pts=[],back=L.trk-L.p0+L.N,y0=ROAD[l];let d;
+ if(!l){const[cx,cz]=ground(191,431,y0),r=88*(CAM-y0*CT-cz*ST)/CAM,cu=new THREE.CatmullRomCurve3([...HOOK.map(([x,y])=>{const[a,b]=ground(x,y,y0);return new V3(a,y0,b)}),new V3(cx-r,y0,cz)],false,'centripetal');
+  cu.arcLengthDivisions=1200;const len=cu.getLength();d=len/L.trk;for(const p of cu.getSpacedPoints(Math.round(len)))pts.push(p.x,p.y,p.z);
+  const da=1/Math.hypot(r,DROP/6.2832),end=back*d+20;for(let a=da;pts.length/3<end;a+=da)pts.push(cx-r*Math.cos(a),y0-DROP*a/6.2832,cz+r*Math.sin(a)+3*a/6.2832);
+  return{d,T:new Float32Array(pts),n:pts.length/3,cx,cz,r,trk:Math.round(len)}}
+ d=8.9;let u=0,x=0,z=0;for(let b=0;rad(b)<500;b+=.0012){const a=-1.693-b,r=rad(b),[nx,nz]=ground(177+r*Math.cos(a),292+r*Math.sin(a));if(b)u+=Math.hypot(nx-x,nz-z);x=nx;z=nz;while(u>=pts.length/3)pts.push(x,0,z)}
+ return{d,T:new Float32Array(pts),n:pts.length/3,trk:Math.round(L.trk*d)}});
+// the point u units back from the track's end, the way the snake goes there and the level direction to its right
+function at(A,u,o){u=clamp(u,0,A.n-1.01);const k=u|0,f=u-k,q=A.T,i=k*3,a=Math.max(0,k-3)*3,b=Math.min(A.n-1,k+4)*3;
+ o.x=q[i]+(q[i+3]-q[i])*f;o.y=q[i+1]+(q[i+4]-q[i+1])*f;o.z=q[i+2]+(q[i+5]-q[i+2])*f;
+ let x=q[a]-q[b],y=q[a+1]-q[b+1],z=q[a+2]-q[b+2];const m=Math.hypot(x,y,z)||1,h=Math.hypot(x,z)||1;o.tx=x/m;o.ty=y/m;o.tz=z/m;o.rx=-z/h;o.rz=x/h;return o}
+const P=(s,o)=>at(PATH[lv()],(game.L.trk-s)*PATH[lv()].d,o);
+// a long strip that follows the path from u0 to u1: prof is its cross-section, [to the right, up] points.
+// With taper it grows out of a line at offset edge over that many units
+function ribbon(A,u0,u1,step,prof,mat,taper=0,edge=0){const n=Math.max(2,Math.ceil((u1-u0)/step)+1),m=prof.length,pos=new Float32Array(n*m*3),ix=[],o={};
+ for(let k=0;k<n;k++){const u=u0+(u1-u0)*k/(n-1),f=taper?Math.min(1,(u-u0)/taper):1;at(A,u,o);for(let j=0;j<m;j++){const i=(k*m+j)*3;const w=prof[j][0]*f+edge*(1-f);pos[i]=o.x+o.rx*w;pos[i+1]=o.y+prof[j][1]*f;pos[i+2]=o.z+o.rz*w;
+  if(k&&j){const a=(k-1)*m+j-1,b=k*m+j-1;ix.push(a,b,a+1,b,b+1,a+1)}}}
+ const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos,3));q.setIndex(ix);q.computeVertexNormals();const e=new THREE.Mesh(q,mat);e.frustumCulled=false;return e}
+
+/* The rope: a thick tube laid along the whole path once. The shader works out which stitch covers each point from the
+   head's position and the gaps still closing, reads its colour from a strip of pixels and knits the V-shaped ribs. */
+const ropeTex=new THREE.DataTexture(new Uint8Array(4096),1024,1,THREE.RGBAFormat),RU={p:{value:0},n:{value:0},gp:{value:Array.from({length:8},()=>new THREE.Vector2())},tex:{value:ropeTex}};
+const KNIT=`uniform float p;uniform vec2 gp[8];varying vec3 vN;varying vec3 vT;varying vec2 vSV;
+float idx(float s){float d=p-s;for(int k=0;k<8;k++){if(gp[k].y>0.){float e=s-gp[k].x;if(e>gp[k].y)d+=gp[k].y;else if(e>0.)d+=e+.5;}}return d;}
+float tooth(float v){return(abs(fract(v*3.5+.25)-.5)*2.-.5)*1.25;}
+`;
+const ropeM=new THREE.ShaderMaterial({uniforms:RU,side:THREE.DoubleSide,
+ vertexShader:KNIT+`attribute vec3 aT;attribute vec2 aSV;
+void main(){float ph=fract(idx(aSV.x+tooth(aSV.y)));vN=normal;vT=aT;vSV=aSV;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*sin(6.2832*ph)*.95,1.);}`,
+ fragmentShader:`uniform sampler2D tex;uniform float n;
+`+KNIT+`void main(){float d=idx(vSV.x+tooth(vSV.y));if(d<0.||d>=n)discard;
+ float i=floor(d),ph=d-i;vec3 c=texture2D(tex,vec2((i+.5)/1024.,.5)).rgb,N=normalize(vN+vT*(ph-.45)*1.1);
+ float l=.68+.5*max(dot(N,vec3(-.35,.86,.38)),0.);
+ l*=mix(.62,1.,smoothstep(0.,.2,ph))*(1.-.12*smoothstep(.8,1.,ph));
+ l*=1.+.05*sin(vSV.y*118.+ph*9.)+.035*sin(ph*25.);
+ l*=mix(.66,1.,smoothstep(-.05,.65,vN.y*.92+vN.z*.38));
+ gl_FragColor=vec4(c*l+vec3(.07)*pow(max(dot(N,vec3(-.2,.9,.38)),0.),9.),1.);}`});
+function ropeMesh(A,L){const M=14,wd=A.r?16.4:18.4,uE=Math.min(A.n-2,(L.trk-L.p0+L.N)*A.d),n=Math.ceil(uE/A.d*4)+1,vc=n*(M+1),pos=new Float32Array(vc*3),nor=new Float32Array(vc*3),tan=new Float32Array(vc*3),sv=new Float32Array(vc*2),ix=new Uint32Array((n-1)*M*6),o={};let q=0;
+ for(let k=0;k<n;k++){const u=uE*k/(n-1);at(A,u,o);for(let j=0;j<=M;j++){const a=-.35+(Math.PI+.7)*j/M,c=Math.cos(a),h=Math.sin(a),v=k*(M+1)+j,i=v*3;
+  pos[i]=o.x+o.rx*wd*c;pos[i+1]=o.y+10+15*h;pos[i+2]=o.z+o.rz*wd*c;nor[i]=o.rx*c;nor[i+1]=h;nor[i+2]=o.rz*c;tan[i]=o.tx;tan[i+1]=o.ty;tan[i+2]=o.tz;sv[v*2]=L.trk-u/A.d;sv[v*2+1]=a/Math.PI;
+  if(k&&j){const e=v-M-2,f=v-1;ix[q++]=e;ix[q++]=f;ix[q++]=e+1;ix[q++]=f;ix[q++]=v;ix[q++]=e+1}}}
+ const b=new THREE.BufferGeometry();for(const[k,a,s]of[['position',pos,3],['normal',nor,3],['aT',tan,3],['aSV',sv,2]])b.setAttribute(k,new THREE.BufferAttribute(a,s));b.setIndex(new THREE.BufferAttribute(ix,1));
+ const m=new THREE.Mesh(b,ropeM);m.frustumCulled=false;return m}
+function ropeUpdate(){RU.p.value=game.p;RU.n.value=game.seg.length;const gs=game.gaps.slice().sort((a,b)=>b.i-a.i);let sum=0;
+ for(let k=0;k<8;k++){const q=gs[k];if(q){RU.gp.value[k].set(game.p-q.i+sum,q.g);sum+=q.g}else RU.gp.value[k].set(0,0)}
+ if(ropeDirty){ropeDirty=false;const d=ropeTex.image.data;game.seg.forEach((c,i)=>{d.set(RGB[c],i*4);d[i*4+3]=255});ropeTex.needsUpdate=true}}
+
+/* knitted blocks: three shapes, white arrows with a dark outline and soft shadows, each one instanced */
+const BH=24,topM=new THREE.MeshLambertMaterial({map:topTex}),sideM=new THREE.MeshLambertMaterial({map:sideTex,color:'#e6e6e6'});
+function brick(w,h){const r=3,b=1.4,x=w/2-b,y=h/2-b,s=new THREE.Shape();s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+ const q=new THREE.ExtrudeGeometry(s,{depth:BH-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:3});q.rotateX(-Math.PI/2);q.translate(0,b,0);return q}
+function arrowGeo(len,w,head,y){const s=new THREE.Shape(),a=len/2,n=a-head;s.moveTo(-w,-a);s.lineTo(w,-a);s.lineTo(w,n);s.lineTo(head*.98,n);s.lineTo(0,a);s.lineTo(-head*.98,n);s.lineTo(-w,n);s.closePath();const q=new THREE.ShapeGeometry(s);q.rotateX(-Math.PI/2);q.translate(0,y,0);return q}
+const GEO={S:brick(21,17.5),H:brick(36.5,17.5),V:brick(21,30),as:arrowGeo(13,1.5,5.4,BH+.7),al:arrowGeo(24,1.5,5.4,BH+.7),os:arrowGeo(16,2.7,7.6,BH+.35),ol:arrowGeo(27,2.7,7.6,BH+.35),sh:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)},
+ whiteM=plain('#ffffff'),inkM=plain('#2a2440'),shadM=clear(boxTex),M4=new THREE.Matrix4,Q4=new THREE.Quaternion,EU=new THREE.Euler,V1=new V3,V2=new V3,MR=[0,1,2,3].map(d=>new THREE.Matrix4().makeRotationY(-d*Math.PI/2)),MA=new THREE.Matrix4,TC=new THREE.Color;
+function pool(root,cap){const m={},n={};for(const[k,mat]of[['sh',shadM],['S',[topM,sideM]],['H',[topM,sideM]],['V',[topM,sideM]],['os',inkM],['ol',inkM],['as',whiteM],['al',whiteM]]){const e=new THREE.InstancedMesh(GEO[k],mat,cap);e.frustumCulled=false;if(k.length===1)for(let i=0;i<cap;i++)e.setColorAt(i,TC.set('#fff'));m[k]=e;n[k]=0;root.add(e)}
+ return{clear(){for(const k in n)n[k]=0},
+  // a block on its feet at x,y,z, scaled by k, turned by ry and tipped by rz; floor is the height its shadow falls on
+  put(shape,col,dir,x,y,z,k=1,ry=0,rz=0,floor=y){if(n[shape]>=cap)return;M4.compose(V1.set(x,y,z),Q4.setFromEuler(EU.set(0,ry,rz)),V2.set(k,k,k));m[shape].setMatrixAt(n[shape],M4);m[shape].setColorAt(n[shape]++,TC.set(COL[col]));
+   const L=shape!=='S';MA.multiplyMatrices(M4,MR[dir]);const a=L?'al':'as',o=L?'ol':'os';if(n[a]<cap){m[a].setMatrixAt(n[a]++,MA);m[o].setMatrixAt(n[o]++,MA)}
+   if(n.sh<cap){M4.compose(V1.set(x+1,floor+.25,z+3),Q4.set(0,0,0,1),V2.set((shape==='H'?36:21)*1.62*k,1,(shape==='V'?30:18)*1.62*k));m.sh.setMatrixAt(n.sh++,M4)}},
+  flush(){for(const k in n){m[k].count=n[k];m[k].instanceMatrix.needsUpdate=true;if(m[k].instanceColor)m[k].instanceColor.needsUpdate=true}}}}
+
+/* models: everything is made of a few balls, cones and rods */
+const BALL=new THREE.SphereGeometry(1,22,16),woolM=(c,o={})=>new THREE.MeshPhongMaterial({color:c,map:yarnTex,shininess:22,specular:'#33221a',...o}),gloss=c=>new THREE.MeshPhongMaterial({color:c,shininess:70,specular:'#777777'});
+function ball(root,mat,x,y,z,a,b=a,c=a){const m=new THREE.Mesh(BALL,mat);m.position.set(x,y,z);m.scale.set(a,b,c);root.add(m);return m}
+const UP=new V3(0,1,0);
+function spike(root,mat,r,h,x,y,z,dx,dy,dz){const d=new V3(dx,dy,dz).normalize(),m=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),mat);m.quaternion.setFromUnitVectors(UP,d);m.position.set(x,y,z).addScaledVector(d,h/2-1);root.add(m);return m}
+function rod(root,mat,r,a,b){const p=new V3(...a),q=new V3(...b),d=q.clone().sub(p),h=d.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),mat);m.quaternion.setFromUnitVectors(UP,d.normalize());m.position.copy(p).addScaledVector(d,h/2);root.add(m);return m}
+function blob(root,w,h){const m=new THREE.Mesh(GEO.sh,clear(blobTex));m.scale.set(w,1,h);m.position.y=.6;root.add(m);return m}
+
+// the dragon's head looks along +x. Its mane takes the colour of the first stitch behind it
+const dragon=(()=>{const g0=new THREE.Group,h=new THREE.Group;g0.rotation.order='YXZ';g0.add(h);
+ const skin=woolM('#e4501a'),deep=woolM('#b8340c'),lite=woolM('#f27a2c'),gold=woolM('#f7b21c'),cream=gloss('#fff0cf'),tuft=woolM('#7b20e2'),white=gloss('#ffffff'),ink=gloss('#17131c');
+ // two collars of flames sweeping back
+ for(let k=0;k<11;k++){const a=-.5+4.14*k/10,c=Math.cos(a),s=Math.sin(a);spike(h,tuft,5.4,19,-1,13+13*s,17*c,-1,.42*s,.55*c)}
+ for(let k=0;k<10;k++){const a=-.3+3.74*k/9,c=Math.cos(a),s=Math.sin(a);spike(h,gold,5,17+3*s,6,14+13*s,17*c,-.72,.62*s,.85*c)}
+ ball(h,skin,8,14,0,17,14.5,18.5);ball(h,skin,20,11.5,0,15,11,15);ball(h,lite,30,11.5,0,9.5,8.5,12.5);
+ ball(h,gold,24,4.5,0,14,5,13.5);ball(h,deep,27,6.3,0,12.6,2.2,12.6);
+ for(const k of[-1,1]){ball(h,lite,34,17,k*5.6,5,4.4,4.6);ball(h,ink,37.4,18.6,k*5.8,1.7,1.7,1.9);
+  ball(h,white,17,22,k*9.2,6.4,5.4,5.6);ball(h,ink,20.4,25.3,k*8.4,3,2.6,2.7);ball(h,white,20.6,27.4,k*9.2,.95);
+  const b=ball(h,deep,14.6,27.2,k*9.6,8.4,3,3.4);b.rotation.set(0,k*.55,-.2);
+  spike(h,cream,3.6,19,1,25,k*10.5,-.8,.75,k*.42);spike(h,gold,3.6,13,9,9,k*17.5,-.35,.1,k);spike(h,gold,3.4,11,18,6,k*14,-.1,-.1,k);
+  for(const x of[25,31])spike(h,white,1.5,5.5,x,7.6,k*11,.1,-1,k*.15)}
+ const spot=ball(h,cream,12,28,0,5.6,2,3.4);spot.rotation.z=-.08;ball(h,cream,17.6,26.5,0,2.4,1.4,2.2);
+ blob(g0,62,54);g0.userData={h,tuft};g0.scale.setScalar(1.06);scene.add(g0);return g0})();
+
+// the cat: one model that runs in profile and one that sits facing us. Both lean back toward the camera, as the ad's does
+const furTex=tex(128,128,c=>{c.fillStyle='#f4a040';c.fillRect(0,0,128,128);c.fillStyle='#b9601c';for(let k=0;k<8;k++){const x=k*16+4;c.beginPath();c.moveTo(x,6);c.quadraticCurveTo(x+9,34,x+2,66);c.quadraticCurveTo(x+4,34,x-3,6);c.fill()}});
+const cat=(()=>{const g0=new THREE.Group,lean=new THREE.Group,run=new THREE.Group,sit=new THREE.Group;lean.rotation.x=-.95;lean.position.y=9;g0.add(lean);lean.add(run,sit);
+ const fur=new THREE.MeshPhongMaterial({map:furTex,shininess:12,specular:'#221100'}),plainF=new THREE.MeshPhongMaterial({color:'#f09a38',shininess:12,specular:'#221100'}),dark=gloss('#b9601c'),cream=new THREE.MeshPhongMaterial({color:'#fff3df',shininess:10}),ink=gloss('#20140e'),white=gloss('#ffffff'),pink=gloss('#ef8a86'),red=gloss('#a3231f');
+ function face(q){ball(q,fur,0,0,0,9.6,8.6,8.4);for(const k of[-1,1]){spike(q,plainF,4,9.5,k*5.8,5,0,k*.4,1,0);spike(q,pink,2.4,6.4,k*5.8,5.4,1.9,k*.4,1,.05);
+   ball(q,white,k*4,.6,6.5,2.9,3.1,2);ball(q,ink,k*3.6,.3,8,1.6,1.9,1);ball(q,white,k*3.1,1.1,8.8,.6);const b=ball(q,dark,k*4.3,4.5,6.7,2.4,.7,.8);b.rotation.z=-k*.38;
+   ball(q,cream,k*1.9,-3.4,7.1,2.6,2.1,2);for(const y of[-2.6,-4.4])rod(q,white,.22,[k*4,-3.4,7],[k*11,y,6.4])}
+  ball(q,pink,0,-2,8.8,1.1,.8,.7);ball(q,ink,0,-5,8.5,1.2,.5,.5)}
+ // sitting
+ ball(sit,fur,0,9,0,8.6,10,7.6);ball(sit,cream,0,8.6,5.2,4.4,6.4,3.4);for(const k of[-1,1]){ball(sit,plainF,k*6.6,4,2.6,4.2,4.2,5);ball(sit,cream,k*3.2,1.2,7.4,2.7,1.9,3.4);rod(sit,plainF,2.1,[k*3.2,8,5],[k*3.2,2,6.6])}
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(6,1.1,8,20),red);collar.rotation.x=Math.PI/2-.2;collar.position.set(0,16.4,.8);sit.add(collar);ball(sit,red,0,14.8,7,1.5);
+ const sh=new THREE.Group;sh.position.set(0,23,1.5);sit.add(sh);face(sh);
+ const st=new THREE.Group;st.position.set(7,3,-1);sit.add(st);rod(st,plainF,2,[0,0,0],[7,2,0]);rod(st,plainF,2,[7,2,0],[9,8,0]);ball(st,cream,9.2,9,0,2.3);ball(st,plainF,7,2,0,2.05);
+ // running, looking along +x
+ const body=ball(run,fur,0,10,0,10.5,6,5.6);ball(run,cream,2,6.4,0,7,2.6,3.6);const rh=new THREE.Group;rh.position.set(11,17,0);rh.rotation.y=.95;run.add(rh);face(rh);
+ const rc=new THREE.Mesh(new THREE.TorusGeometry(4.8,1,8,18),red);rc.position.set(7.6,12.6,0);rc.rotation.y=Math.PI/2;run.add(rc);
+ const legs=[];for(const[x,z]of[[7,2.8],[7,-2.8],[-7,2.8],[-7,-2.8]]){const q=new THREE.Group;q.position.set(x,8,z);rod(q,plainF,1.9,[0,0,0],[0,-7,0]);ball(q,cream,.6,-7.4,0,2.5,1.6,2.1);run.add(q);legs.push(q)}
+ const rt=new THREE.Group;rt.position.set(-9.6,12,0);run.add(rt);rod(rt,plainF,1.7,[0,0,0],[-7,5,0]);rod(rt,plainF,1.6,[-7,5,0],[-8,11,0]);ball(rt,cream,-8,11.6,0,1.9);
+ blob(g0,30,20);g0.userData={run,sit,legs,rt,rh,sh,st,body,mats:[fur,plainF,dark,cream,white,pink,red].map(m=>[m,m.color.getHex()])};g0.scale.setScalar(.92);scene.add(g0);return g0})();
+function catBurnt(on){for(const[m,c]of cat.userData.mats)m.color.setHex(on?0x2b2422:c)}
+
+// spools: a bare reel that fattens as it winds its yarn in; when full the ends drop off and only the roll is left
+const SP=[0,1,2,3].map(()=>{const q=new THREE.Group,m=woolM('#fff',{shininess:35}),reel=new THREE.Group;q.add(reel);for(const k of[-1,1]){const f=new THREE.Mesh(new THREE.CylinderGeometry(8.6,8.6,4.4,20),m);f.rotation.z=Math.PI/2;f.position.x=k*14;reel.add(f)}rod(reel,m,3.6,[-13,0,0],[13,0,0]);
+ const wg=new THREE.CylinderGeometry(1,1,24,18,40,false);{const a=wg.attributes.position;for(let i=0;i<a.count;i++){const k=1+.09*Math.sin(a.getY(i)*2.1);a.setX(i,a.getX(i)*k);a.setZ(i,a.getZ(i)*k)}wg.computeVertexNormals()}
+ const wind=new THREE.Mesh(wg,m);wind.rotation.z=Math.PI/2;q.add(wind);const b=blob(q,44,26);b.position.y=-8;q.visible=false;q.userData={m,reel,wind};scene.add(q);return q});
 
 /* the still parts of each scene */
-function fake(R,n){const a=[];let col=-1;while(a.length<n){let c;do c=R()*NC|0;while(c===col);col=c;for(let k=3+(R()*4|0);k-->0&&a.length<n;)a.push(c)}return a}
-function disc(c,cy,rx,ry,seq,rot){const n=seq.length,dz=.62*6.2832/n,X=(r,a)=>rx*r*Math.cos(a),Y=(r,a)=>cy+ry*r*Math.sin(a);
- for(let j=0;j<n;){let e=j+1;while(e<n&&seq[e]===seq[j])e++;const a1=rot+j/n*6.2832,a2=rot+e/n*6.2832+.004;
-  c.beginPath();c.moveTo(0,cy);for(let k=6;k>=0;k--){const a=a1+(k%2?dz:-dz);c.lineTo(X(1-k*.075,a),Y(1-k*.075,a))}
-  c.ellipse(0,cy,rx,ry,0,a1-dz,a2-dz);for(let k=1;k<=6;k++){const a=a2+(k%2?dz:-dz);c.lineTo(X(1-k*.075,a),Y(1-k*.075,a))}c.closePath();c.fillStyle=COL[seq[j]];c.fill();j=e}
- c.strokeStyle='rgba(0,0,0,.14)';c.lineWidth=.8;c.beginPath();for(let j=0;j<n*2;j++){const a0=rot+j/n*3.1416;for(let k=0;k<=6;k++){const a=a0+(k%2?dz:-dz),x=X(1-k*.075,a),y=Y(1-k*.075,a);k?c.lineTo(x,y):c.moveTo(x,y)}}c.stroke()}
-function holder(c,x,y,w){for(const dy of[-8,8]){c.fillStyle='#9a7453';rr(c,x-w/2,y+dy-6,w,14,3);c.fill();c.fillStyle='#b38e6c';rr(c,x-w/2,y+dy-7,w,13,3);c.fill()}}
-function leaf(c,x,y,a){c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#b9793f';c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(0,-7,9,0);c.quadraticCurveTo(0,7,-9,0);c.fill();c.strokeStyle='#8f5527';c.lineWidth=1;c.beginPath();c.moveTo(-9,0);c.lineTo(9,0);c.moveTo(-2,0);c.lineTo(1,-3.5);c.moveTo(-2,0);c.lineTo(1,3.5);c.stroke();c.restore()}
-function bg1(c){const R=rng(99);
- c.fillStyle='#fde9dc';c.fillRect(VX0,VY0,VX1-VX0,VY1-VY0);
- rr(c,5,22,350,560,16);c.fillStyle='#a8754d';c.fill();rr(c,9,26,342,552,12);c.fillStyle='#dbb38d';c.fill();
- // steps with rows of squashed blocks under the board
- for(let k=0;k<8;k++){const y=434+k*19;c.fillStyle=k%2?'#cfa27a':'#c4966d';c.fillRect(9,y,342,19);
-  for(let x=13;x<340;x+=22){if(R()<.15)continue;const col=R()*NC|0;c.fillStyle=DK[col];rr(c,x,y+6,20,11,3);c.fill();c.fillStyle=COL[col];rr(c,x,y+4,20,9,3);c.fill()}
-  c.fillStyle=`rgba(253,233,220,${.12+k*.1})`;c.fillRect(9,y,342,19)}
- const gr=c.createLinearGradient(0,545,0,596);gr.addColorStop(0,'rgba(253,233,220,0)');gr.addColorStop(1,'#fde9dc');c.fillStyle=gr;c.fillRect(VX0,545,VX1-VX0,VY1-545);
- // the arch round the coil
- const arch=new Path2D;arch.moveTo(72,440);arch.lineTo(72,425);arch.ellipse(190,425,118,98,0,Math.PI,2*Math.PI);arch.lineTo(308,440);
- c.strokeStyle='#a8754d';c.lineWidth=7;c.stroke(arch);c.strokeStyle='#ecccaa';c.lineWidth=2;c.stroke(arch);
- // the track, white-edged, grey before the cat
- const tp=new Path2D;tp.moveTo(103,425);tp.lineTo(103,192);tp.arc(174,192,71,Math.PI,A1+.045);c.lineCap='butt';c.strokeStyle='#fff';c.lineWidth=46;c.stroke(tp);
- const tf=new Path2D;tf.moveTo(103,425);tf.lineTo(103,192);tf.arc(174,192,71,Math.PI,A1);c.strokeStyle='#c79d77';c.lineWidth=40;c.stroke(tf);
- const a0=Math.PI+(.76*55*D[0]-210)/71;c.beginPath();c.arc(174,192,71,a0,A1);c.strokeStyle='#6b6770';c.stroke();
- c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3.2;c.lineJoin='miter';c.beginPath();
- for(let a=a0+.22;a<A1-.08;a+=.36){const x=174+71*Math.cos(a),y=192+71*Math.sin(a),tx=-Math.sin(a),ty=Math.cos(a);c.moveTo(x-tx*5-ty*9,y-ty*5+tx*9);c.lineTo(x+tx*5,y+ty*5);c.lineTo(x-tx*5+ty*9,y-ty*5-tx*9)}c.stroke();
- for(const[x,y]of SLOT[0])holder(c,x,y,62);
- // an owl toy and leaves
- c.fillStyle='#fff8ec';E(155,189,9,10,c);c.fillStyle='#e7d9c4';E(155,193,5,4.5,c);c.fillStyle='#3a2a1c';E(151.5,186.5,1.5,1.5,c);E(158.5,186.5,1.5,1.5,c);c.fillStyle='#f0a02a';c.beginPath();c.moveTo(153.6,189);c.lineTo(156.4,189);c.lineTo(155,191.5);c.fill();
- leaf(c,266,296,.6);leaf(c,143,238,-.5)}
-function bg2(c){c.fillStyle='#f3b63c';c.fillRect(VX0,VY0,VX1-VX0,VY1-VY0);
- c.fillStyle='#e3a02f';E(IS.x,IS.y,165,165,c);c.fillStyle='#fbd679';E(IS.x,IS.y,160,160,c);c.fillStyle='#f8cb62';E(IS.x,IS.y+6,150,150,c);c.fillStyle='#fad270';E(IS.x,IS.y,150,150,c);
- // the pale dashed strip the head comes in on
- const o={},sp=new Path2D;for(let s=-4;s<=game.L.L;s+=.5){P(s,o);s===-4?sp.moveTo(o.x,o.y):sp.lineTo(o.x,o.y)}
- c.lineCap='butt';c.lineJoin='round';c.setLineDash([6,5]);c.strokeStyle='#fff6da';c.lineWidth=47;c.stroke(sp);c.setLineDash([]);c.strokeStyle='#fbdf98';c.lineWidth=44;c.stroke(sp);
- // sun, palm, beach umbrella
- c.save();c.translate(173,251);c.fillStyle='#ffc81e';for(let k=0;k<10;k++){c.rotate(.6283);c.beginPath();c.moveTo(-2.6,-9.5);c.lineTo(0,-15.5);c.lineTo(2.6,-9.5);c.fill()}E(0,0,8.5,8.5,c);c.fillStyle='#ffe066';E(0,0,6,6,c);c.restore();
- c.save();c.translate(249,216);c.strokeStyle='#9a6a3a';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(1,12);c.quadraticCurveTo(-2,4,1,-3);c.stroke();c.strokeStyle='#3fae4a';c.lineWidth=3.4;c.beginPath();for(const[x,y]of[[-12,-2],[-9,-11],[10,-11],[13,-2],[0,-14]]){c.moveTo(1,-3);c.quadraticCurveTo(x*.5,y*.9-3,x,y)}c.stroke();c.restore();
- c.save();c.translate(90,264);c.strokeStyle='#8a6a4a';c.lineWidth=1.8;c.beginPath();c.moveTo(0,-8);c.lineTo(2,12);c.stroke();c.fillStyle='#e23c3c';c.beginPath();c.arc(0,-6,12,Math.PI,0);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(-4,-6);c.arc(0,-6,12,Math.PI*1.33,Math.PI*1.67);c.lineTo(4,-6);c.fill();c.restore();
- for(const[x,y]of SLOT[1])holder(c,x,y,58)}
-function build(){bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');frame(c);coil=null;
- if(lv())return bg2(c);bg1(c);
- // the coil below the top loop: a tower of loops with white edges, and the loops going down inside it
- const K=Math.max(7,Math.ceil((VY1-514)/19)+2),k=S*dpr,R=rng(5);coilH=190+K*19+4;coil=document.createElement('canvas');coil.width=Math.ceil(224*k);coil.height=Math.ceil(coilH*k);
- const x=coil.getContext('2d');x.scale(k,k);x.translate(112,95);
- const ring=(cy,rx,ry,n,dark)=>{disc(x,cy,rx,ry,fake(R,n),R()*6);x.beginPath();x.ellipse(0,cy,rx,ry,0,0,7);x.fillStyle=`rgba(40,10,30,${dark})`;x.fill();x.strokeStyle='#fff';x.lineWidth=2.2;x.stroke()};
- for(let j=K;j>=1;j--)ring(j*19,107,89,RN,.06+.015*j);
- ring(3,71,57,44,.32);for(let j=0;j<4;j++)ring(10+j*11,66-j*16,51-j*12.5,36-j*8,.1+j*.09);
- x.fillStyle='#4a1f3c';E(0,49,8,5.5,x)}
+let world=null,worldL=-1,lots=null;const curT={};
+function decal(root,x,y,w,h,draw,rot=0,Y=.5){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),clear(tex(128,128,c=>{c.scale(128/w,128/h);c.translate(w/2,h/2);draw(c)})));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,rot,0);const[a,b]=ground(x,y,Y);m.position.set(a,Y,b);m.userData.own=true;root.add(m);return m}
+function leaf(c){c.fillStyle='rgba(70,40,30,.2)';c.beginPath();c.ellipse(1,2,8,12,0,0,7);c.fill();c.fillStyle='#e3bd98';c.strokeStyle='#7f5b48';c.lineWidth=.9;c.beginPath();c.moveTo(0,-13);for(const[x,y]of[[4,-9],[3,-7],[8,-5],[5,-2],[9,1],[5,3],[6,7],[0,10],[-6,7],[-5,3],[-9,1],[-5,-2],[-8,-5],[-3,-7],[-4,-9]])c.lineTo(x,y);c.closePath();c.fill();
+ c.beginPath();c.moveTo(0,-10);c.lineTo(0,14);for(const y of[-4,1,6])for(const k of[-1,1]){c.moveTo(0,y);c.lineTo(k*5,y-3.5)}c.stroke()}
+function slab(root,A,y,r,k){const F=82,X=460,s=new THREE.Shape(),cy=-(A.cz-14),al=Math.asin((A.cz-14-F)/r),nx=r*Math.cos(al);
+ s.moveTo(-X,-F);s.lineTo(A.cx-nx,-F);s.absarc(A.cx,cy,r,Math.PI-al,al,true);s.lineTo(X,-F);s.lineTo(X,360);s.lineTo(-X,360);s.closePath();
+ const q=new THREE.ExtrudeGeometry(s,{depth:22,bevelEnabled:false,curveSegments:40});q.rotateX(-Math.PI/2);q.translate(0,y-22,0);root.add(new THREE.Mesh(q,[boardM,k?lip2:lipM]))}
+const boardM=new THREE.MeshBasicMaterial({map:clothTex('#dcc0a7','rgba(150,110,85,.13)')}),lipM=plain('#8d7666'),lip2=plain('#917a69');
+function holder(root,x,y,w,col){for(const dy of[-10,10]){const s=new THREE.Shape(),a=w/2,b=8.4,r=2.5;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(s),plain(col));m.rotation.x=-Math.PI/2;const[X,Z]=ground(x,y+dy,.4);m.position.set(X,.4,Z);root.add(m)}}
+function scene1(root){const A=PATH[0],R=rng(99),c0=A.cz-14;scene.background=new THREE.Color('#f8dfd2');
+ for(let k=0;k<7;k++)slab(root,A,-k*DROP,k?108:117,k);
+ const back=new THREE.Mesh(new THREE.BoxGeometry(920,8,5),lipM);back.position.set(0,2,-360);root.add(back);
+ // the floors below carry blocks too: a row along each front edge, and a ring of them seen through the arch
+ const deco=pool(root,220),put=(x,y,z)=>{const q=R(),s=q<.38?'H':'S';deco.put(s,R()*NC|0,s==='H'?(R()<.5?1:3):R()*4|0,x,y,z)};
+ for(let k=1;k<7;k++)for(let x=-330;x<340;){const w=R()<.4?1:0,X=x+(w?20:12);if(Math.abs(X-A.cx)>122)deco.put(w?'H':'S',R()*NC|0,w?(R()<.5?1:3):R()*4|0,X,-k*DROP,66);x+=w?45:30}
+ for(let a=.12;a<3.1;a+=.235)put(A.cx+131*Math.cos(a),-DROP,c0-131*Math.sin(a));deco.flush();
+ // road and coil: a dark floor between white rails
+ const rail=y=>[[17,0],[17,8],[20.6,8],[20.6,y]],flip=q=>q.map(([x,y])=>[-x,y]),white=flatM('#ffffff',{emissive:'#3a3a40'}),road=flatM('#5f6883');
+ root.add(ribbon(A,0,A.trk,5,[[-17,0],[17,0]],road),ribbon(A,0,A.trk,5,rail(-16),white),ribbon(A,0,A.trk,5,flip(rail(-16)),white),ribbon(A,A.trk,A.n-2,9,[[-17,0],[17,0]],road),ribbon(A,A.trk,A.n-2,9,rail(-7),white),ribbon(A,A.trk,A.n-2,9,flip(rail(-7)),white));
+ const chev=c=>{c.strokeStyle='#fff';c.lineWidth=3.6;c.beginPath();c.moveTo(-6,3);c.lineTo(0,-3);c.lineTo(6,3);c.stroke()};decal(root,166,125,18,14,chev,-1.75,10.5);decal(root,246,178,18,14,chev,Math.PI,10.5);
+ for(const[x,y]of SLOT[0])holder(root,x,y,57,'#ae947d');
+ decal(root,155,189,26,26,c=>{c.fillStyle='rgba(80,50,40,.25)';E(.5,1.5,10,10.5,c);c.fillStyle='#f8e7cb';c.beginPath();c.ellipse(-.5,0,9.6,10,0,0,7);c.fill();c.beginPath();c.moveTo(4,-4);c.quadraticCurveTo(9,0,12,1);c.quadraticCurveTo(8,8,1,9);c.fill();c.fillStyle='#3d2c28';E(-4,-4,1.5,1.5,c);E(2.6,-4,1.5,1.5,c);c.fillStyle='#d98f4a';c.beginPath();c.moveTo(-2,-2.6);c.lineTo(.6,-2.6);c.lineTo(-.7,-.6);c.fill();c.fillStyle='#8a6d5a';for(const[x,y]of[[-4.5,4],[-1.5,4.6],[1.5,4],[-3,6.6],[0,7]])E(x,y,.75,.75,c)});
+ decal(root,282,156,26,30,leaf,-.5);decal(root,265,293,28,30,leaf,.95)}
+function scene2(root){const A=PATH[1];scene.background=new THREE.Color('#f4c869');
+ const sand=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshBasicMaterial({map:clothTex('#f5ca69','rgba(255,232,160,.3)')}));sand.material.map.repeat.set(30,30);sand.rotation.x=-Math.PI/2;sand.position.y=-.4;root.add(sand);
+ const u1=A.trk-10;
+ // the rope lies in a groove; a rounded bank of sand runs along its outer side, a low rim along the island
+ root.add(ribbon(A,u1,A.n-3,7,[[-19,.1],[19,.1]],plain('#d99f45')),ribbon(A,2,A.n-3,7,[[-18.5,0],[-19.5,8],[-23,13],[-28,14.5],[-33,13],[-37,8],[-38,0]],new THREE.MeshLambertMaterial({color:'#f7cd76',emissive:'#33220a',side:THREE.DoubleSide}),260,-38),ribbon(A,300,890,7,[[18.5,.2],[19,4],[21.4,4],[23,.2]],plain('#fde3a2')));
+ // the pale stitched strip that leads to the cat
+ root.add(ribbon(A,0,A.trk+14,6,[[-18,.3],[18,.3]],plain('#f8ee9f')));
+ const n=Math.floor(A.trk/9),dash=new THREE.InstancedMesh(new THREE.BoxGeometry(5,.3,1),plain('#cdbb74'),n*2),o={};for(let k=0;k<n;k++){at(A,4+k*9,o);for(const q of[0,1]){const w=q?15:-15;M4.compose(V1.set(o.x+o.rx*w,.5,o.z+o.rz*w),Q4.setFromEuler(EU.set(0,Math.atan2(-o.tz,o.tx),0)),V2.set(1,1,1));dash.setMatrixAt(k*2+q,M4)}}dash.frustumCulled=false;root.add(dash);
+ for(const[x,y]of SLOT[1])holder(root,x,y,59,'#bd9263');
+ decal(root,173,251,30,30,c=>{c.strokeStyle='#eeb312';c.lineWidth=1.8;c.lineCap='round';c.beginPath();for(let k=0;k<12;k++){const a=k*.5236,q=k%2?11.5:13;c.moveTo(Math.cos(a)*9,Math.sin(a)*9);c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.stroke();c.fillStyle='#f3b81a';E(0,0,6.8,6.8,c);c.fillStyle='#ffd34a';E(-1,-1,5,5,c)});
+ decal(root,251,217,32,32,c=>{c.strokeStyle='#b5652c';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(-3,12);c.quadraticCurveTo(-1,4,1,-3);c.stroke();for(const[x,y,q]of[[-13,-1,'#4e8d4f'],[-10,-9,'#5fa35c'],[11,-10,'#5fa35c'],[14,-1,'#4e8d4f'],[1,-13,'#6cb066'],[8,5,'#437d47'],[-7,5,'#437d47']]){c.fillStyle=q;c.beginPath();c.moveTo(1,-3);c.quadraticCurveTo(x*.4-1,y-4,x,y);c.quadraticCurveTo(x*.6+1,y+1,1,-3);c.fill()}});
+ decal(root,91,266,28,30,c=>{c.strokeStyle='#8a6a4a';c.lineWidth=1.5;c.beginPath();c.moveTo(.5,-9);c.lineTo(-2,13);c.stroke();c.fillStyle='#d8352f';c.beginPath();c.moveTo(-11,0);c.quadraticCurveTo(-9,-12,1,-13);c.quadraticCurveTo(10,-11,11,0);c.quadraticCurveTo(0,-4,-11,0);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(-5.5,-1.7);c.quadraticCurveTo(-4,-11,1,-13);c.quadraticCurveTo(-1,-8,-1,-2.3);c.moveTo(3.5,-2);c.quadraticCurveTo(4,-9,1,-13);c.quadraticCurveTo(7,-10,7.5,-1.2);c.fill()});
+ decal(root,197,178,22,14,c=>{c.fillStyle='#c98f3e';c.beginPath();c.ellipse(0,2,9,3.4,0,0,7);c.fill();c.fillStyle='#e0ac57';c.beginPath();c.ellipse(0,.6,5,4.6,0,Math.PI,0);c.fill();c.fillStyle='#a8322a';c.fillRect(-5,.2,10,1.3)})}
+function build(){const l=lv();catBurnt(false);if(l===worldL)return;worldL=l;if(world){world.traverse(o=>{if(o.geometry&&!Object.values(GEO).includes(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.own){o.material.map.dispose();o.material.dispose()}});scene.remove(world)}
+ world=new THREE.Group;scene.add(world);l?scene2(world):scene1(world);world.add(ropeMesh(PATH[l],game.L));lots=pool(world,170);document.body.style.background=l?'#f4c869':'#f8dfd2'}
 
-/* the rope: every stitch a zigzag band, so colour changes meet in teeth like knitting */
-const ZZ=[-.62,.62,-.62,.62,-.62,.62,-.62],oo={};
-function edge(s,a){P(s,oo);for(let k=0;k<7;k++){const v=k/3-1;a[k*2]=oo.x+oo.tx*ZZ[k]+oo.nx*v;a[k*2+1]=oo.y+oo.ty*ZZ[k]+oo.ny*v}a[14]=oo.x;a[15]=oo.y;a[16]=oo.nx;a[17]=oo.ny}
-function rope(){const n=game.seg.length,l=lv(),mk=()=>({fills:COL.map(()=>new Path2D),rows:new Path2D,side:new Path2D,shine:new Path2D,rim:new Path2D}),G=[mk(),mk()];
- let A=new Float32Array(18),B=new Float32Array(18),bs=NaN;
- for(let i=0;i<n;i++){const s=game.pos(i);
-  if(l){P(s,oo);if(oo.x<VX0-30||oo.x>VX1+30||oo.y<VY0-30||oo.y>VY1+30){bs=NaN;continue}}else if(s<FL-RN+1.5)break;
-  if(Math.abs(s+.5-bs)<1e-4){const t=A;A=B;B=t}else edge(s+.5,A);edge(s-.5,B);bs=s-.5;
-  const q=G[!l&&s<FL?0:1],p=q.fills[game.seg[i]];p.moveTo(A[0],A[1]);for(let k=1;k<7;k++)p.lineTo(A[k*2],A[k*2+1]);for(let k=6;k>=0;k--)p.lineTo(B[k*2],B[k*2+1]);p.closePath();
-  q.rows.moveTo(B[0],B[1]);for(let k=1;k<7;k++)q.rows.lineTo(B[k*2],B[k*2+1]);
-  q.rows.moveTo((A[0]+B[0])/2,(A[1]+B[1])/2);for(let k=1;k<7;k++)q.rows.lineTo((A[k*2]+B[k*2])/2,(A[k*2+1]+B[k*2+1])/2);
-  for(const v of[-.84,.84]){q.side.moveTo(A[14]+A[16]*v,A[15]+A[17]*v);q.side.lineTo(B[14]+B[16]*v,B[15]+B[17]*v)}
-  q.shine.moveTo(A[14]-A[16]*.3,A[15]-A[17]*.3);q.shine.lineTo(B[14]-B[16]*.3,B[15]-B[17]*.3);
-  for(const v of[-1,1]){q.rim.moveTo(A[14]+A[16]*v,A[15]+A[17]*v);q.rim.lineTo(B[14]+B[16]*v,B[15]+B[17]*v)}}
- for(let k=l?1:0;k<2;k++){const q=G[k];for(let c=0;c<NC;c++){g.fillStyle=COL[c];g.fill(q.fills[c])}
-  g.lineCap='butt';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,.13)';g.lineWidth=.9;g.stroke(q.rows);
-  g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=6;g.stroke(q.side);g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=7;g.stroke(q.shine);
-  g.lineCap='round';g.strokeStyle=l?'rgba(190,110,20,.75)':'rgba(255,255,255,.9)';g.lineWidth=l?1.4:1.6;g.stroke(q.rim);
-  if(!k&&game.seg.length-Math.ceil(game.p-FL)>RN){g.strokeStyle='#fff';g.lineWidth=2.4;g.beginPath();g.ellipse(CX,CY,RX-19,RY-17,0,0,7);g.stroke()}}}
+/* what moves, every frame */
+const slotXZ=(l,s)=>ground(SLOT[l][s][0],SLOT[l][s][1],10),px=(x,y,z)=>flat(x,z,y),mouth=[180,320],hd={};
+function draw3(){const L=game.L,l=lv(),A=PATH[l],play=game.state==='play',lost=game.state==='lose';ropeUpdate();
+ lots.clear();for(const q of SP)q.visible=false;
+ for(const b of game.blocks){if(b.st==='gone')continue;const shape=b.w>2?'H':b.h>2?'V':'S';let x=L.x0+(b.x+b.w/2)*CX,z=L.z0+(b.y+b.h/2)*CZ;
+  if(b.st==='lot'){if(b.bump){const o=Math.sin(b.bump*9.42)*4*b.bump;x+=DX[b.dir]*o;z+=DY[b.dir]*o}
+   lots.put(shape,b.col,b.dir,x,0,z,b.id>=waveFirst?Math.max(.01,ease(Math.min(1,(T-waveT)/.3))):1);continue}
+  const[sx,sz]=slotXZ(l,b.slot);
+  if(b.st==='fly'){const u=b.t/FLY,e=ease(u),hop=Math.sin(u*Math.PI);lots.put(shape,b.col,b.dir,x+(sx-x)*e,hop*70+4,z+(sz+4-z)*e,1+hop*.12-.1*e,0,hop*.35*(b.id%2?1:-1),.2);continue}
+  // on the holder: a reel, then a full roll that shrinks away
+  const q=SP[b.slot],{m,reel,wind}=q.userData,done=b.st==='done',f=1-b.left/b.cap,u=done?b.t/DONE:0,r=4+5*f;q.visible=true;q.position.set(sx,10,sz);m.color.set(COL[b.col]);reel.visible=!done;wind.visible=f>0;
+  wind.scale.set(r*(done?1+.12*Math.sin(u*9):1),done?1.05:.92,r);wind.rotation.x=T*(b.wait>0||done?0:7);const pop=done?(u<.45?1:Math.max(.02,1-(u-.45)/.55)):1+.35*Math.max(0,1-(game.t-(b.at??=game.t))/.18);q.scale.setScalar(pop)}
+ lots.flush();
+ // the head: nods as it crawls, jerks back while it is being pulled, rolls its face toward us when it goes sideways
+ const h=dragon.userData.h,s=game.seg.length?game.head():hd.s??L.p0;hd.s=s;P(s-.35,curT);dragon.visible=game.state!=='win'||game.endT<.5;
+ dragon.position.set(curT.x,curT.y+1,curT.z);dragon.rotation.y=Math.atan2(-curT.tz,curT.tx);dragon.scale.setScalar(1.06*(game.state==='win'?Math.max(.01,1-game.endT*2):1));
+ const tug=play&&game.pulling?Math.sin(T*34)*.05:0,roar=fireT>0?.16:0;h.rotation.set(.42*curT.tx+tug,Math.sin(T*3.4)*.06,.1+Math.sin(T*5)*.035+roar);if(game.seg.length)dragon.userData.tuft.color.set(COL[game.seg[0]]);
+ dragon.updateMatrixWorld();h.localToWorld(V1.set(39,10,0));const m=px(V1.x,V1.y,V1.z);mouth[0]=m[0];mouth[1]=m[1];
+ // the cat runs down the track ahead of the snake, hops off its end and sits down
+ const{run,sit,legs,rt,rh,sh,st,body}=cat.userData,[cx,cz]=ground(CAT[l][0],CAT[l][1]),t=game.t,t1=l?2:1.55,t2=t1+.4,u0=l?178:142;
+ if(t<t2){run.visible=true;sit.visible=false;let tx,tz;if(t<t1){at(A,u0*(1-t/t1),curT);tx=curT.tx;tz=curT.tz;cat.position.set(curT.x,curT.y,curT.z)}else{at(A,0,curT);const u=(t-t1)/.4;tx=cx-curT.x;tz=cz-curT.z;cat.position.set(curT.x+tx*u,curT.y*(1-u)+Math.sin(u*Math.PI)*9,curT.z+tz*u)}
+  run.rotation.y=Math.atan2(-tz,tx);run.scale.z=tx<0?-1:1;const w=T*19,go=playing?1:0;legs.forEach((q,i)=>q.rotation.z=Math.sin(w+(i<2?0:2.4)+(i%2)*.5)*.95*go);run.position.y=Math.abs(Math.sin(w*.5))*3*go;rt.rotation.z=Math.sin(w*.5)*.3;rh.rotation.z=go?-.08+Math.sin(w)*.05:0;body.rotation.z=Math.sin(w)*.07*go}
+ else{run.visible=false;sit.visible=true;const sc=play&&game.danger?1:0;cat.position.set(cx+sc*Math.sin(T*46)*.9,0,cz);sh.rotation.set(sc*.1,Math.sin(T*1.7)*.16*(1-sc),Math.sin(T*2.3)*.05);st.rotation.z=Math.sin(T*(sc?14:3))*.22}
+ renderer.render(scene,cam)}
 
-function cat(x,y,dark,shake){g.save();g.translate(x+(shake?Math.sin(T*42)*1.3:0),y);g.scale(1.15,1.15);const o=dark?'#4a3324':'#f39a2e',s=dark?'#33221a':'#c5650f',w=dark?'#6b5546':'#fff4e2';
- g.strokeStyle=o;g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(7,13);g.quadraticCurveTo(17,12,14,3);g.stroke();
- g.fillStyle=o;E(0,8,9,10);g.fillStyle=w;E(0,10,4.5,6);E(-4.5,17,3.2,2.2);E(4.5,17,3.2,2.2);
- g.fillStyle=o;g.beginPath();g.moveTo(-9,-9);g.lineTo(-8,-18);g.lineTo(-1.5,-13);g.moveTo(9,-9);g.lineTo(8,-18);g.lineTo(1.5,-13);g.fill();E(0,-7,10,8.5);
- g.strokeStyle=s;g.lineWidth=1.4;g.beginPath();for(const k of[-3,0,3]){g.moveTo(k,-15);g.lineTo(k,-11.5)}g.moveTo(-10,-6);g.lineTo(-7,-6);g.moveTo(10,-6);g.lineTo(7,-6);g.moveTo(-8,5);g.lineTo(-5,6);g.moveTo(8,5);g.lineTo(5,6);g.stroke();
- g.fillStyle=w;E(0,-3.5,4.5,3);g.fillStyle='#2a1a10';E(-4,-7.5,1.6);E(4,-7.5,1.6);g.fillStyle='#e2606a';E(0,-4.5,1.1);g.restore()}
-function dragon(x,y,a,fire){g.save();g.translate(x,y);g.rotate(a);
- if(fire){for(let k=0;k<6;k++){const f=(T*3+k/6)%1,r=6+10*f;g.globalAlpha=.9*(1-f);g.fillStyle=k%2?'#ffd83a':'#ff6a12';E(27+f*36,Math.sin(T*23+k*2)*5*f,r,r*.72)}g.globalAlpha=1}
- g.fillStyle='#f6c531';g.beginPath();for(let k=-2;k<=2;k++){g.moveTo(-11,k*7-4.5);g.lineTo(-25,k*8);g.lineTo(-11,k*7+4.5)}g.fill();
- g.fillStyle='#fff1c9';g.beginPath();g.moveTo(-3,-12);g.lineTo(-17,-23);g.lineTo(-10,-8);g.moveTo(-3,12);g.lineTo(-17,23);g.lineTo(-10,8);g.fill();
- g.fillStyle='#c9530c';E(0,1.5,20,18);g.fillStyle='#f0751c';E(0,0,20,17.5);g.fillStyle='#f78f33';E(14,0,12.5,11.5);
- g.strokeStyle='rgba(120,40,0,.22)';g.lineWidth=.9;g.beginPath();for(let k=-13;k<=7;k+=4){g.moveTo(k,-14);g.quadraticCurveTo(k+4,0,k,14)}g.stroke();
- g.fillStyle='#7a2c06';E(22.5,-4,1.7);E(22.5,4,1.7);
- g.fillStyle='#fff';E(4,-9,5.4);E(4,9,5.4);g.fillStyle='#1b1b1b';E(5.8,-9,2.6);E(5.8,9,2.6);
- g.strokeStyle='#8a2f05';g.lineWidth=2.2;g.lineCap='round';g.beginPath();g.moveTo(-2,-15.5);g.lineTo(9,-12.5);g.moveTo(-2,15.5);g.lineTo(9,12.5);g.stroke();g.restore()}
-function bobbin(x,y,b,k){const r=4.5+5.5*b.left/b.cap;g.save();g.translate(x,y-8);g.scale(k,k);
- g.fillStyle='rgba(60,25,5,.25)';rr(g,-19,-8,38,20,4);g.fill();
- g.fillStyle='#f1e3cd';g.fillRect(-15,-3,30,6);g.fillStyle=COL[b.col];rr(g,-14,-r,28,r*2,3);g.fill();
- g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=.8;g.beginPath();for(let i=-11;i<13;i+=3.3){g.moveTo(i,-r);g.lineTo(i+1.6,r)}g.stroke();g.fillStyle='rgba(255,255,255,.3)';g.fillRect(-13,-r+1,26,2);
- g.fillStyle=DK[b.col];rr(g,-20,-10.5,5.5,21,2.2);g.fill();rr(g,14.5,-10.5,5.5,21,2.2);g.fill();g.restore();
- if(k>.6&&b.st==='slot'){g.font='800 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2.6;g.strokeStyle='rgba(70,35,10,.75)';g.strokeText(b.left,x,y+9);g.fillStyle='#fff';g.fillText(b.left,x,y+9)}}
-function hand(x,y,press){g.save();g.translate(x,y);g.rotate(-.55);g.scale(1.25-press*.12,1.25-press*.12);g.fillStyle='#fff';g.strokeStyle='rgba(120,135,160,.75)';g.lineWidth=1.1;
- g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=5;g.shadowOffsetY=2;rr(g,-10,15,23,22,9);g.fill();g.shadowColor='transparent';
- rr(g,-4.8,0,9.6,24,4.8);g.fill();g.stroke();rr(g,-10,15,23,22,9);g.fill();g.stroke();rr(g,9,17,8.5,14,4.2);g.fill();g.stroke();
- g.fillStyle='#fff';g.fillRect(-3.6,13,7.2,6);g.restore()}
-function pill(text,x,y,size,alpha=1){g.font=`800 ${size}px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=g.measureText(text).width+size*1.6;
- g.globalAlpha=alpha;g.fillStyle='rgba(60,30,10,.62)';rr(g,x-w/2,y-size,w,size*2,size);g.fill();g.fillStyle='#fff';g.fillText(text,x,y+1);g.globalAlpha=1}
-function vignette(a){if(a<=0)return;const e=Math.min(W,H)*.22;for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e*.8,0,0,W,e*.8],[0,H,0,H-e*.8,0,H-e*.8,W,e*.8]]){
- const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(255,0,0,${a})`);gr.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=gr;g.fillRect(rx,ry,rw,rh)}}
-
-const o1={},o2={};
-function draw(){const L=game.L,l=lv(),play=game.state==='play';
- g.setTransform(1,0,0,1,0,0);g.drawImage(bg,0,0);frame(g);
- if(!l){FL=game.floor()-23/D[0];CY=402-FL*D[0];
-  if(CY>425.5){g.fillStyle='#fff';g.fillRect(80,424,46,CY-424);g.fillStyle='#c79d77';g.fillRect(83,424,40,CY-424)}
-  const inCoil=game.seg.length-Math.ceil(game.p-FL),a=Math.min(1,(inCoil-RN)/16);
-  if(coil&&a>0&&CY-95<VY1){g.globalAlpha=a;g.drawImage(coil,CX-112,CY-95,224,coilH);g.globalAlpha=1}}
- // blocks still on the board
- for(const b of game.blocks){if(b.st!=='lot')continue;let x=L.x0+b.x*22,y=L.y0+b.y*22;const w=b.w*22,h=b.h*22;
-  if(b.bump){const o=Math.sin(b.bump*9.42)*3.5*b.bump;x+=DX[b.dir]*o;y+=DY[b.dir]*o}
-  const k=b.id>=waveFirst?Math.min(1,(T-waveT)/.25):1;g.drawImage(sprite(b),x+w/2-(w/2+2)*k,y+h/2-(h/2+2)*k,(w+4)*k,(h+6)*k)}
- rope();
- // threads from the bobbins to the stitch they pull next
- for(const b of game.blocks){if(b.st!=='slot')continue;const i=game.find(b.col);if(i<0)continue;const[sx,sy]=SLOT[l][b.slot];P(game.pos(i),o1);
-  g.lineCap='round';g.strokeStyle=DK[b.col];g.lineWidth=3;g.beginPath();g.moveTo(sx,sy-8);g.quadraticCurveTo((sx+o1.x)/2,(sy+o1.y)/2+10,o1.x,o1.y);g.stroke();g.strokeStyle=COL[b.col];g.lineWidth=1.8;g.stroke()}
- for(const b of game.blocks){const s=SLOT[l][b.slot];
-  if(b.st==='slot'&&game.state!=='win')bobbin(s[0],s[1],b,1+.4*Math.max(0,1-(T-(landT.get(b.id)||0))/.16));
-  else if(b.st==='done'){const u=b.t/.28;g.globalAlpha=1-u;g.fillStyle='#ffe45a';E(s[0],s[1]-8,12+34*u);g.globalAlpha=1;bobbin(s[0],s[1],b,1-u)}
-  else if(b.st==='fly'){const u=b.t/FLY,e=u*u*(3-2*u),x0=L.x0+b.x*22+b.w*11,y0=L.y0+b.y*22+b.h*11,k=1-.4*e;
-   g.save();g.translate(x0+(s[0]-x0)*e,y0+(s[1]-8-y0)*e-Math.sin(u*Math.PI)*24);g.rotate(e*6.283*(b.id%2?1:-1));g.scale(k,k);g.drawImage(sprite(b),-b.w*11-2,-b.h*11-2,b.w*22+4,b.h*22+6);g.restore()}}
- // the cat and the dragon's head
- const lost=game.state==='lose',[cx,cy]=CAT[l];cat(cx,cy,lost&&game.endT>.3,play&&game.danger);
- if(game.seg.length){P(game.head()+1.4,o2);let hx=o2.x,hy=o2.y;if(lost){const u=Math.min(1,game.endT/.3);hx+=(cx-hx)*u*.8;hy+=(cy-hy)*u*.8}
-  dragon(hx,hy,Math.atan2(o2.ty,o2.tx),play&&game.danger||lost)}
+/* over the picture */
+const spr=(a,b)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,a);q.addColorStop(.45,b);q.addColorStop(1,b.replace(/[\d.]+\)$/,'0)'));x.fillStyle=q;x.fillRect(0,0,64,64);return c},
+ FIRE=[spr('rgba(255,252,190,1)','rgba(255,222,40,.95)'),spr('rgba(255,226,70,1)','rgba(255,140,14,.9)'),spr('rgba(255,150,30,.9)','rgba(240,72,10,.7)'),spr('rgba(150,90,70,.5)','rgba(110,80,75,.3)')];
+function flame(x,y,a,len,k){const c=Math.cos(a),s=Math.sin(a);for(let i=33;i>=0;i--){const f=(T*1.7+i*.6180)%1,d=f*len*k,w=Math.sin(T*21+i*2.4)*(2+f*8),r=(6+15*f)*(.55+.45*k);g.globalAlpha=Math.min(1,(1-f)*1.7)*Math.min(1,k*1.5);g.drawImage(FIRE[f<.26?0:f<.58?1:f<.86?2:3],x+c*d-s*w-r,y+s*d+c*w-r,r*2,r*2)}g.globalAlpha=1}
+// the white cartoon glove of the ad, its finger tip at x,y
+const GLOVE=[[0,0,12,17,10],[17,24,27,31,25],[21,12,27,18,11],[29,15,34,22,11],[35,21,38,27,10],[3,23,13,29,10],[33,38,38,43,20]];
+function hand(x,y,press){const k=1.12-press*.12;g.save();g.translate(x,y);g.scale(k,k);g.lineCap='round';
+ const run=(col,add,dx=0,dy=0)=>{g.strokeStyle=col;for(const[a,b,c,d,w]of GLOVE){g.lineWidth=w+add;g.beginPath();g.moveTo(a+dx,b+dy);g.lineTo(c+dx,d+dy);g.stroke()}};
+ g.globalAlpha=.22;run('#30202a',2,3,5);g.globalAlpha=1;run('#8797b8',2.6);run('#dfe7f5',0);run('#ffffff',-3,-1,-1.2);
+ g.strokeStyle='rgba(140,155,190,.7)';g.lineWidth=1.3;g.beginPath();for(const[a,b,c,d,e,f]of[[17,17,22,18,24,23],[26,15,31,18,32,24],[34,20,37,24,37,29],[9,27,14,31,19,29],[26,46,33,39,43,33]]){g.moveTo(a,b);g.quadraticCurveTo(c,d,e,f)}g.stroke();g.restore()}
+// the red alarm: a wash over the whole picture and thick bright edges
+function alarmEdges(a){const e=Math.min(W,H)*.21,c=v=>`rgba(255,8,8,${v*a})`;g.fillStyle=`rgba(255,70,50,${.1*a})`;g.fillRect(0,0,W,H);
+ for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,c(1));q.addColorStop(.28,c(.82));q.addColorStop(.6,c(.34));q.addColorStop(1,c(0));g.fillStyle=q;g.fillRect(rx,ry,rw,rh)}}
+const o1={};
+function draw(){const L=game.L,l=lv(),play=game.state==='play',lost=game.state==='lose';draw3();
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(S*dpr,0,0,S*dpr,OX*dpr,OY*dpr);g.lineCap='round';
+ // threads from the spools to the stitch they pull next: a twisted cord with some slack in it
+ for(const b of game.blocks){if(b.st!=='slot'||!b.left)continue;const i=game.find(b.col,b.wait>1.2);if(i<0)continue;const[wx,wz]=slotXZ(l,b.slot),[sx,sy]=px(wx,14,wz);P(game.pos(i),o1);const[ex,ey]=px(o1.x,o1.y+23,o1.z),dx=ex-sx,dy=ey-sy,m=Math.hypot(dx,dy)||1,w=Math.sin(T*9+b.id)*Math.min(12,m*.1);
+  const line=()=>{g.beginPath();g.moveTo(sx,sy);g.bezierCurveTo(sx+dx*.33-dy/m*w,sy+dy*.33+dx/m*w,sx+dx*.66+dy/m*w,sy+dy*.66-dx/m*w,ex,ey);g.stroke()};
+  g.strokeStyle=DK[b.col];g.lineWidth=4.6;line();g.strokeStyle=COL[b.col];g.lineWidth=3.2;line();g.setLineDash([2.4,3.4]);g.lineDashOffset=T*60;g.lineCap='butt';g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.8;line();g.setLineDash([]);g.lineCap='round'}
+ // the count under each spool
+ g.font='800 13px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+ for(const b of game.blocks)if(b.st==='slot'&&b.left){const[x,y]=SLOT[l][b.slot];g.lineWidth=3.6;g.strokeStyle='#3b2a3c';g.strokeText(b.left,x,y+9);g.fillStyle='#fff';g.fillText(b.left,x,y+9)}
+ // a holder lights up when its roll is gone; all of them blush when there is no room
+ for(let k=glow.length-1;k>=0;k--){const q=glow[k],u=(T-q.t)/.75;if(u>=1){glow.splice(k,1);continue}if(u<0)continue;const[x,y]=SLOT[l][q.s],a=Math.sin(Math.PI*Math.min(1,u*1.15+.05));g.globalAlpha=Math.max(0,a);g.fillStyle='rgba(214,196,60,.42)';rr(g,x-31,y-17,62,34,8);g.fill();g.strokeStyle='#e9dc5a';g.lineWidth=2.6;g.stroke();g.strokeStyle='rgba(255,250,170,.8)';g.lineWidth=1;rr(g,x-27,y-13,54,26,6);g.stroke();g.fillStyle='#fff6a0';for(let i=0;i<9;i++)E(x+Math.sin(i*2.3+T*2)*25,y+Math.cos(i*3.7+T*3)*11,1.5)}
+ g.globalAlpha=1;if(fullT>0){g.strokeStyle=`rgba(230,30,30,${Math.min(1,fullT*2.5)})`;g.lineWidth=3;const o=Math.sin(fullT*50)*2.5*fullT;for(const[x,y]of SLOT[l]){rr(g,x-30+o,y-17,60,34,6);g.stroke()}}
+ // fire: a long breath when stitches are torn out of it, and at the cat when it wins
+ if(lost&&game.endT<1.1){const[cx,cy]=CAT[l],dx=cx-mouth[0],dy=cy-14-mouth[1];flame(mouth[0],mouth[1],Math.atan2(dy,dx),Math.max(46,Math.hypot(dx,dy)+16),Math.min(1,game.endT*5)*Math.min(1,(1.1-game.endT)*3))}
+ else if(fireT>0&&play){const k=Math.min(1,fireT*3,(1.1-fireT)*4);P(game.head()+3,o1);const a=px(o1.x,o1.y+8,o1.z),b=px(o1.x+o1.tx*40,o1.y+8,o1.z+o1.tz*40);flame(mouth[0],mouth[1],Math.atan2(b[1]-a[1],b[0]-a[0]),72,k)}
  for(const p of parts){const u=p.t/p.life;
-  if(p.k==='yarn'){const s=SLOT[l][p.slot],e=u*u;g.fillStyle=COL[p.col];E(p.x+(s[0]-p.x)*e,p.y+(s[1]-8-p.y)*e,4.5*(1-u*.5))}
-  else if(p.k==='star'){g.save();g.translate(p.x,p.y);g.rotate(p.r+u*3);g.globalAlpha=1-u;g.fillStyle=p.c;g.beginPath();for(let k=0;k<8;k++){const r=k%2?p.s*.4:p.s;g.lineTo(Math.cos(k*.7854)*r,Math.sin(k*.7854)*r)}g.fill();g.restore()}
-  else{g.globalAlpha=1-u;g.fillStyle=p.c;E(p.x,p.y,p.s*(1-u*.5))}}
+  if(p.k==='star'){g.save();g.translate(p.x,p.y);g.rotate(p.r+u*3);g.globalAlpha=1-u;g.fillStyle=p.c;g.beginPath();for(let k=0;k<8;k++){const r=k%2?p.s*.4:p.s;g.lineTo(Math.cos(k*.7854)*r,Math.sin(k*.7854)*r)}g.fill();g.restore()}
+  else{g.globalAlpha=1-u;g.fillStyle=p.c;E(p.x,p.y,p.s*(p.k==='smoke'?1+u*2:1-u*.5))}}
  g.globalAlpha=1;
- const hi=play&&(tapped<2||idle>3.5)?game.hint():-1;
- if(hi>=0){const b=game.blocks[hi],w=Math.sin(T*5.5);hand(L.x0+b.x*22+b.w*11+3,L.y0+b.y*22+b.h*11+4+Math.max(0,w)*7,w<0?1:0)}
- if(toast>0){const s=SLOT[l];g.save();frame(g);pill(tr('noRoom'),(s[0][0]+s[s.length-1][0])/2,s[0][1]-34,13,Math.min(1,toast*2.5));g.restore()}
- // screen space: red edges, labels
+ if(play&&!DEMO&&(tapped<2||idle>3.5)){const q=game.blocks[hintId];if(!q||q.st!=='lot'||game.blocker(q)>=0)hintId=game.hint();
+  if(hintId>=0&&game.slots.includes(-1)){const b=game.blocks[hintId],w=Math.sin(T*5.5),[x,y]=px(L.x0+(b.x+b.w/2)*CX,BH,L.z0+(b.y+b.h/2)*CZ);hand(x+2+Math.max(0,w)*5,y+3+Math.max(0,w)*7,w<0?1:0)}}else hintId=-1;
  g.setTransform(dpr,0,0,dpr,0,0);
- if(play&&game.danger)vignette(.42+.28*Math.sin(T*9));else if(lost)vignette(.5);
- if(lost){g.fillStyle=`rgba(30,14,10,${Math.min(.45,game.endT*.6)})`;g.fillRect(0,0,W,H)}
- pill(tr('level',{n:level+1})+'  ·  '+tr('left',{n:game.seg.length}),W/2,Math.max(22,OY+15*S),13);
- if(playing&&play&&!tapped)pill(tr('tip'),W/2,H-Math.max(34,OY+26*S),14)}
+ if(play&&game.danger)alarmEdges(.35+.65*(.5-.5*Math.cos((T-dangerT)*7.6)));else if(lost)alarmEdges(Math.max(.25,1-game.endT*.5));
+ if(lost){g.fillStyle=`rgba(24,14,14,${clamp((game.endT-.45)*1.4,0,.5)})`;g.fillRect(0,0,W,H)}}
 
+let dangerT=0,wasDanger=false;
 function puff(x,y,c,n=6,star=0){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=30+Math.random()*70;parts.push({k:star?'star':'dot',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:.35+Math.random()*.3,c,s:star?4+Math.random()*4:2.5+Math.random()*2.5,r:Math.random()*6})}}
 function events(){const L=game.L,l=lv();
  for(const e of game.ev){const b=e.id!=null?game.blocks[e.id]:null,s=b&&b.slot>=0?SLOT[l][b.slot]:null;
-  if(e.k==='go'){sfx(540,.11,'triangle',.07,1.8);noise(.06,.09,2000);puff(L.x0+b.x*22+b.w*11,L.y0+b.y*22+b.h*11,COL[b.col],7)}
+  if(e.k==='go'){sfx(540,.11,'triangle',.07,1.8);noise(.06,.09,2000);const q=px(L.x0+(b.x+b.w/2)*CX,12,L.z0+(b.y+b.h/2)*CZ);puff(q[0],q[1],'#fff',5,1);puff(q[0],q[1],COL[b.col],6)}
   else if(e.k==='block'){sfx(150,.13,'square',.05,.7);const k=game.blocks[e.by];if(k)k.bump=Math.max(k.bump,.5)}
-  else if(e.k==='full'){sfx(190,.08,'square',.05);setTimeout(()=>sfx(150,.12,'square',.05),90);toast=1.3}
-  else if(e.k==='land'){landT.set(e.id,T);sfx(900,.05,'triangle',.07);noise(.05,.04,3000)}
-  else if(e.k==='pull'){P(e.s,o1);parts.push({k:'yarn',x:o1.x,y:o1.y,slot:b.slot,col:e.col,t:0,life:.16});if(T-lastPull>.045){lastPull=T;sfx(392*2**(Math.min(e.n,16)/12),.08,'triangle',.05)}}
-  else if(e.k==='done'||e.k==='pop'){if(s)puff(s[0],s[1]-8,e.k==='pop'?'#fff':'#ffe45a',9,1);sfx(1047,.09,'sine',.07);setTimeout(()=>sfx(1568,.14,'sine',.07),70)}
+  else if(e.k==='full'){sfx(190,.08,'square',.05);setTimeout(()=>sfx(150,.12,'square',.05),90);fullT=.6}
+  else if(e.k==='land'){puff(s[0],s[1],'#fff',7,1);sfx(900,.05,'triangle',.07);noise(.05,.04,3000)}
+  else if(e.k==='pull'){ropeDirty=true;P(e.s,o1);const q=px(o1.x,o1.y+22,o1.z);puff(q[0],q[1],COL[e.col],3);if(e.n===3){fireT=1.1;noise(.09,.7,350);sfx(120,.5,'sawtooth',.03,.6)}if(T-lastPull>.045){lastPull=T;sfx(392*2**(Math.min(e.n,16)/12),.09,'triangle',.06)}}
+  else if(e.k==='done'||e.k==='pop'){if(e.k==='done')glow.push({s:b.slot,t:T+.3});if(s)puff(s[0],s[1],e.k==='pop'?'#fff':'#ffe45a',9,1);sfx(1047,.09,'sine',.07);setTimeout(()=>sfx(1568,.14,'sine',.07),70)}
   else if(e.k==='wave'){waveFirst=seen;seen=game.blocks.length;waveT=T;noise(.08,.22,900);sfx(330,.18,'triangle',.05,2)}
-  else if(e.k==='win'){[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.22,'triangle',.08),i*110));for(let i=0;i<70;i++)parts.push({k:'star',x:60+Math.random()*240,y:120+Math.random()*300,vx:(Math.random()-.5)*160,vy:-60-Math.random()*160,t:0,life:.9+Math.random()*.8,c:COL[i%NC],s:5+Math.random()*5,r:Math.random()*6})}
-  else if(e.k==='lose'){sfx(330,.5,'sawtooth',.07,.3);noise(.12,.5,300);setTimeout(()=>sfx(110,.6,'square',.06,.5),320)}}
+  else if(e.k==='win'){[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.22,'triangle',.08),i*110));puff(mouth[0],mouth[1],'#ffb02e',18,1);for(let i=0;i<70;i++)parts.push({k:'star',x:60+Math.random()*240,y:120+Math.random()*300,vx:(Math.random()-.5)*160,vy:-60-Math.random()*160,t:0,life:.9+Math.random()*.8,c:COL[i%NC],s:5+Math.random()*5,r:Math.random()*6})}
+  else if(e.k==='lose'){noise(.2,1,300);sfx(150,.8,'sawtooth',.06,.4);setTimeout(()=>{sfx(740,.35,'triangle',.07,.5);catBurnt(true);for(let i=0;i<12;i++)parts.push({k:'smoke',x:CAT[l][0]+(Math.random()-.5)*20,y:CAT[l][1]-10,vx:(Math.random()-.5)*24,vy:-60-Math.random()*50,t:0,life:.6+Math.random()*.6,c:'rgba(70,60,60,.5)',s:4+Math.random()*4,r:0})},380)}}
  game.ev.length=0}
-function showEnd(win){endShown=true;const x=$('endX'),t=$('endT');x.className=win?'ok':'';t.textContent=win?tr('clear'):'FAIL';t.style.fontSize='64px';
+function showEnd(win){endShown=true;const x=$('endX'),t=$('endT');x.className=win?'ok':'';t.textContent=win?tr('clear'):'FAIL';t.style.fontSize='66px';
  $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');x.style.animation='none';$('end').style.display='flex';void x.offsetWidth;x.style.animation='';
- for(let f=60;f>18&&t.offsetWidth>156;f-=4)t.style.fontSize=f+'px';if(!win)sfx(196,.25,'square',.07,.6);parent.postMessage({adslop:win?'win':'lose',l:level},'*')}
+ for(let f=62;f>18&&t.offsetWidth>172;f-=4)t.style.fontSize=f+'px';if(!win)sfx(196,.25,'square',.07,.6);parent.postMessage({adslop:win?'win':'lose',l:level},'*')}
 let last=0;
 function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
- if(playing){game.update(dt);idle+=dt;if(game.state==='play'&&game.danger&&(alarm-=dt)<=0){alarm=.42;sfx(700,.14,'square',.03,.8);noise(.035,.26,500)}}
- events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}if(p.k!=='yarn'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt}}
- if(toast>0)toast-=dt;draw();
+ if(playing){if(DEMO&&game.state==='play'&&(demoT+=dt)>1.1){demoT=0;const h=game.hint();if(h>=0)game.tap(h)}
+  game.update(dt);idle+=dt;if(fireT>0)fireT-=dt;if(game.danger&&!wasDanger)dangerT=T;wasDanger=game.danger;if(game.state==='play'&&game.danger&&(alarm-=dt)<=0){alarm=.41;sfx(700,.14,'square',.035,.8);noise(.035,.26,500)}}
+ events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k!=='smoke')p.vy+=160*dt}
+ if(fullT>0)fullT-=dt;draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.05)showEnd(game.state==='win');
  if(!ready){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
-function start(l){level=l;game=new Wool(l);parts=[];idle=0;tapped=0;endShown=false;toast=0;alarm=0;seen=game.blocks.length;waveFirst=1e9;landT.clear();$('end').style.display='none';build()}
+function start(l){level=l;game=new Wool(l);parts=[];glow=[];idle=0;tapped=0;endShown=false;fireT=0;fullT=0;alarm=0;hintId=-1;hd.s=undefined;ropeDirty=true;seen=game.blocks.length;waveFirst=1e9;$('end').style.display='none';build()}
 
 /* sound */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(out);o.start(t);o.stop(t+d)}
@@ -376,8 +467,9 @@ for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydow
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>start(game.state==='win'?level+1:level));
-cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const id=game.blockAt((e.clientX-OX)/S,(e.clientY-OY)/S);if(id>=0){game.tap(id);idle=0;tapped++}});
+cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const id=game.blockAt(...ground((e.clientX-LX-OX)/S,(e.clientY-OY)/S,BH*.7));if(id>=0){game.tap(id);idle=0;hintId=-1;tapped++}});
 
+if(DEMO)$('start').style.display='none';
 resize();start(0);requestAnimationFrame(tick);
 </script>
 </body>
