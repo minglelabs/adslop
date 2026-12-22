@@ -61,6 +61,14 @@ function allowed(req){
 
 const server=http.createServer((req,res)=>{
   const url=req.url.split('?')[0],send=(c,b='',h={})=>{res.writeHead(c,{'X-Content-Type-Options':'nosniff',...h});res.end(req.method==='HEAD'?undefined:b)},html={'Content-Type':'text/html; charset=utf-8'};
+  // our own games run with our origin and may load their pictures and films from this server; games made from an ad (/g/...) stay in the sandbox and may load nothing
+  const own=maker.HEADERS['Content-Security-Policy'].replace('sandbox allow-scripts; ','').replace('img-src',"img-src 'self'").replace('media-src',"media-src 'self'")+"; connect-src 'self'",game=page=>send(200,page,{...maker.HEADERS,'Content-Security-Policy':own});
+  // a file from the disk. Safari only plays video that answers byte ranges
+  const file=(f,h)=>fs.stat(f,(e,st)=>{if(e||!st.isFile())return send(404);
+    const r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||''),a=r?+r[1]:0,b=r&&r[2]?Math.min(+r[2],st.size-1):st.size-1;
+    if(a>b)return send(416,'',{'Content-Range':'bytes */'+st.size});
+    res.writeHead(r?206:200,{'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes',...h,'Content-Length':b-a+1,...(r?{'Content-Range':`bytes ${a}-${b}/${st.size}`}:{})});
+    if(req.method==='HEAD')return res.end();fs.createReadStream(f,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res)});
   if(req.method==='POST'&&url==='/e'){
     const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(hits.get(ip)||0)+1;hits.set(ip,n);
     if(n>240){req.resume();return send(429)}
@@ -93,27 +101,26 @@ const server=http.createServer((req,res)=>{
   const g=url.match(/^\/(make|g)\/([a-f0-9]{18})$/);
   if(g&&g[1]==='make')return send(200,JSON.stringify({state:maker.status(g[2])}),{'Content-Type':'application/json','Cache-Control':'no-store'});
   if(g)return fs.readFile(maker.file(g[2]),(e,d)=>e?send(404):send(200,d,maker.HEADERS));
-  if(url==='/p/ice')return send(200,ice,maker.HEADERS);
-  if(url==='/p/king')return send(200,king,maker.HEADERS);
-  if(url==='/p/pumpkin')return send(200,pumpkin,maker.HEADERS);
-  if(url==='/p/castle')return send(200,castle,maker.HEADERS);
-  if(url==='/p/carjam')return send(200,carjam,maker.HEADERS);
-  if(url==='/p/shooter')return send(200,shooter,maker.HEADERS);
-  if(url==='/p/army')return send(200,army,maker.HEADERS);
-  if(url==='/p/bridge')return send(200,bridge,maker.HEADERS);
+  if(url==='/p/ice')return game(ice);
+  if(url==='/p/king')return game(king);
+  if(url==='/p/pumpkin')return game(pumpkin);
+  if(url==='/p/castle')return game(castle);
+  if(url==='/p/carjam')return game(carjam);
+  if(url==='/p/shooter')return game(shooter);
+  if(url==='/p/army')return game(army);
+  if(url==='/p/bridge')return game(bridge);
   // the cannon game is now /p/shooter (its maps are the cannon ads); its old address still opens it
   if(url==='/p/cannon'){const q=req.url.split('?')[1];return send(302,'',{Location:'/p/shooter?m=cannon'+(q?'&'+q:'')})}
-  if(url==='/p/horde')return send(200,horde,maker.HEADERS);
-  if(url==='/p/wool')return send(200,wool,maker.HEADERS);
-  if(url==='/p/net')return send(200,net,maker.HEADERS);
-  if(url==='/p/pour')return send(200,pour,maker.HEADERS);
-  // the ads the home cards play: files in data/ads/cards, never in the repository. Safari only plays video that answers byte ranges.
+  if(url==='/p/horde')return game(horde);
+  if(url==='/p/wool')return game(wool);
+  if(url==='/p/net')return game(net);
+  if(url==='/p/pour')return game(pour);
+  // pictures, films and models of the games: site/assets/<game>/<file>, made by the scripts in tools/art
+  const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4|bin|json))$/);
+  if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
+  // the ads the home cards play: files in data/ads/cards, never in the repository
   const ad=url.match(/^\/ads\/([a-z]+)\.mp4$/);
-  if(ad)return fs.stat(path.join(DIR,'ads/cards',ad[1]+'.mp4'),(e,st)=>{if(e)return send(404);
-    const f=path.join(DIR,'ads/cards',ad[1]+'.mp4'),r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||''),a=r?+r[1]:0,b=r&&r[2]?Math.min(+r[2],st.size-1):st.size-1,h={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'max-age=3600'};
-    if(a>b)return send(416,'',{'Content-Range':'bytes */'+st.size});
-    res.writeHead(r?206:200,{'X-Content-Type-Options':'nosniff',...h,'Content-Length':b-a+1,...(r?{'Content-Range':`bytes ${a}-${b}/${st.size}`}:{})});
-    if(req.method==='HEAD')return res.end();fs.createReadStream(f,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res)});
+  if(ad)return file(path.join(DIR,'ads/cards',ad[1]+'.mp4'),{'Content-Type':'video/mp4','Cache-Control':'max-age=3600'});
   if(url==='/health')return send(200,'ok');
   if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
   if(url==='/stats'){
