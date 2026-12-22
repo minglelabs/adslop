@@ -262,8 +262,8 @@ class Cliff{
    if(a&&a.d>0&&q.cd<=0){
     if(b&&a.d>=b.d-.95){q.cd=.12*(.6+.8*this.rnd());this.fall(c,a.d,false);B.shift();b.hp-=HIT;b.hit=.1;b.on=.6}
     else if(R.length&&R[0].d-a.d<=MEET+.02){q.cd=(.6+.8*this.rnd())/(4+.3*B.length);
-     // one blue man is worth six red ones on the path, hardly more than one at the plateau's edge, and less as time goes on
-     const worth=won?40:(6-4.6*clamp((a.d-L+3)/3,0,1))/(1+this.t*.012);this.fall(c,R.shift().d,true);if(this.rnd()*worth<1){this.fall(c,a.d,false);B.shift()}}}
+     // one blue man is worth the same all the way up: four red ones, and forty once the boss is dead
+     const worth=won?40:4.2;this.fall(c,R.shift().d,true);if(this.rnd()*worth<1){this.fall(c,a.d,false);B.shift()}}}
    sum+=R.length?R[0].d:BACK;n+=B.length}
   this.n=n;if(!flood)this.f=sum/NL/L}
  update(dt){
@@ -285,7 +285,8 @@ class Cliff{
    if(gone)this.shots.splice(i,1)}
   if(through)this.pour(through);
   this.walk(dt);
-  if(!this.boss&&this.t>=BOSS_T){this.boss={d:L+4.5,s:1+4.5/L,hp:BHP,max:BHP,on:0,slam:1.5,wait:3.5,next:STRIKE,hit:0};this.ev.push({k:'boss'})}
+  let top=0;for(const q of this.lanes)top+=q.blue.length?Math.max(0,q.blue[0].d):0;   // blue at the plateau's edge calls the boss out at once
+  if(!this.boss&&(this.t>=BOSS_T||top/NL>L-1.5)){this.boss={d:L+4.5,s:1+4.5/L,hp:BHP,max:BHP,on:0,slam:1.5,wait:3.5,next:STRIKE,hit:0};this.ev.push({k:'boss'})}
   const b=this.boss;
   if(b&&b.hit>0)b.hit-=dt;
   if(b&&!this.bossDead){
