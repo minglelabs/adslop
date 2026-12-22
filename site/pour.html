@@ -299,8 +299,8 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // drag anywhere: the bucket follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.
-addEventListener('pointerdown',e=>{if(!playing||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x}});
-addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)game.tx=clamp(drag.tx+(e.clientX-drag.x)/S*1.15,X0+16,X1-14)});
+addEventListener('pointerdown',e=>{if(!playing||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.55:.85}});
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)game.tx=clamp(drag.tx+(e.clientX-drag.x)/S*drag.k,X0+16,X1-14)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowLeft','ArrowRight','a','d'].includes(k)){keys.add(k);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
