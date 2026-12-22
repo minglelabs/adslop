@@ -344,8 +344,14 @@ class Snow{
   this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
  get n(){return this.army.n}
  // a man who has just come out of a gate takes the best free place near him and runs there
- add(x,z,run){const A=this.army;let best=null,bs=1e9,bq=0;for(let i=0;i<7;i++){const c=this.rnd()*NL|0,l=A.lanes[c],B=l.blue,q=(B.length?B[B.length-1].q:l.red.length?l.red[0].q:BACK)-1;if(q<LOWQ)continue;const p=pos(c,q),s=Math.hypot(p[0]-x,p[1]-z)+B.length*.12;if(s<bs){bs=s;best=l;bq=q}}
+ add(x,z,run,low=LOWQ){const A=this.army;let best=null,bs=1e9,bq=0;for(let i=0;i<7;i++){const c=this.rnd()*NL|0,l=A.lanes[c],B=l.blue,q=(B.length?B[B.length-1].q:l.red.length?l.red[0].q:BACK)-1;if(q<low)continue;const p=pos(c,q),s=Math.hypot(p[0]-x,p[1]-z)+B.length*.12;if(s<bs){bs=s;best=l;bq=q}}
   if(!best)return false;best.blue.push({q:bq,x,z,j:best.k=(best.k+.618034)%1,a:0,run,near:false});A.n++;return true}
+ // the men waiting in the x99 gate break out: every lane is driven back, front men falling, until there is room in the yard for all of them
+ burst(dt){const A=this.army,need=Math.min(45,Math.min(this.out.L,MOST-A.n)/NL+1);if(this.out.L<=0||A.n>=MOST)return;
+  A.lanes.forEach((l,c)=>{const R=l.red,B=l.blue,room=B.length?B[B.length-1].q:R.length?R[0].q:BACK,dq=Math.min((8+need)*dt,need-room);if(dq<=0)return;
+   for(const m of R)m.q+=dq;for(const m of B){m.q+=dq;m.run=Math.max(m.run,9)}
+   l.sv=(l.sv||0)+dq;while(l.sv>=2&&R.length>1){l.sv-=2;A.fall(c,R.shift(),true)}
+   while(R.length>1&&R[R.length-1].q>BACK+8)R.pop()})}
  // everybody walks to his place; the corridor's walls are gone round through its mouth
  walk(dt){this.army.lanes.forEach((l,c)=>{for(const m of l.blue){m.a+=dt;const p=pos(c,m.q,m.j);let x=p[0],z=p[1],way=false;
    if(m.z>ZN&&z<ZN-.1){x=clamp(x,CL+.15,CR-.15);z=ZN-.15;way=true}else if(m.z<ZN-.05&&z>ZN&&(m.x<CL||m.x>CR)){x=clamp(m.x,CL+.2,CR-.2);z=ZN-.2;way=true}
@@ -381,7 +387,8 @@ class Snow{
     this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
   // the gates let their men out as fast as there is room for them: the x20 gate row by row, the x99 gate along its whole length
   if(this.f<ZG-.4)for(let i=Math.min(this.out.C,Math.ceil(900*dt));i>0;i--){if(!this.add(CL+.2+this.rnd()*(CR-CL-.4),ZG-.15-this.rnd()*.2,3.4))break;this.out.C--}
-  for(let i=Math.min(this.out.L,Math.ceil(2600*dt),MOST-A.n);i>0;i--){const k=this.rnd();if(!this.add(-4+2.3*k,-9.15+1.4*k-.1,5+this.rnd()*2))break;this.out.L--}
+  this.burst(dt);
+  for(let i=Math.min(this.out.L,Math.ceil(2600*dt),MOST-A.n),miss=0;i>0&&miss<30;){const k=this.rnd();if(this.add(-4+2.3*k,-9.15+1.4*k-.1,6+this.rnd()*3,0)){this.out.L--;i--}else miss++}
   A.step(dt,o);this.walk(dt);
   let at=0,f=0,fn=0;A.lanes.forEach((l,c)=>{const q=l.red.length?l.red[0].q:BACK,z=pos(c,q)[1];if(z>LOSE)at++;if(c>15&&c<48){f+=z;fn++}});this.f=f/fn;
   if(at>5){this.state='overrun';this.end=1.8;this.ev.push({k:'overrun'})}}}
