@@ -160,3 +160,4 @@ def tower():
     for i in range(6): t = (i+.5)/6; B(.10, .035, .56-.1*t, 1.55+(cx+.34-1.55)*t, .53+.78*t, 0, DK, 34, .01)
     root = cart; B(.50, .12, 1.06, 1.42, .47, 0, W2); B(.12, .26, 1.10, 1.52, .47, 0, W, bev=.03); return root
 MODELS = dict(small=small, gun6=gun6, pack=pack, drum=drum, big=big, standL=standL, standR=standR, horse=horse, tower=tower)
+from fork import MODELS as more; MODELS.update(more)          # the forked road has its models in a file of its own
