@@ -138,19 +138,24 @@ return{Ranks}})();
 /* Cannon mode. Distances are in road units: the cannon stands at z=0 and shoots toward -z. Pace and numbers were read off the ad.
    A soldier through the lower x20 gate becomes 20 men who walk up the pen between the gates; each of them becomes 20 more in the upper gate, spread over the whole width of the field: 400 men for one shot.
    A lane has no more room than the field; the men who find it full wait behind the gate, up to QUE a lane.
-   The push is the same everywhere on the way: a side that is stronger at the gate is stronger at the far end, and nothing but a boss stops the line. A man who marches through the x99 gate brings 98 more up the corridor. The second boss falling wins. */
+   The push is the same everywhere on the way: a side that is stronger at the gate is stronger at the far end, and nothing but a boss stops the line. A man who marches through the x99 gate brings 98 more up the corridor. The second boss falling wins.
+   One swing of the first boss fells the men right in front of him. The second one strikes over five times as much ground: his blow runs outward from him, first on the side the lance comes from, and fells everybody it passes, in the pen too.
+   Red that comes through the upper gate is fought in the pen, and further down by the soldiers on their way from the cannon: always by the man it runs into, so red never walks past men who still stand. */
 const CANNON=(()=>{
 const Z1=-4.6,Z2=-9.4,Z99=-19.6,ZFAR=-64, // lower x20 gate, upper x20 gate, x99 gate, far end of the red corridor (the ad's proportions, the sand is 11.44 wide)
  PEN=2.35,LANE=2.8,BOXZ=-4.85,PC=28,          // half width between the gate posts; the gold boxes start this far from the middle; their front face
  NL=72,TOPQ=56,BACK=100,START=77,QUE=12,TIMES=20,   // lanes; the place at the x99 gate; the last place kept as men; where red stands at first; men a lane keeps waiting; both gates multiply by this
  GOAL=TOPQ+15,                          // as far up the corridor as the line goes while a boss still has to be met
- BOSSES=2,BHP=[2800,3600],BOSS_T=35,STRIKE=2.6,ARMX=3.2,ARMZ=3.4;   // bosses; their health in blows; when the first sets out; seconds between two swings of the lance and what one swing reaches
+ BOSSES=2,BHP=[2800,3600],BOSS_T=35,STRIKE=2.6,ARMX=3.2,ARMZ=3.4,WIDE=[1,Math.sqrt(5)];   // bosses; their health in blows; when the first sets out; seconds between two swings of the lance; what one swing reaches to the side and ahead, and how many times as far each boss does (5 times the ground)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*clamp(k,0,1);
 // places: 0 just above the upper gate, TOPQ at the x99 gate, then the narrow corridor; below 0 the pen and the road to the cannon
 const slope=q=>q>TOPQ?.36:q>=0?.165:q>=-11?.47:.3;
 const zAt=q=>q>TOPQ?Z2-.45-TOPQ*.165-(q-TOPQ)*.36:q>=0?Z2-.45-q*.165:q>=-11?Z2-.45-q*.47:Z2-.45+5.17+(-11-q)*.3;
 const HW=5.9,half=z=>z<-19.4?mix(HW,2.72,(-19.4-z)/.5):z<-9.7?HW:z<-4.4?mix(HW,2.3,(z+9.7)/.4):mix(2.3,3.4,(z+4.4)/2);
+const colOf=c=>Math.floor((c+.5)/NL*PC),qPen=z=>(Z2-.45-z)/.47;   // the pen column in front of a file; the place of a depth in the pen
 const P2=[0,0],pos=(c,q,j=.5)=>{const z=zAt(q)-(c*.618%1)*slope(q)+(j-.5)*.07;P2[1]=z;P2[0]=((c+.5+(j-.5)*.95)/NL*2-1)*half(z);return P2};
+// when the second boss's blow gets to a place (1 = the edge of his reach), in seconds; SHOCK = when it is over
+const shockAt=(u,v)=>.1+.155*(1+u/(Math.hypot(u,v)||1))+.4*Math.hypot(u,v),SHOCK=.85;
 const VOLLEY=[[[0,0]],
  [[-1,0],[-.6,0],[-.2,0],[.2,0],[.6,0],[1,0]],
  [[-.42,0],[0,0],[.42,0],[-.63,.36],[-.21,.36],[.21,.36],[.63,.36],[-.84,.72],[-.42,.72],[0,.72],[.42,.72],[.84,.72],[-.63,1.08],[-.21,1.08],[.21,1.08],[.63,1.08],[-.42,1.44],[0,1.44],[.42,1.44]]];
@@ -161,27 +166,51 @@ class Cannon{
   this.box={L:10,R:300};this.lit=[false,false,false];
   this.shots=[];                                 // soldiers in flight {x,z}
   this.pen=[];this.pc=0;                         // men walking up between the two gates {c,x,z,j,a}, oldest first; which columns the next row takes
-  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:()=>START});this.wait=new Int32Array(NL);this.more=new Int32Array(NL);this.bf=0;this.turn=0;
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:()=>START});this.wait=new Int32Array(NL);this.more=new Int32Array(NL);this.duel=new Float64Array(PC);this.bf=0;this.turn=0;
   this.boss=null;this.downs=0;this.rest=0}       // downs = bosses beaten, rest = seconds before the next may come
  get n(){return this.army.n}
  lineZ(){return zAt(this.army.f)}
+ // the blow of the second boss: every man within reach falls when it gets to him, and is thrown away from the boss
+ shock(dt){const b=this.boss,w=b.wave;if(!w)return;const D=this.army.dead,t0=w.t-.1,t=w.t+=dt,n=D.length,X=ARMX*b.wide,Z=ARMZ*b.wide,hit=(x,z)=>{const u=x/X,v=(z-w.z)/Z,h=shockAt(u,v);return u*u+v*v<1&&h<=t&&h>t0};
+  this.army.kill(hit,false,6000);this.pen=this.pen.filter(m=>{if(!hit(m.x,m.z))return true;D.push({x:m.x,z:m.z,red:false,hard:true});return false});
+  for(let i=n;i<D.length;i++){const d=D[i],l=Math.hypot(d.x,d.z-w.z)||1;d.dx=d.x/l;d.dz=(d.z-w.z)/l;d.keep=.55}
+  if(t>SHOCK)b.wave=null}
  fell(){const b=this.boss;b.hp=0;b.gone=1.5;this.downs++;this.ev.push({k:'bossDead',z:b.z})}
  // one man of the pen steps through the upper gate as TIMES men, one in every lane in turn
  rise(){for(let i=0;i<TIMES;i++){const c=this.turn=(this.turn+23)%NL;if(this.wait[c]<QUE)this.wait[c]++}}
  update(dt){const A=this.army,won=this.downs>=BOSSES;
-  const o={rs:won?.6:2.3,bs:2.8,low:-26,top:this.state==='flood'?BACK:GOAL,dry:this.state==='flood',
+  const o={rs:won?.6:2.3,bs:this.state==='flood'?6.5:2.8,low:-26,top:this.state==='flood'?BACK:GOAL,dry:this.state==='flood',
    vr:()=>2.1*(1+.004*this.t)*(won?.15:1)*(this.boss&&this.boss.on&&this.boss.hp>0?2.4:1),
    vb:n=>(.4+.33*Math.min(n,6))*(1+.15*this.gun),worth:()=>won?8:1.6*(this.boss&&this.boss.on&&this.boss.hp>0?.65:1),cd:()=>.13,
    hit:c=>{const b=this.boss;if(b&&b.on&&b.hp>0&&Math.abs((c+.5)/NL*2-1)*HW<2.6)b.hp-=1}};
-  if(this.state==='flood'){this.t+=dt;A.step(dt,o);this.fill();if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
+  if(this.state==='flood'){this.t+=dt;this.guns(dt,o);A.step(dt,o);if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
   if(this.state==='smash'){this.t+=dt;A.step(dt,o);if((this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}return}
   if(this.state!=='play')return;
   this.t+=dt;
+  const lz=this.lineZ(),first=this.guns(dt,o);
+  // the boss walks down the corridor, takes his place right behind the line and swings his lance over it
+  if(this.boss&&this.boss.gone!==undefined&&!won&&(this.boss.gone-=dt)<=0){this.boss=null;this.rest=5}
+  {let q=0;for(const l of A.lanes)q+=l.blue.length?l.blue[0].q:0;this.bf=q/NL}   // how far up blue stands; a boss sets out at once when blue comes through the x99 gate
+  if(this.downs&&this.bf>TOPQ+2)this.rest=Math.min(this.rest,1);
+  const b=this.boss;
+  if(!b&&!won&&(this.rest-=dt)<=0&&(this.downs||this.t>=BOSS_T||this.bf>TOPQ+2)){const i=this.downs,hp=BHP[i];this.boss={z:Z99-11,hp,max:hp,on:false,next:STRIKE,wide:WIDE[i],big:i>0,wave:null};this.ev.push({k:'boss'})}
+  if(b&&b.hp>0){const to=lz-1.1;
+   if(!b.on){b.z+=2.4*dt;if(b.z>=to){b.on=true;this.ev.push({k:'bossOn'})}}
+   else{b.z+=clamp(to-b.z,-2*dt,2.4*dt);
+    if((b.next-=dt)<=0){b.next=STRIKE;this.ev.push({k:'sweep',z:b.z,big:b.big});if(b.big)b.wave={t:0,z:b.z};else A.kill((x,z)=>(x/ARMX)**2+((z-b.z)/ARMZ)**2<1,false)}
+    this.shock(dt)}}
+  A.step(dt,o);
+  A.lanes.forEach((l,c)=>{const r=l.red[0],h=first[colOf(c)];if(r&&h<50&&r.q<1){const q=qPen(h-.3);if(r.q<q)r.q+=Math.min(q-r.q,14*dt);if(r.q<q+.5)r.on=this.t}});   // red stops at the first man of the pen
+  if(b&&b.hp<=0&&b.gone===undefined)this.fell();
+  if(this.downs>=BOSSES){this.state='flood';this.end=3.2;this.lit[2]=true;A.kill(()=>true,true);this.ev.push({k:'flood'});return}
+  let at=0;for(const l of A.lanes)if(l.red.length&&zAt(l.red[0].q)>-1.6)at++;
+  if(at>7||b&&b.on&&b.hp>0&&b.z>-3){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!(b&&b.on&&b.hp>0)})}}
+ // the cannon, the soldiers in flight and the pen; hands back where the first man of each pen column stands
+ guns(dt,o){const A=this.army;
   this.x+=clamp(clamp(this.tx,-4.6,4.6)-this.x,-18*dt,18*dt);
   if((this.cool-=dt)<=0){this.cool+=this.gun?.32:.28;const v=VOLLEY[this.gun];for(const[a,b]of v)this.shots.push({x:this.x+a,z:-1.2+b});this.ev.push({k:'shot',n:v.length})}
-  const lz=this.lineZ();
   for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],ax=Math.abs(s.x);s.z-=14*dt;let gone=false;
-   if(A.f<-10&&s.z<=lz+.4){gone=true;this.clash(s.x,3)}                              // ran straight into the red crowd on the road
+   if(s.z>Z1&&this.meet(s))gone=true;   // ran straight into red men on the road
    else if(ax>=LANE){const k=s.x<0?'L':'R';
     if(this.box[k]>0){if(s.z<=BOXZ){gone=true;this.box[k]--;this.ev.push({k:'hit',side:k,x:s.x,left:this.box[k]});
       if(!this.box[k]){this.gun=Math.max(this.gun,k==='L'?1:2);this.ev.push({k:'unlock',side:k,gun:this.gun})}}}
@@ -190,31 +219,23 @@ class Cannon{
    else if(s.z<=Z1){gone=true;if(!this.lit[0]){this.lit[0]=true;this.ev.push({k:'lit',i:0})}this.ev.push({k:'gate',i:0,x:s.x});
     this.pc=(this.pc+.382)%1;for(let m=0;m<TIMES;m++){const c=Math.floor((m+this.pc)*PC/TIMES)%PC;this.pen.push({c,x:((c+.5)/PC*2-1)*(PEN-.06)+(this.rnd()-.5)*.05,z:Z1-.2-this.rnd()*.12,j:this.rnd(),a:0})}}
    if(gone)this.shots.splice(i,1)}
-  // the pen: everybody walks up; red men who have broken in are fought where they are met
-  const inPen=A.f<1,np=this.pen.length,V=1.35+1.6*Math.min(1,np/700)+Math.max(0,np-780)*.01,last=new Float64Array(PC).fill(-99),keep=[];let through=0,head=Z1;for(const m of this.pen)head=Math.min(head,m.z);   // the more there are, the faster they press on
-  for(const m of this.pen){const a=last[m.c],d=a<-90?m.z-head-m.j*.3:m.z-a-.17;m.z=Math.min(m.z,Math.max(a+.17,m.z-(V+clamp(d*6,0,5))*dt));last[m.c]=m.z;m.a+=dt;let gone=false;
-   if(inPen&&m.z<=lz+.35){this.clash(m.x,1);gone=this.rnd()<.6;if(!gone)m.z=lz+.5;else if(A.dead.length<200)A.dead.push({x:m.x,z:m.z,red:false})}
+  // the pen: everybody walks up, and the more there are, the faster they press on. Where red has come through the gate, the first man of a column and the red files before him fight where they meet
+  const np=this.pen.length,V=1.35+1.6*Math.min(1,np/700)+Math.max(0,np-780)*.01,last=new Float64Array(PC).fill(-99),near=new Float64Array(PC).fill(-99),first=new Float64Array(PC).fill(99),keep=[];let through=0,head=Z1;for(const m of this.pen)head=Math.min(head,m.z);
+  A.lanes.forEach((l,c)=>{const r=l.red[0];if(r&&r.q<1){const k=colOf(c);near[k]=Math.max(near[k],zAt(r.q))}});
+  for(const m of this.pen){const k=m.c,a=last[k],d=a<-90?m.z-head-m.j*.3:m.z-a-.17,stop=near[k]>-90?Math.max(Z2+.02,near[k]+.3):-99;m.z=Math.min(m.z,Math.max(a+.17,stop,m.z-(V+clamp(d*6,0,5))*dt));last[k]=m.z;m.a+=dt;let gone=false;
+   if(a<-90&&stop>-90&&m.z<=stop+.06){m.on=this.t;if((this.duel[k]-=dt)<=0){this.duel[k]=.05*(.5+this.rnd());this.strike(k);gone=this.rnd()*o.worth()<1;if(gone&&A.dead.length<200)A.dead.push({x:m.x,z:m.z,red:false})}}
    else if(m.z<=Z2){gone=true;through++;this.rise()}
-   if(!gone)keep.push(m)}
+   if(!gone){keep.push(m);first[k]=Math.min(first[k],m.z)}}
   this.pen=keep;
   if(through){if(!this.lit[1]){this.lit[1]=true;this.ev.push({k:'lit',i:1})}this.ev.push({k:'gate',i:1,x:0})}
   this.fill();
-  // the boss walks down the corridor, takes his place right behind the line and swings his lance over it
-  if(this.boss&&this.boss.hp<=0&&!won&&(this.boss.gone-=dt)<=0){this.boss=null;this.rest=5}
-  {let q=0;for(const l of A.lanes)q+=l.blue.length?l.blue[0].q:0;this.bf=q/NL}   // how far up blue stands; a boss sets out at once when blue comes through the x99 gate
-  if(this.downs&&this.bf>TOPQ+2)this.rest=Math.min(this.rest,1);
-  const b=this.boss;
-  if(!b&&!won&&(this.rest-=dt)<=0&&(this.downs||this.t>=BOSS_T||this.bf>TOPQ+2)){const hp=BHP[this.downs];this.boss={z:Z99-11,hp,max:hp,on:false,next:STRIKE};this.ev.push({k:'boss'})}
-  if(b&&b.hp>0){const to=lz-1.1;
-   if(!b.on){b.z+=2.4*dt;if(b.z>=to){b.on=true;this.ev.push({k:'bossOn'})}}
-   else{b.z+=clamp(to-b.z,-2*dt,2.4*dt);
-    if((b.next-=dt)<=0){b.next=STRIKE;this.ev.push({k:'sweep',z:b.z});A.kill((x,z)=>(x/ARMX)**2+((z-b.z)/ARMZ)**2<1,false)}}}
-  A.step(dt,o);
-  if(b&&b.hp<=0&&b.gone===undefined)this.fell();
-  if(this.downs>=BOSSES){this.state='flood';this.end=3.2;this.lit[2]=true;A.kill(()=>true,true);this.ev.push({k:'flood'});return}
-  let at=0;for(const l of A.lanes)if(l.red.length&&zAt(l.red[0].q)>-1.6)at++;
-  if(at>7||b&&b.on&&b.hp>0&&b.z>-3){this.state='smash';this.end=1.5;this.ev.push({k:'smash',boss:!!(b&&b.on&&b.hp>0)})}}
- clash(x,n){const h=this.army,c=clamp(Math.round((x/4.4+.5)*NL),0,NL-1);for(let i=0;i<n;i++){const l=h.lanes[(c+i)%NL];if(l.red.length)h.fall(c,l.red.shift(),true)}}
+  return first}
+ // the red man who has come furthest among the files a..b falls
+ hit(a,b){const A=this.army;let k=-1;for(let c=Math.max(0,a);c<=Math.min(NL-1,b);c++){const r=A.lanes[c].red[0];if(r&&(k<0||r.q<A.lanes[k].red[0].q))k=c}if(k>=0)A.fall(k,A.lanes[k].red.shift(),true)}
+ // one fight at the head of a pen column; all of them are fought at the boss's feet, so half of them count against him, which wears him down as fast as the line in the field does
+ strike(k){const b=this.boss;if(b&&b.on&&b.hp>0&&this.rnd()<.45)b.hp-=1;this.hit(Math.ceil(k*NL/PC-.5),Math.ceil((k+1)*NL/PC-.5)-1)}
+ // a soldier on his way to the lower gate runs into the red men in front of him and takes three of them along
+ meet(s){const c=Math.round((s.x/half(s.z)+1)/2*NL-.5);let on=false;for(let i=Math.max(0,c-2);i<=Math.min(NL-1,c+2)&&!on;i++){const r=this.army.lanes[i].red[0];on=!!r&&zAt(r.q)>=s.z-.4}if(on)for(let i=0;i<3;i++)this.hit(c-2,c+2);return on}
  fill(){this.army.lanes.forEach((l,c)=>{const B=l.blue;
    for(const m of B){if(m.q<=TOPQ)break;if(!m.k){m.k=1;this.more[c]=Math.min(990,this.more[c]+98);if(!this.lit[2]){this.lit[2]=true;this.ev.push({k:'lit',i:2})}}}
    for(let z=B[B.length-1];z&&this.more[c]&&z.q>=TOPQ+1;){this.more[c]--;B.push(z={q:z.q-1,j:l.k=(l.k+.618034)%1,t0:this.t,k:1})}
@@ -222,7 +243,7 @@ class Cannon{
 /* Plays by itself: one barrel on the left box first, then keeps the field stocked and spends the rest on the 300 box. */
 const BOT=g=>{if(g.gun===0)return g.t<1.4||!g.box.L?0:-4;if(g.gun===2||!g.box.R)return 0;if(g.boss&&g.box.R<140&&g.army.f>15)return 4;
  const low=g.n<(BOT.c?2600:1200)||g.army.f<17;BOT.c=low;return low?0:4};
-return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,NL,BACK,STRIKE,pos,zAt,clamp,VOLLEY,Cannon,BOT}})();
+return{Z1,Z2,Z99,ZFAR,PEN,LANE,BOXZ,NL,BACK,STRIKE,REACH:[ARMX*WIDE[1],ARMZ*WIDE[1]],SHOCK,pos,zAt,clamp,VOLLEY,Cannon,BOT}})();
 
 /* Cannon mode, second map: the cliff road. The cannon stands on a sand platform over a chasm at z=0 and shoots toward -z; the x99 gate is at ZG,
    with a gold crate on each side of it (10 on the left, 300 on the right) that hands the cannon its launcher when it breaks. Pace and numbers were read off the ad.
@@ -774,9 +795,9 @@ function crowd(scene,camera,S,sp,life,o={}){
   // dir = which way he looks: 0 to the player, half a turn away from him; fight = he is one of two men who strike at each other; one = he walks alone; dim = how deep he stands in the shade of a wall
   man(blue,x,z,j,white=0,{one=false,s=one?1:CS,dir=blue?Math.PI:0,fight=false,y=0,run=blue?1.9:1.4,dim=0}={}){const a=F1(j,7.13,.2),b=F1(j,13.7,.6),q=one?0:sp;M.put(x+(a-.5)*q*.62,y,z+(b-.5)*q*.8,S*s*(.93+a*.14),rowOf(blue,dir+(one?0:(b-.5)*1.1)),fight?8+(((clock*1.7+j*3)%1)*6|0):((clock*run+j*5)*8|0)%8,dim>white?3:FL,dim>white?dim:+white,one?0:1)},
   rider(x,z,j,white=0,s=1,deep=0){M.put(x,0,z,S*s*1.7,16,((clock*2.3+j*5)*8|0)%8,deep>white?4:FL,deep>white?deep:+white,0)},
-  fallen(list){for(const d of list){const q=A[next++%A.length],dx=d.dx||0,dz=d.dz===undefined?(d.red?-1:1):d.dz,hard=d.hard?rnd(1.6,3):1,a=rnd(-.5,.5),c=Math.cos(a),k=Math.sin(a);Object.assign(q,{t:0,T:d.hard?1.25:life*rnd(.85,1.25),x:d.x,z:d.z,red:d.red,hard,dx:dx*c-dz*k,dz:dx*k+dz*c,far:rnd(.1,.34),y:.1,vy:rnd(2,3.6)*Math.sqrt(hard),w:rnd(-7,7),s:S*(d.hard?1:CS)*rnd(1,1.18)})}list.length=0},
+  fallen(list){for(const d of list){const q=A[next++%A.length],dx=d.dx||0,dz=d.dz===undefined?(d.red?-1:1):d.dz,hard=d.hard?rnd(1.6,3):1,a=rnd(-.5,.5),c=Math.cos(a),k=Math.sin(a);Object.assign(q,{t:0,T:d.hard?1.25:life*rnd(.85,1.25),x:d.x,z:d.z,red:d.red,hard,keep:d.keep||0,dx:dx*c-dz*k,dz:dx*k+dz*c,far:rnd(.1,.34),y:.1,vy:rnd(2,3.6)*Math.sqrt(hard),w:rnd(-7,7),s:S*(d.hard?1:CS)*rnd(1,1.18)})}list.length=0},
   end(dt){for(const q of A){if(q.t>=q.T)continue;q.t+=dt;const f=Math.min(1,(q.T-q.t)/.22),dir=Math.atan2(-q.dx,-q.dz);
-    if(q.hard>1){q.vy-=13*dt;q.y+=q.vy*dt;let d=dir;if(q.y<.02){q.y=.02;d=q.d||dir}else{q.x+=q.dx*q.hard*1.1*dt;q.z+=q.dz*q.hard*1.1*dt;d=q.d=dir+q.w*q.t}M.put(q.x,q.y,q.z,q.s,rowOf(!q.red,d),14+Math.min(5,q.t*9|0),o.thrown||1,Math.min(1,q.t*5,Math.max(PALE,1.4-q.t*2.2)),2+Math.max(0,f))}
+    if(q.hard>1){q.vy-=13*dt;q.y+=q.vy*dt;let d=dir;if(q.y<.02){q.y=.02;d=q.d||dir}else{q.x+=q.dx*q.hard*1.1*dt;q.z+=q.dz*q.hard*1.1*dt;d=q.d=dir+q.w*q.t}M.put(q.x,q.y,q.z,q.s,rowOf(!q.red,d),14+Math.min(5,q.t*9|0),o.thrown||1,Math.min(1,q.t*5,Math.max(PALE,1.4-q.t*2.2))*(1-q.keep),2+Math.max(0,f))}
     else{const u=Math.min(1,Math.max(0,q.t-q.T*STAND)/.34),e=1-(1-u)*(1-u);M.put(q.x+q.dx*q.far*e,.02+Math.sin(u*Math.PI)*.12,q.z+q.dz*q.far*e,q.s,rowOf(!q.red,dir),14+Math.min(5,u*6|0),1,Math.min(1,.35+q.t*9),2+Math.max(0,f))}}
    M.end()},
   clear(){for(const q of A)q.t=q.T=0}}}
@@ -876,18 +897,20 @@ function lifeBar(par,w,x,y,z,order=11){const c=document.createElement('canvas');
 /* the giant on the field: S = his size, bar and gauge = what shows his health and where. step() walks him or swings his lance, down() lays him on his back */
 function giantBoss(scene,S,ground,bar=[1.9,0,3.35,-.2],gauge=lifeBar){const W=warlord(ground),g=new THREE.Group();g.add(W.g);g.scale.setScalar(S);g.visible=false;scene.add(g);const life=gauge(g,...bar);let u=0;
  // the light the lance leaves in the air, and behind it nothing
- const sl=new THREE.Mesh(new THREE.RingGeometry(1.5,2.7,48,1,0,Math.PI).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:{a:{value:0},k:{value:0}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a,k;varying vec3 p;void main(){float t=atan(-p.z,p.x)/3.14159,r=(length(p.xz)-1.5)/1.2,d=a-t;float e=smoothstep(0.,.03,d)*smoothstep(.55,0.,d)*smoothstep(.1,.9,r)*smoothstep(1.,.94,r);gl_FragColor=vec4(1.,.97,.93,e*k*.62);}',transparent:true,depthWrite:false,side:THREE.DoubleSide}));sl.position.y=.75;sl.rotation.y=Math.PI;sl.renderOrder=7;sl.visible=false;g.add(sl);
+ const sl=new THREE.Mesh(new THREE.RingGeometry(1.5,2.7,48,1,0,Math.PI).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:{a:{value:0},k:{value:0},hot:{value:0}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a,k,hot;varying vec3 p;void main(){float t=atan(-p.z,p.x)/3.14159,r=(length(p.xz)-1.5)/1.2,d=a-t;float e=smoothstep(0.,.03,d)*smoothstep(.55,0.,d)*smoothstep(.1,.9,r)*smoothstep(1.,.94,r);float h=smoothstep(0.,.02,d)*smoothstep(.62,0.,d)*smoothstep(.42+d*.7,.97,r)*smoothstep(1.,.96,r)*smoothstep(1.,.80,t);gl_FragColor=mix(vec4(1.,.97,.93,e*k*.62),vec4(mix(vec3(1.,.42,.10),vec3(1.,.97,.86),h*h),h*min(1.,k*1.5)),hot);}',transparent:true,depthWrite:false,side:THREE.DoubleSide}));sl.position.y=.75;sl.rotation.y=Math.PI;sl.renderOrder=7;sl.visible=false;g.add(sl);
  const V1=new THREE.Vector3(),V2=new THREE.Vector3();
  return{g,W,life,get u(){return u},
   // his health stays in the picture, also when his head does not
   fit(cam,lim=.93){const s=life.s;s.position.set(bar[1],bar[2],bar[3]);g.updateMatrixWorld();s.getWorldPosition(V1);V2.copy(V1).applyMatrix4(cam.matrixWorldInverse);const d=(V1.clone().project(cam).y-lim)*-V2.z/cam.projectionMatrix.elements[5];if(d>0){const e=cam.matrixWorld.elements;V1.x-=e[4]*d;V1.y-=e[5]*d;V1.z-=e[6]*d;s.position.copy(g.worldToLocal(V1))}},
-  step(dt,{v=.8,a=-1,wind=.7,swing=.3,hit=0,flash=0xffffff}={}){u+=dt*v;let p=giantWalk(u);const on=a>=0&&a<wind+swing+.5;if(on)p=giantSwing(a,wind,swing,p);W.pose(p);W.flash(flash,hit);const s=on&&a>wind+swing*.2?(a-wind-swing*.2)/(swing*.8):-1;sl.visible=s>=0&&s<2;if(sl.visible){sl.material.uniforms.a.value=Math.min(1,s);sl.material.uniforms.k.value=.8*Math.min(1,2-s)}},
+  // where the point of the lance is
+  tip(v){return W.b.lance.localToWorld(v.set(0,2.2,0))},
+  step(dt,{v=.8,a=-1,wind=.7,swing=.3,hit=0,flash=0xffffff,arc=1}={}){sl.scale.setScalar(arc);sl.material.uniforms.hot.value=+(arc>1);u+=dt*v;let p=giantWalk(u);const on=a>=0&&a<wind+swing+.5;if(on)p=giantSwing(a,wind,swing,p);W.pose(p);W.flash(flash,hit);const s=on&&a>wind+swing*.2?(a-wind-swing*.2)/(swing*.8):-1;sl.visible=s>=0&&s<2;if(sl.visible){sl.material.uniforms.a.value=Math.min(1,s);sl.material.uniforms.k.value=.8*Math.min(1,2-s)}},
   down(k){W.pose(giantFall(clamp(k,0,1),giantWalk(u)));W.flash(0xffffff,0);sl.visible=false}}}
 
 /* ---------- Cannon mode: the cannon on the sand road. Scene and effects for the rules in CANNON.
    The ground, the walls and the water are one picture (tools/art/cannon/land.py: sand); the camera, the gates, the guns and every number stand where the ad has them. ---------- */
 MODES.cannon=()=>{
-const{Z1,Z2,Z99,BOXZ,NL,STRIKE,pos,clamp,Cannon,BOT}=CANNON;
+const{Z1,Z2,Z99,BOXZ,NL,STRIKE,REACH,SHOCK,pos,clamp,Cannon,BOT}=CANNON;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x22323f);
 /* The camera of the ad's upright version: a long lens, 44.8 degrees down, from side to side a little more than the road. A taller phone sees more road above and below, a wide screen more water. */
 const PITCH=44.8*DEG,DIST=56.9,AT=-9.1,EY=DIST*Math.sin(PITCH),EZ=AT+DIST*Math.cos(PITCH),camera=new THREE.PerspectiveCamera();lens(camera,20,135);
@@ -912,7 +935,20 @@ const cannon=new THREE.Group();scene.add(cannon);const guns=[['small',.8],['gun6
 let shownGun=-1,gunPop=0,recoil=0,broken=0;
 function showGun(k){if(shownGun===k)return;shownGun=k;guns.forEach((a,i)=>a.visible=i===k);gunPop=1}
 
-const men=crowd(scene,camera,.57,.09,1.05,{fallen:2600}),scraps=goldScraps(scene),fx=dust(scene),boss=giantBoss(scene,1.85,0x9a2226);
+const SIZE=[1.85,2.3],men=crowd(scene,camera,.57,.09,1.05,{fallen:6500}),scraps=goldScraps(scene),fx=dust(scene,2200),boss=giantBoss(scene,SIZE[0],0x9a2226);
+/* ---- the blow of the second boss: a front of fire that runs outward over the heads of the men, as far as the rules let it fell them and at the same moment (shockAt), and dies down behind. It stays on the road ---- */
+const [RX,RZ]=REACH,ROAD=z=>z<Z99+.1?2.72:z<Z2?5.9:z<Z1?2.33:5.65,blow=(()=>{const u={t:{value:0}},m=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*1.12).rotateX(-Math.PI/2).translate(0,0,RZ*.44),new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,
+  vertexShader:`varying vec2 q,w;void main(){vec4 p=modelMatrix*vec4(position,1.);q=position.xz/vec2(${RX.toFixed(3)},${RZ.toFixed(3)});w=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`uniform float t;varying vec2 q,w;float H(float x){return fract(sin(x*127.1)*43758.5);}float N(float x){float i=floor(x),f=x-i;return mix(H(i),H(i+1.),f*f*(3.-2.*f));}
+  void main(){float r=length(q),d=t-.1-.155*(1.+q.x/max(r,.001))-.4*r;if(r>1.||d<0.)discard;
+   float half_=w.y<${(Z99+.1).toFixed(2)}?2.72:w.y<${Z2.toFixed(2)}?5.9:w.y<${Z1.toFixed(2)}?2.33:5.65,g=atan(q.x,q.y)+7.,n=N(g*11.+r*2.5),m=N(g*31.-r*7.+n*3.);
+   float f=exp(-d*(6.+5.*n)),e=exp(-d*30.);vec3 c=mix(mix(vec3(.62,.07,.03),vec3(1.,.46,.10),smoothstep(.12,.62,f)),vec3(1.,.96,.84),min(1.,e*1.15+f*f*m*.35));
+   gl_FragColor=vec4(c,min(.95,f*(.62+.30*m)+e*.5)*smoothstep(-.11,.10,q.y)*smoothstep(.10,.24,r)*smoothstep(1.,.84,r)*smoothstep(half_,half_-.22,abs(w.x)));}`}));
+ m.position.y=.62;m.renderOrder=5.8;m.frustumCulled=false;m.visible=false;scene.add(m);let on=false,T=0;
+ return{start(z){on=true;T=0;m.position.z=z},stop(){on=m.visible=false},step(dt){if(!on)return;T+=dt;u.t.value=T;m.visible=true;if(T>SHOCK+.55){on=m.visible=false;return}
+   // dirt and sparks fly up where the front is
+   for(let j=0;j<16;j++){const a=rnd(-1.5,1.5),x=Math.sin(a),z=Math.cos(a),r=(T-.1-.155*(1+x))/.4;if(r<.06||r>1)continue;const X=x*r*RX,Z=m.position.z+z*r*RZ;if(Math.abs(X)>ROAD(Z)-.1)continue;
+    if(j%2)fx.puff(X,.25,Z,1,.62,.12,j%4>1?0xf3e2c8:0xe2c8a4,.85);else fx.one({x:X,y:.5,z:Z,vx:x*rnd(2,6),vy:rnd(3,7.5),vz:z*rnd(2,6),g:16,s:rnd(.14,.3),s1:.06,T:rnd(.4,.85),w:rnd(-12,12),kind:3,col:j%4?0xffc36b:0xff7a2c})}}}})();
 // the yellow words that rise from the cannon when it changes
 const lvS=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(512,128,(t,w,h)=>{t.font='900 80px system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';t.lineWidth=18;t.strokeStyle='#6a4a1c';t.strokeText(tr('cannonLevelUp'),w/2,h/2,w-30);t.fillStyle='#ffe9a8';t.fillText(tr('cannonLevelUp'),w/2,h/2,w-30)}),depthTest:false,transparent:true}));lvS.renderOrder=12;lvS.visible=false;scene.add(lvS);let lvT=0;
 /* ---- sound: every sound is made here from sine waves and noise ---- */
@@ -932,12 +968,12 @@ sounds(()=>{
 let game;
 function build(){game=new Cannon();BOT.c=0;for(let i=0;i<3;i++)lightGate(i,false);
  for(const k of['L','R'])if(boxes[k])scene.remove(boxes[k].g);goldBox('L',BX.L,10);goldBox('R',BX.R,300);
- showGun(0);gunPop=0;broken=0;fallK=0;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);
+ showGun(0);gunPop=0;broken=0;fallK=0;cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);blow.stop();charge=0;
  men.clear();scraps.clear();fx.clear();lvT=0;lvS.visible=false;clock=0;camX=0;shake=0;built(0)}
 function finish(win){showEnd({win,text:tr(win?'cannonWin':'cannonLose'),main:tr(win?'again':'retry')});if(!win)cv.classList.add('gray')}
 
 /* ---- one frame: step the game, play what happened, draw the crowds ---- */
-const gap=new Float32Array(NL),GAP=.55;let clock=0,camX=0,shake=0,gateT=0,clinkT=0,fightT=0,stepT=0,puffT=0,fallK=0,hurt=0,hpWas=0;
+const gap=new Float32Array(NL),GAP=.55;let clock=0,camX=0,shake=0,gateT=0,clinkT=0,fightT=0,stepT=0,puffT=0,fallK=0,hurt=0,hpWas=0,charge=0;const TIP=new THREE.Vector3();
 const MUZ=[.82,1.12,1.8],GUN={L:.74,R:.86};
 function frame(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)g.tx=clamp(g.tx+d*10*dt,-4.6,4.6)}
@@ -950,10 +986,11 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='hit'){setBox(e.side,e.left);scraps.add(e.x,1.1,BOXZ+.1,e.side==='L'?16:3,2.2);fx.burst(e.x,1.1,BOXZ+.1,0xffe28a,3,3.5,6,.16);fx.glow(e.x,.9,BOXZ+.1,0xffd870,1.1,.12,.7);if(clinkT<=0){clinkT=.045;play('clink',.16,rnd(.9,1.15))}}
   else if(e.k==='unlock'){const B=boxes[e.side],bx=B.g.position.x,bz=B.g.position.z;scraps.add(bx,1,bz,e.side==='L'?150:260,3.4);lvT=1.3;fx.burst(bx,1.2,bz,0xffe28a,70,6,10);fx.burst(bx,1.2,bz,0x7fc0ff,30,5,8);fx.puff(bx,.7,bz,14,1.2,1.3);fx.glow(bx,1.2,bz,0xfff0b8,7,.35,.9);scene.remove(B.g);showGun(e.gun);shake=.25;tune([523,659,784,1047,1319],'triangle',.1,.07,.22);noise(.16,.25,500)}
   else if(e.k==='puff'){fx.puff(e.x,.2,e.z,1,.3,.15,0xe8dccb,.7);if(puffT<=0){puffT=.12;noise(.03,.05,1500)}}
-  else if(e.k==='boss'){boss.g.visible=true;boss.g.rotation.set(0,0,0);fallK=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='boss'){boss.g.visible=true;boss.g.scale.setScalar(SIZE[+g.boss.big]);if(g.boss.big){sfx(48,1.6,'sawtooth',.15,.6);noise(.2,1.1,90)}boss.g.rotation.set(0,0,0);fallK=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='sweep'&&e.big){shake=.85;blow.start(e.z);play('boom',1,.5);play('boom',.75,.85);noise(.4,.75,110);sfx(210,.55,'sawtooth',.07,.22);fx.glow(0,1.2,e.z+1.2,0xffd9a0,9,.22,.8)}
   else if(e.k==='sweep'){shake=.5;play('boom',.8,.75);noise(.25,.35,250);for(let a=0;a<14;a++){const u=a/13*Math.PI;fx.puff(Math.cos(u)*3,.25,e.z+Math.sin(u)*3.1,1,.7,.2,0xe6d3bd,.7)}}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5)}
-  else if(e.k==='bossDead'){fx.burst(0,2.4,e.z,0xd92a2a,50,6,9);fx.burst(0,2.8,e.z,0xcfd6de,40,5,9);fx.puff(0,1.2,e.z,12,1.5,1.5,0xf2e6d8);fx.glow(0,2,e.z,0xfff2d0,8,.4,.8);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
+  else if(e.k==='bossDead'){blow.stop();fx.burst(0,2.4,e.z,0xd92a2a,50,6,9);fx.burst(0,2.8,e.z,0xcfd6de,40,5,9);fx.puff(0,1.2,e.z,12,1.5,1.5,0xf2e6d8);fx.glow(0,2,e.z,0xfff2d0,8,.4,.8);shake=.45;play('boom',.6,.8);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
   else if(e.k==='flood'){lightGate(2,true);tune([523,659,784,1047,1319,1568],'triangle',.1,.09,.25)}
   else if(e.k==='smash'){shake=.2}
   else if(e.k==='win'){tune([784,988,1175,1568],'square',.07,.13,.3);finish(true)}
@@ -968,13 +1005,13 @@ function frame(dt){const g=game;clock+=dt;
  for(const k of['L','R']){const B=boxes[k];B.punch=Math.max(0,B.punch-dt*8);B.gun.peel(B.p,.3,k==='R'?2.3:1.5);B.gun.flash(0xffffff,B.punch*(k==='R'?.06:.16));B.gun.g.scale.setScalar(GUN[k]*(1+B.punch*.05));B.num.s.scale.set(3.28*(1+B.punch*.16),.82*(1+B.punch*.16),1)}
  // every man of the rules: red, blue, the pen between the gates and the ones in the air. The two front men of a lane strike at each other
  const A=g.army;men.begin(clock,-38,10);
- for(let c=0;c<NL;c++){const l=A.lanes[c],R=l.red,B=l.blue,near=R.length&&B.length&&R[0].q-B[0].q<2.5,w=gap[c]+=((near?1:0)-gap[c])*Math.min(1,dt*4);   // the fallen lie between the lines, so red's first ranks close up behind them
+ for(let c=0;c<NL;c++){const l=A.lanes[c],R=l.red,B=l.blue,near=R.length&&(B.length&&R[0].q-B[0].q<2.5||R[0].on>g.t-.12),w=gap[c]+=((near?1:0)-gap[c])*Math.min(1,dt*4);   // the fallen lie between the lines, so red's first ranks close up behind them
   for(let i=0;i<R.length;i++){const m=R[i],p=pos(c,m.q,m.j);men.man(false,p[0],p[1]+(!i&&near?stab(clock,m.j):0)-(i<16?w*GAP*(1-i/16)**2:0),m.j,0,{fight:!i&&near})}
   for(let i=0;i<B.length;i++){const m=B[i],p=pos(c,m.q,m.j);men.man(true,p[0]+(m.ox||0),p[1]+(m.oz||0)-(!i&&near?stab(clock,m.j):0),m.j,clamp(1.15-(g.t-m.t0-m.j*.1)/.22,0,.92),{fight:!i&&near})}}
- for(const m of g.pen)men.man(true,m.x,m.z,m.j,clamp(1.2-(m.a-m.j*.08)/.16,0,.92));
+ for(const m of g.pen){const on=m.on>g.t-.12;men.man(true,m.x,m.z-(on?stab(clock,m.j):0),m.j,clamp(1.2-(m.a-m.j*.08)/.16,0,.92),{fight:on})}
  for(const s of g.shots)men.man(true,s.x,s.z,hash(s.x,1),0,{s:1.12,one:true,run:2.6});
  for(const d of A.dead)if(!d.hard)d.z-=d.red?rnd(0,.16):rnd(.12,.34);
- men.fallen(A.dead);men.end(dt);fx.step(dt);
+ men.fallen(A.dead);men.end(dt);if(playing)blow.step(dt);fx.step(dt);
  // battle noise while the lines touch
  if(playing&&A.held>.3&&!flood&&g.state==='play'&&(fightT-=dt)<=0){fightT=rnd(.1,.22);play('thud',.07+(bossOn?.05:0),rnd(.8,1.5));if(Math.random()<.3)noise(.03,.09,2500)}
  // the giant
@@ -982,7 +1019,9 @@ function frame(dt){const g=game;clock+=dt;
   if(b.hp>0){boss.life.set(b.hp/b.max,dt);
    if(g.state==='smash'||g.state==='lose'){const k=1.5-clamp(g.end,0,1.5);boss.g.position.z+=(-3.2-boss.g.position.z)*Math.min(1,dt*5);boss.g.position.x+=(g.x*.8-boss.g.position.x)*Math.min(1,dt*5);boss.step(dt,{a:g.state==='lose'?9:k*1.1,wind:.75,swing:.3});
     if(!broken&&k>=.88){broken=1;shake=.6;play('boom',.9,.7);noise(.3,.4,300);fx.burst(g.x,.6,0,0x6fb6ff,60,7,9);fx.burst(g.x,.6,0,0xffc36b,40,7,10);fx.puff(g.x,.6,0,10,1.2,1);fx.glow(g.x,.8,0,0xffd9a0,6,.3,.9)}}
-   else{const n=b.next;boss.g.position.set(0,0,b.z);boss.step(dt,{v:b.on?.45:.95,a:!b.on?-1:n<.7?.7-n:STRIKE-n<.85?.7+STRIKE-n:-1,wind:.7,swing:.32,hit:hurt*.1});
+   else{const n=b.next,wind=b.big?1.1:.7,swing=b.big?.42:.32,was=charge;charge=b.big&&b.on&&n<wind?1-n/wind:0;boss.g.position.set(0,0,b.z);   // the second one glows hotter and hotter while he heaves the lance up
+    boss.step(dt,{v:b.on?.45:.95,a:!b.on?-1:n<wind?wind-n:STRIKE-n<swing+.55?wind+STRIKE-n:-1,wind,swing,hit:Math.max(hurt*.1,charge*charge*.30),flash:charge?0xff4a10:0xffffff,arc:b.big?RX/(2.7*SIZE[1]):1});
+    if(charge&&playing){if(!was)sfx(66,wind,'sawtooth',.09,2.6);boss.tip(TIP);fx.glow(TIP.x,TIP.y,TIP.z,0xff9a48,.6+charge*2,.07,.25+charge*.6)}
     if((stepT-=dt)<=0){stepT=b.on?1.1:.52;if(playing&&g.state==='play'){play('boom',b.on?.3:.2,b.on?1.1:1.3);shake=Math.max(shake,b.on?.12:.07)}}}}
   else if(boss.g.visible){fallK=Math.min(2.4,fallK+dt*2.2);boss.down(fallK);boss.life.set(0,dt);boss.g.position.y=-Math.max(0,fallK-1.4)*.9;if(fallK>=2.4)boss.g.visible=false}}
  // overrun without the boss: the red crowd breaks the cannon
