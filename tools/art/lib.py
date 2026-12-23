@@ -16,7 +16,8 @@ def lin(c):
     v = np.where(v <= .04045, v/12.92, ((v+.055)/1.055)**2.4)
     return (*v.tolist(), 1.)
 
-def reset(samples=64, gpu=True):
+# GPU=0 in the environment: render on the processor, with four cores left free. Slower, but a long render on the GPU has frozen the whole Mac
+def reset(samples=64, gpu=os.environ.get('GPU') != '0'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
@@ -26,9 +27,10 @@ def reset(samples=64, gpu=True):
     try: p.kernel_optimization_level = 'OFF'   # a changed material must not cost minutes of kernel building
     except Exception as e: print('kernels', e)
     s.cycles.device = 'GPU' if gpu else 'CPU'
+    if not gpu: s.render.threads_mode = 'FIXED'; s.render.threads = max(2, (os.cpu_count() or 8)-4)
     s.cycles.samples = samples; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .02
     s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'
-    try: s.cycles.denoising_use_gpu = True
+    try: s.cycles.denoising_use_gpu = gpu
     except Exception: pass
     s.cycles.max_bounces = 6; s.cycles.diffuse_bounces = 4; s.cycles.glossy_bounces = 3; s.cycles.transparent_max_bounces = 12
     s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
