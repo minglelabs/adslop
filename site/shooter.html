@@ -410,7 +410,7 @@ class Snow{
  update(dt){const A=this.army,t=this.t
   const o={rs:1.3*clamp((t-.5)/1.3,0,1),bs:2.2,low:-6,top:BACK,loose:q=>q<1?.06:.4,
    vr:q=>(q<0?1.25:.5+.6*rad(q))*(1+.015*t),vb:n=>1+.165*Math.min(n,36),worth:()=>2/(1+.008*t),cd:q=>1.7*Math.pow(1.6/Math.max(1.6,rad(q)),1.2)/(1+.01*t)};
-  if(this.state==='flood'){this.t+=dt;this.R+=9*dt;{const b=this.boss;if(b&&b.hp>0&&Math.hypot(b.x-GATE.R[0],b.z-GATE.R[1])<this.R){b.hp=0;this.ev.push({k:'bossDead',x:b.x,z:b.z})}else if(b)b.gone+=dt}const[gx,gz]=GATE.R,was=A.dead.length;
+  if(this.state==='flood'){this.t+=dt;this.R+=(9+9*(4-this.end))*dt;{const b=this.boss;if(b&&b.hp>0&&Math.hypot(b.x-GATE.R[0],b.z-GATE.R[1])<this.R){b.hp=0;this.ev.push({k:'bossDead',x:b.x,z:b.z})}else if(b)b.gone+=dt}const[gx,gz]=GATE.R,was=A.dead.length;
    // x999: the wave rolls out of the right gate, and where a red man stood a blue one arrives
    A.lanes.forEach((l,c)=>{const keep=[];for(const m of l.red){const p=pos(c,m.q,m.j),x=p[0],z=p[1];if(Math.hypot(x-gx,z-gz)<this.R){if(A.dead.length<was+60)A.dead.push({x,z,red:true});if(A.n<10000){A.n++;const k=Math.max(0,1-1.6/Math.max(.1,this.R));l.blue.push({q:m.q,x:gx+(x-gx)*k,z:gz+(z-gz)*k,j:m.j,a:0,run:15,near:false})}}else keep.push(m)}l.red=keep});
    this.walk(dt);if((this.end-=dt)<=0){this.state='win';this.ev.push({k:'win'})}return}
@@ -661,7 +661,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
 const stab=(t,j)=>.11*Math.max(0,Math.sin(t*17+j*40));   // how far a front man lunges at the man before him
 /* ---------- Art shared by the four maps. The models, the soldiers and the ground are made in Blender (tools/art/cannon) and lit there; here they are only put together.
    Files are in site/assets/cannon: <model>.bin with models.json, men_<slant>.webp, <map>_tall|wide.webp, digits.webp. A map names what it needs in NEED; open() waits for it. ---------- */
-const DEG=Math.PI/180,ASSET='/assets/cannon/',AV='?v=2';
+const DEG=Math.PI/180,ASSET='/assets/cannon/',AV='?v=3';
 let MJ=null,MJP=null;const PICS={},WAIT={};
 const file=n=>WAIT[n]||(WAIT[n]=n.endsWith('.webp')?new Promise((ok,no)=>new THREE.TextureLoader().load(ASSET+n+AV,t=>{t.anisotropy=4;PICS[n]=t;ok()},undefined,no)):(async()=>{MJ=await(MJP=MJP||fetch(ASSET+'models.json'+AV).then(r=>r.json()));
  const M=MJ[n],b=await(await fetch(ASSET+n+'.bin'+AV)).arrayBuffer(),st=12,i16=new THREE.InterleavedBuffer(new Int16Array(b,0,M.n*6),6),i8=new THREE.InterleavedBuffer(new Int8Array(b,0,M.n*st),st),u8=new THREE.InterleavedBuffer(new Uint8Array(b,0,M.n*st),st),idx=new THREE.BufferAttribute(M.n<65536?new Uint16Array(b,M.n*st,M.i):new Uint32Array(b,M.n*st,M.i),1);
@@ -878,7 +878,7 @@ function dust(scene,n=1400,over=false){   // over = nothing on the ground hides 
   // long thin rays that shoot out over the ground all round
   rays(x,y,z,k,s,sp,cols,T=.4){for(let j=0;j<k;j++){const a=j/k*TAU+rnd(-.14,.14),v=sp*rnd(.6,1.5),l=s*rnd(.45,1.25);one({x:x+Math.cos(a)*l*.55,y,z:z-Math.sin(a)*l*.55,vx:Math.cos(a)*v,vz:-Math.sin(a)*v,s:l*.7,s1:l*1.2,r:a,T:T*rnd(.7,1.2),kind:5,add:.35,col:cols[j%cols.length],al:1})}},
   glow(x,y,z,col,s,T=.2,al=1,s1=s*1.3){one({x,y,z,s,s1,T,kind:2,add:1,col,al})},
-  step(dt){let k=0;const p=P.array,h=C.array,e=K.array;for(const q of Q){if(q.t>=q.T)continue;q.t+=dt;if(q.t>=q.T)continue;q.vy-=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.g&&q.y<.03){q.y=.03;q.vy=q.vx=q.vz=q.w=0}q.r+=q.w*dt;const u=q.t/q.T,f=q.kind===3?Math.min(1,(1-u)*4):q.kind===2?1-u:q.kind>3?Math.min(1,u*9)*Math.min(1,(1-u)*2.4):Math.min(1,u*6)*(1-u)**1.2;p[k*4]=q.x;p[k*4+1]=q.y;p[k*4+2]=q.z;p[k*4+3]=q.s+(q.s1-q.s)*(q.kind===3?u:1-(1-u)**2);h[k*4]=q.R;h[k*4+1]=q.G;h[k*4+2]=q.B;h[k*4+3]=q.al*f;e[k*3]=q.kind;e[k*3+1]=q.r;e[k*3+2]=q.add;k++}
+  step(dt){let k=0;const p=P.array,h=C.array,e=K.array;for(const q of Q){if(q.t>=q.T)continue;q.t+=dt;if(q.t>=q.T)continue;q.vy-=q.g*dt;if(q.drag){const f=Math.exp(-q.drag*dt);q.vx*=f;q.vz*=f}q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.g&&q.y<.03){q.y=.03;q.vy=q.vx=q.vz=q.w=0}q.r+=q.w*dt;const u=q.t/q.T,f=q.kind===3?Math.min(1,(1-u)*4):q.kind===2?1-u:q.kind>3?Math.min(1,u*9)*Math.min(1,(1-u)*2.4):Math.min(1,u*6)*(1-u)**1.2;p[k*4]=q.x;p[k*4+1]=q.y;p[k*4+2]=q.z;p[k*4+3]=q.s+(q.s1-q.s)*(q.kind===3?u:1-(1-u)**2);h[k*4]=q.R;h[k*4+1]=q.G;h[k*4+2]=q.B;h[k*4+3]=q.al*f;e[k*3]=q.kind;e[k*3+1]=q.r;e[k*3+2]=q.add;k++}
    g.instanceCount=k;m.visible=k>0;for(const a of[P,C,K]){a.updateRange.offset=0;a.updateRange.count=k*a.itemSize;a.needsUpdate=true}},
   clear(){for(const q of Q)q.t=q.T=0}}}
 
@@ -1196,14 +1196,17 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef0f6);
    A phone is taller than the ad, so it keeps the ad's width and sees more above and (mostly) below; a wider screen keeps the ad's height. */
 const EY=17.54,EZ=9.71,LOOKZ=-3.99,TV=.4051,camera=new THREE.PerspectiveCamera();lens(camera,4,120);
 // pan = how far the view has tilted up to show the giant's head and health on a wide screen, 0..1
-// far = how far it has drawn back to show the whole front before the second giant comes, 0..1; it stays inside the picture of the ground
-let asp=1,pan=0,far=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,.89);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);{const[X,B,T]=cut(a)==='tall'?[.385,-.67,.775]:[.94,-.52,.575],k=Math.min(1.4,X/x,(T-B)/h),m=(p,q)=>p+(q-p)*far*far*(3-2*far);camera.win=[-m(x,x*k),m(x,x*k),m(y1-h,T-h*k),m(y1,T)]}G.use(a);horde(cut(a))};
+// far = how far it has drawn back to show the whole front before the second giant comes, 0..1
+// ZOOM: how many times as much it sees then, how far it may go to the side, down and up without leaving the picture of the ground, and where the upper edge stands: above the giant's head while he is among the horde
+const ZOOM={tall:[1.3,.44,-.82,.90,.80],wide:[1.5,1.10,-.56,.78,.745]};
+let asp=innerWidth/innerHeight,pan=0,far=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,1.08);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);
+ const[K,X,B,T,top]=ZOOM[cut(a)],k=Math.max(1,Math.min(K,X/x,(T-B)/h)),H=h*k,t=Math.max(Math.min(top,H-.42),B+H),e=far*far*(3-2*far),m=(p,q)=>p+(q-p)*e;camera.win=[-m(x,x*k),m(x,x*k),m(y1-h,t-H),m(y1,t)];G.use(a);horde(cut(a))};
 /* ---- walls: plain shapes the picture is laid over ---- */
 const IN=4.22,OUT=4.46,CWL=-1.45,CWR=1.12,YK=1.6,YZ=-8.95,yard=z=>OUT+YK*(YZ-z);   // the road's walls, the corridor's walls, and how the yard's walls run apart
 const wallTo=(x0,z0,x1,z1,h,t)=>{const l=Math.hypot(x1-x0,z1-z0),x=(x0+x1)/2,z=(z0+z1)/2;return[x-l/2,x+l/2,-.1,h,z-t/2,z+t/2,Math.atan2(z0-z1,x1-x0)]},
  bar=(x0,x1,z,d,h,end,w)=>{const e=end>0?x1-w/2:x0+w/2;return[[x0,x1,-.1,h,z-d,z],[e-w/2,e+w/2,-.1,h+.09,z-d-.04,z+.04]]};
 const BARS={L:[[-3.3,CWL,-5.2,-1]],R:[[CWR,3.2,-3.44,1],[2.45,IN,-4.61,-1],[CWR,3.15,-5.84,1]]};
-const G=land(scene,'snow',{eye:[0,EY,EZ],at:[0,0,LOOKZ],cuts:{tall:[-.39,.39,-.68,.78],wide:[-.95,.95,-.53,.58]},shade:[.70,.69,.76],solids:[
+const G=land(scene,'snow',{eye:[0,EY,EZ],at:[0,0,LOOKZ],cuts:{tall:[-.48,.48,-.84,.92],wide:[-1.15,1.15,-.58,.80]},shade:[.70,.69,.76],solids:[
  ...[-1,1].flatMap(s=>[[Math.min(s*IN,s*OUT),Math.max(s*IN,s*OUT),-.1,1.02,YZ,26],wallTo(s*(OUT-.05),-8.98,s*(OUT-.05+YK*46),-54.98,1.05,.34),[s*4.36-.2,s*4.36+.2,-.1,1.24,-9.21,-8.79]]),
  ...[CWL,CWR].flatMap(x=>[[x-.11,x+.11,-.1,.66,-7.52,-2.2],[x-.145,x+.145,-.1,.95,-2.37,-2.07],[x-.135,x+.135,-.1,.8,-3.56,-3.32],[x-.135,x+.135,-.1,.86,-7.68,-7.42]]),
  ...bar(-IN,-2.58,-3.47,.25,.8,1,.36),...bar(2.47,IN,-2.43,.25,.8,-1,.36),...Object.values(BARS).flat().flatMap(([a,b,z,e])=>bar(a,b,z,.18,.74,e,.4))]});
@@ -1240,8 +1243,8 @@ function carve(side,d){const D=drifts[side],r=ROOM[side],q=D.u.SEG.value;let n=0
 
 /* ---- the yard: past the last man of the rules the horde goes on to the edge of the picture ---- */
 const MAN=.60,PLAIN=[0xc63548,.66,0x3f7ae6,.45,0xcfe2f4,.7];let HO=null,hoCut='',men;
-function horde(k){if(hoCut===k)return;hoCut=k;if(HO){scene.remove(HO.m);HO.m.geometry.dispose()}const l=[],tall=k==='tall',far=tall?-63:-37;
- for(let z=far;z<-9.4;){const d=(EZ-z)*.6155+13.82,f=Math.max(1,d/34),s=.178*f,X=Math.min((tall?.39:.95)*d+1,yard(z)-.42);for(let x=-X;x<X;x+=s){const a=hash(x+1,z+2),b=hash(z,x),X1=x+(a-.5)*s*.5,Z1=z+(b-.5)*s*.6;if(Math.hypot(X1-AX,Z1-AZ)<RFAR+.05)continue;l.push([X1,Z1,MAN*.8*(.93+a*.14)*Math.pow(f,.9)])}z+=s*1.04}
+function horde(k){if(hoCut===k)return;hoCut=k;if(HO){scene.remove(HO.m);HO.m.geometry.dispose()}const l=[],tall=k==='tall',back=tall?-90:-62;
+ for(let z=back;z<-9.4;){const d=(EZ-z)*.6155+13.82,f=Math.max(1,d/34),s=.178*f,X=Math.min((tall?.48:1.15)*d+1,yard(z)-.42);for(let x=-X;x<X;x+=s){const a=hash(x+1,z+2),b=hash(z,x),X1=x+(a-.5)*s*.5,Z1=z+(b-.5)*s*.6;if(Math.hypot(X1-AX,Z1-AZ)<RFAR+.05)continue;l.push([X1,Z1,MAN*.8*(.93+a*.14)*Math.pow(f,.9)])}z+=s*1.04}
  HO=host(scene,camera,l,{plain:[0xbb3144,.66,...PLAIN.slice(2)],sheet:0,haze:[-900,-999]})}
 // they darken the ground they stand on
 const under=new THREE.Mesh(new THREE.PlaneGeometry(200,100).rotateX(-Math.PI/2).translate(0,.008,-58),new THREE.ShaderMaterial({uniforms:{C:{value:new THREE.Vector3(0,0,-1)}},transparent:true,depthWrite:false,vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`uniform vec3 C;varying vec2 p;void main(){float a=smoothstep(${(RFAR-.7).toFixed(2)},${(RFAR+.2).toFixed(2)},distance(p,vec2(${AX.toFixed(2)},${AZ.toFixed(2)})))*step(abs(p.x),${(OUT-.05-YK*8.98).toFixed(3)}-p.y*${YK.toFixed(2)});gl_FragColor=vec4(mix(vec3(.30,.05,.07),vec3(.05,.15,.46),step(distance(p,C.xy),C.z)),a*.9);}`}));under.renderOrder=.4;under.frustumCulled=false;scene.add(under);
@@ -1255,6 +1258,9 @@ for(const[k,x0,z0,x1,z1,n,h]of[['L',-4.27,-8.97,-1.68,-7.44,'99',1.02],['R',1.24
 const cannon=new THREE.Group();scene.add(cannon);{const m=model('small',0xb8aab2);m.g.scale.set(.80,.86,.58);for(const[n,c]of[['rim','#22356f'],['light','#7089c0'],['hub','#141f42'],['silver','#8c9ac4'],['bore','#121b33'],['oak','#33509a'],['oak2','#20336a']])m.paint(n,c);m.b.gun.scale.set(.88,.74,.88);cannon.add(m.g);
  const bed=new THREE.Mesh(new THREE.BoxGeometry(.62,.20,.50),new THREE.MeshPhongMaterial({color:0x2b4588,specular:0x5a78c0,shininess:30}));bed.position.set(0,.24,.02);bed.castShadow=true;cannon.add(bed)}
 men=crowd(scene,camera,MAN,.08,.46,{fallen:2600,n:26000,plain:PLAIN,pale:.75,sun:[.44,-.44],dark:.3});const fx=dust(scene),boss=giantBoss(scene,1.5,0xa8656c);
+/* ---- a giant comes down out of the sky: his shade grows on the heads of the horde, then he lands among them. DROP = seconds he falls; dropT = how long he has been falling ---- */
+const DROP=.75,shade=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:{a:{value:0}},transparent:true,depthWrite:false,depthTest:false,vertexShader:'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a;varying vec2 q;void main(){gl_FragColor=vec4(.10,.01,.03,a*smoothstep(1.,.3,length(q)));}'}));shade.position.y=.5;shade.renderOrder=5.7;shade.visible=false;scene.add(shade);let dropT=DROP;
+function crash(x,z,k){shake=.5*k;play('boom',.9,.8/k);play('boom',.9,.5/k);noise(.25,.5,190);fx.glow(x,.8,z,0xffe2c8,6*k,.22,.8);fx.burst(x,.7,z,0xd92a2a,34*k|0,7*k,9);fx.burst(x,.6,z,0xd8dde6,16*k|0,7*k,8);for(let i=0,n=20*k|0;i<n;i++){const a=i/n*TAU,c=Math.cos(a),s=Math.sin(a);fx.one({x:x+c*1.1*k,y:.45,z:z+s*1.1*k,vx:c*6.5*k,vy:rnd(.3,1.1),vz:s*6.5*k,drag:2.6,s:.7*k,s1:2.1*k,T:rnd(.5,.8),w:rnd(-1,1),col:i%3?0xeadfe4:0xffffff,al:.8})}}
 
 /* ---- sounds ---- */
 const BUF={},play=(n,v,rate,at)=>playBuf(BUF[n],v,rate,at);
@@ -1273,7 +1279,7 @@ sounds(()=>{
  BUF.boom=mkBuf(.5,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*7)}})});
 let game;
 function build(){game=new Snow();BOT.mid=BOT.left=false;
- carve('L',-1);carve('R',-1);pan=far=0;resize(asp);boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);fallK=hurt=0;flip(0,0,-1);
+ carve('L',-1);carve('R',-1);pan=far=0;resize(asp);camera.updateProjectionMatrix();boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);fallK=hurt=0;dropT=DROP;shade.visible=false;flip(0,0,-1);
  cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);cannon.scale.setScalar(1);broken=0;for(const q of[g20,yGate.L,yGate.R])q.on=0;men.clear();fx.clear();gap.fill(0);
  clock=0;camX=game.x*.22;shake=0;built(2)}
 // The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
@@ -1298,7 +1304,7 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='dig'){snowUp(ROOM[e.side].at(g.room[e.side].d+.15),1);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
   else if(e.k==='burst'){const y=yGate.L,Y=y.g.position;y.on=1.4;if(e.first){shake=.45;play('rush',.75);play('boom',.4,1.4);tune([523,659,784,1047,1319],'triangle',.1,.07,.24);for(let i=0;i<9;i++){const k=i/8*2-1;fx.puff(Y.x+k*1.3,.6,Y.z+k*.7-.5,3,.6,.5,i%2?0xbfe0ff:0xffffff,.8);fx.burst(Y.x+k*1.3,.6,Y.z+k*.7-.5,i%2?0x7fbcff:0xffffff,7,4,6)}fx.glow(Y.x,.9,Y.z-.6,0xcfe8ff,5,.35,.9)}else{play('ting',.12,.75);fx.puff(Y.x,.6,Y.z-.4,3,.5,.8,0xffffff,.7)}}
   else if(e.k==='jackpot'){const y=yGate.R,Y=y.g.position;y.on=2.4;shake=.8;play('rush',1);play('rush',.8,.7,.25);play('boom',.6,1.2);tune([523,659,784,1047,1319,1568,2093],'triangle',.11,.08,.3);for(let i=0;i<15;i++){const k=i/14*2-1;fx.puff(Y.x+k*1.4,.6,Y.z-k*.8-.6,4,.8,.6,i%2?0xbfe0ff:0xffffff,.85);fx.burst(Y.x+k*1.4,.6,Y.z-k*.8-.6,i%2?0x7fbcff:0xffffff,9,5,7)}fx.glow(Y.x,1,Y.z-.8,0xe6f4ff,9,.5,1)}
-  else if(e.k==='boss'){boss.g.visible=true;boss.g.scale.setScalar(g.boss.big?2:1.5);boss.g.rotation.set(0,0,0);boss.g.position.y=0;fallK=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='boss'){boss.g.visible=true;boss.g.scale.setScalar(g.boss.big?2:1.5);boss.g.rotation.set(0,0,0);fallK=0;dropT=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5,.9)}
   else if(e.k==='sweep'){shake=.4;play('boom',.7,.8);noise(.2,.3,400);for(let i=0;i<14;i++){const a=(i/13-.5)*2.8;fx.puff(g.boss.x+Math.sin(a)*2.3,.25,e.z+Math.cos(a)*2.3,1,.6,.2,0xf0f1f7,.75)}}
   else if(e.k==='bossDead'){fx.burst(e.x,1.8,e.z,0xd92a2a,46,5,8);fx.burst(e.x,2.2,e.z,0xcfd6de,34,5,8);fx.puff(e.x,.9,e.z,12,1.3,1.3,0xf4f4fa);fx.glow(e.x,1.6,e.z,0xffffff,7,.4,.8);shake=.45;play('boom',.7,.7);tune([392,523,659,784],'square',.06,.09,.2)}
@@ -1323,12 +1329,15 @@ function frame(dt){const g=game;clock+=dt;
   for(let i=0;i<B.length;i++){const m=B[i];let d=m.q<0?Math.PI:Math.PI-a;if(!m.near){const p=pos(c,m.q,m.j),x=p[0]-m.x,z=p[1]-m.z;if(x*x+z*z>.2)d=turn(x,z)}M.man(true,m.x,m.z-(!i&&hit?stab(clock,m.j):0),m.j,clamp(1.15-(m.a-m.j*.08)/.2,0,.92),{fight:!i&&hit,dir:d,run:2.1})}}
  // the giant: walks in with the horde, heaves the lance and drives it over the line; when he is beaten he falls on his back
  {const b=g.boss,to=b&&b.hp>0?1:0;if(Math.abs(to-pan)>.002){pan+=(to-pan)*Math.min(1,dt*1.6);resize(asp);camera.updateProjectionMatrix()}
-  const out=g.downs===1||g.downs>1&&(flood||g.f<-13)?1:0;if(playing&&far!==out){far=out?Math.min(1,far+dt/1.4):Math.max(0,far-dt/2);resize(asp);camera.updateProjectionMatrix()}
+  if(playing&&g.downs&&far<1){far=Math.min(1,far+dt/1.4);resize(asp);camera.updateProjectionMatrix()}
   if(b){hurt=Math.max(0,hurt-dt*6);if(b.hp<hpWas-14){hpWas=b.hp;hurt=1}
+   if((over||b.hp<=0)&&dropT<DROP){dropT=DROP;shade.visible=false;boss.life.s.visible=true}
    if(b.hp>0){boss.g.visible=true;boss.life.set(b.hp/b.max,dt);const n=b.next,k=STRIKE-n;
-    if(over){const e=1.8-clamp(g.end,0,1.8);boss.g.position.z+=(-2.7-boss.g.position.z)*Math.min(1,dt*2.4);boss.g.position.x+=(g.x*.8-boss.g.position.x)*Math.min(1,dt*2.4);boss.step(dt,{a:g.state==='lose'?9:e*1.1-.1,wind:.7,swing:.3})}
+    if(over){boss.g.position.y=Math.max(0,boss.g.position.y-dt*40);const e=1.8-clamp(g.end,0,1.8);boss.g.position.z+=(-2.7-boss.g.position.z)*Math.min(1,dt*2.4);boss.g.position.x+=(g.x*.8-boss.g.position.x)*Math.min(1,dt*2.4);boss.step(dt,{a:g.state==='lose'?9:e*1.1-.1,wind:.7,swing:.3})}
+    else if(dropT<DROP){if(playing)dropT+=dt;const u=Math.min(1,dropT/DROP),k=b.big?4/3:1;shade.visible=u<1;shade.position.x=b.x;shade.position.z=b.z;shade.scale.setScalar(k*(3.1-1.5*u));shade.material.uniforms.a.value=.75*u;
+     boss.g.position.set(b.x,24*(1-u*u),b.z);boss.life.s.visible=u===1;boss.step(dt,{v:.1,a:.45,wind:.7,swing:.32});if(u===1)crash(b.x,b.z,k)}
     else{boss.g.position.set(b.x,0,b.z);boss.step(dt,{v:b.on?.5:.95,a:!b.on?-1:n<.7?.7-n:k<.85?.7+k:-1,wind:.7,swing:.32,hit:hurt*.1});if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=b.on?1.1:.52;play('boom',.22,1.2);shake=Math.max(shake,.07)}}}
-   else if(boss.g.visible){fallK=Math.min(2.4,fallK+dt*2.2);boss.down(fallK);boss.life.set(0,dt);boss.g.position.y=-Math.max(0,fallK-1.4)*.9;if(fallK>=2.4)boss.g.visible=false}}}
+   else if(boss.g.visible){fallK=Math.min(2.4,fallK+dt*2.2);boss.down(fallK);boss.life.set(0,dt);boss.g.position.y=boss.g.position.y>0?Math.max(0,boss.g.position.y-dt*40):-Math.max(0,fallK-1.4)*.9;if(fallK>=2.4)boss.g.visible=false}}}
  // ---- the rooms: the pack queues back from the head of its trench along the way in, and newcomers run up to it
  for(const k of['L','R']){const r=ROOM[k],m=g.room[k],N=Math.min(m.n*4,900),ham=m.d<r.gate;
   for(let j=0;j<N;j++){const row=j/7|0,c=j%7-3,d=m.d+.12-row*.155-c*c*.035,p=way(r,Math.max(0,d)),o=c*.158+(hash(j,7)-.5)*.09;

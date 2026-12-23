@@ -8,7 +8,7 @@ from kit import *
 P44 = math.radians(44.8)
 CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0, 0, -9.1), tall=(-.172, .172, -.345, .235), wide=(-.50, .50, -.225, .225)),
            cliff=dict(eye=(.08, 20.29, 16.69), at=(.08, 0, -6.72), tall=(-.315, .315, -.70, .55), wide=(-.86, .86, -.52, .45)),
-           snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.39, .39, -.68, .78), wide=(-.95, .95, -.53, .58)),
+           snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.48, .48, -.84, .92), wide=(-1.15, 1.15, -.58, .80)),
            siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
@@ -210,7 +210,7 @@ def firs(at, m, r):
     return mesh(v, f, m)
 def snow(far=False):
     """a stone road between battlemented walls with two rooms and a corridor at its end, the wide yard beyond, and snow all round. The rooms are swept clean here: the game lays the snow into them. Lengths as in the third map of site/shooter.html"""
-    r = rng(9); K = 1.6; FAR = 60; SOUTH = 26; IN, OUT = 4.22, 4.46; CWL, CWR = -1.45, 1.12
+    r = rng(9); K = 1.6; FAR = 130; SOUTH = 26; IN, OUT = 4.22, 4.46; CWL, CWR = -1.45, 1.12
     SNOW = mat('snow', '#f7f8f9', .95, 0, .1); bumpy(SNOW, (noise(SNOW, .55, 2, .5), .22), (noise(SNOW, 3.2, 3, .55), .018))
     ground(-150, 150, -230, 60, SNOW, -.012)
     # the road and the yard: mauve stone, frosted along the walls
