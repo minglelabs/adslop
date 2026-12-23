@@ -83,12 +83,15 @@ const PADS=[{id:'t5',cost:5,x:-2.7,z:-.4},{id:'t15',cost:15,x:3,z:-1.2},{id:'t20
  {id:'up',cost:300,x:-1.6,z:5.6,after:8,town2:true,up:true}];
 const KIND={s:{hp:3,sp:1.75,coins:4,dmg:1,r:.4},o:{hp:44,sp:.9,coins:22,dmg:4,r:.9}};
 const SPEED=5,RANGE=5.6,FIRE=.36,T_RANGE=8,T_FIRE=1,T_DMG=3,CASTLE=12;
-// what comes down the path after each tower: seconds between soldiers, seconds between ogres
-// every tower makes the next wave harder; from the fifth on enemies get tougher and big ogres come more often
-const STAGE=[{s:1.15,o:0},{s:.86,o:13},{s:.74,o:9.6},{s:.64,o:7.8},{s:.6,o:6.8},{s:.56,o:6.2},{s:.53,o:5.4},{s:.52,o:4.9},{s:.51,o:4.5}];
-// EARLY: until the fourth tower stands, enemies are this much tougher (more of them alone would only mean more coins)
-const EARLY={hp:1.3};
-const HP_UP=.1,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
+// what comes down the path with this many towers up: seconds between soldiers, seconds between ogres, and how many ogres may be on the path at once.
+// Every tower makes the next wave harder
+const STAGE=[{s:.86,o:6,m:1},{s:.75,o:6,m:1},{s:.68,o:6,m:2},{s:.62,o:6,m:2},{s:.58,o:5.8,m:2},{s:.54,o:5.4,m:3},{s:.51,o:5,m:3},{s:.49,o:4.6,m:4},{s:.48,o:4.1,m:99}];
+// START: who is already on the path when the game opens, and how far along. An ogre walks among the first soldiers; O_FIRST: seconds to the next one
+const START=[['s',10.3],['s',9.1],['o',7.6],['s',6.2],['s',5],['s',3.8],['s',2.6]],O_FIRST=5;
+// LAST: once every tower is powered up this lot comes out within LAST_T seconds, and nobody after it
+const LAST='osososssssss',LAST_T=4.4;
+// enemies have TOUGH times their own health from the very start (more of them alone would only mean more coins); with the last towers it goes up by HP_UP a tower
+const TOUGH=1.2,HP_UP=.1,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
 function pathAt(d){for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L||i===PATH.length-1){const k=Math.max(0,Math.min(1,d/L));return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],b[1]-a[1])]}d-=L}}
@@ -96,12 +99,14 @@ class Castle{
  constructor(){this.ev=[];this.state='play';this.t=0;this.id=1;this.coins=0;this.got=0;this.kills=0;this.hp=CASTLE;this.jx=this.jz=0;
   this.p={x:.3,z:2.2,face:Math.PI*.75,move:false,cd:.4,aim:null};
   this.foes=[];this.drops=[];this.shots=[];this.towers=[];this.pads=PADS.map(p=>({...p,paid:0,done:false,vis:!p.after}));
-  this.sCd=1.2;this.oCd=3;this.final=null;this.winT=0;
-  // the ad opens with a few soldiers already on the path
-  for(const d of[9,7.4,6,4.6])this.spawn('s',d);this.ev.length=0}
+  this.sCd=1;this.oCd=O_FIRST;this.ogres=0;this.final=null;this.winT=0;
+  // the ad opens with a few enemies already on the path
+  for(const[k,d]of START)this.spawn(k,d);this.ev.length=0}
  get stage(){return this.towers.length}
  open(q){return!q.done}
- spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),early=this.stage<4&&!this.final,hp=K.hp*(early?EARLY.hp:1+HP_UP*Math.max(0,this.stage-4));this.foes.push({id:this.id++,k,d,x,z,f,hp,max:hp,lane:(Math.random()-.5)*(k==='o'?.4:1.3),hit:0});this.ev.push({k:'spawn'})}
+ spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*Math.max(TOUGH,1+HP_UP*(this.stage-4));
+  // ogres keep to the two sides of the path in turn, so they don't walk through each other
+  this.foes.push({id:this.id++,k,d,x,z,f,hp,max:hp,lane:k==='o'?(this.ogres++%2?1:-1)*(.5+Math.random()*.2):(Math.random()-.5)*1.3,hit:0});this.ev.push({k:'spawn'})}
  walk(o,dx,dz,dt){let x=o.x+dx*SPEED*dt,z=o.z+dz*SPEED*dt;x=Math.max(-11.5,Math.min(5.2,x));z=Math.max(-6,Math.min(6.4,z));
   // the castle and the stone wall block the way
   if(Math.abs(x)<2.3&&z<-5.9)z=-5.9;
@@ -125,10 +130,11 @@ class Castle{
   for(let i=this.foes.length;i--;){const f=this.foes[i];if(f.hp<=0){this.foes.splice(i,1);continue}f.hit=Math.max(0,f.hit-dt);
    f.d+=KIND[f.k].sp*dt*(f.hit>0?.35:1);const[x,z,a]=pathAt(f.d),lane=f.lane*Math.min(1,(PLEN-f.d)/2.5);f.x=x+Math.cos(a)*lane;f.z=z-Math.sin(a)*lane;f.f=a;
    if(f.d>=PLEN){this.foes.splice(i,1);this.hp-=KIND[f.k].dmg;ev.push({k:'harm',f});if(this.hp<=0){this.hp=0;this.state='lose';ev.push({k:'lose'});return}}}
-  // waves: steady soldiers, ogres after the second tower, one last big wave after the fourth
+  // waves: steady soldiers and ogres, then one last short burst
   if(!this.final){const S=STAGE[Math.min(8,this.stage)];this.sCd-=dt;const ramp=Math.max(.8,1-this.t/250);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
-   if(S.o){this.oCd-=dt;if(this.oCd<=0){this.oCd=S.o*ramp;this.spawn('o')}}}
-  else if(this.final){const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t=F.list.length%4?.5:1.3}
+   // the next ogre waits while S.m of them are still on the path
+   if(this.foes.filter(f=>f.k==='o').length<S.m&&(this.oCd-=dt)<=0){this.oCd=S.o*ramp;this.spawn('o')}}
+  else{const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t+=LAST_T/LAST.length}
    if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=.9;ev.push({k:'end'})}}
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}
   // coins: close ones fly to the archer
@@ -142,7 +148,7 @@ class Castle{
     if(n>0){this.payAcc-=n;this.coins-=n;q.paid+=n;ev.push({k:'pay',q,n})}
     if(q.paid>=q.cost){q.done=true;this.payAcc=0;
      if(q.town){this.townDone=true;ev.push({k:'town',q})}
-     else if(q.up){this.up=true;ev.push({k:'up',q});this.final={t:2.5,list:'oossoossossoosso'.split('')}}
+     else if(q.up){this.up=true;ev.push({k:'up',q});this.final={t:.3,list:LAST.split('')}}
      else{this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q})}
      for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after&&(!r.town2||this.townDone)){r.vis=true;ev.push({k:'pad',q:r})}}}}}
 }
