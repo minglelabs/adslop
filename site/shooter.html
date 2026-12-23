@@ -431,11 +431,11 @@ return{clamp,STRIKE,XW,CL,CR,CX,ZS,ZN,ZG,X0,XMAX,RFAR,AX,AZ,LOSE,NL,BACK,pos,slo
    The war tower on the right takes 2 soldiers per shot; at 15 it burns the whole field empty, from the front line to the far end, and fells a giant at one blow: worth far more than the riders the same shots would have sent.
    A horde that no tower has swept for SWELL seconds swells: it wins more and more of its duels until the line gives way. So horses alone can hold it for a while but never win.
    Every soldier on both sides is his own man with his own place. They stand in files: files[c].men are the blue ones and files[c].reds the red ones, front man first. Each walks up until he reaches the man
-   before him, nobody shares a spot, and where two front men meet they duel: one falls and the winner's file steps up. A wave shoves the horde back, and men who find no room wait behind the gates and come out as places fall free, so nobody ever stands outside the field. The front is nothing but the sum of all that.
+   before him, nobody shares a spot, and where two front men meet they duel: one falls and the winner's file steps up. A wave shoves the horde back, and men who find no room wait behind the gates and come out as places fall free, so nobody ever stands outside the field. The front is nothing but the sum of all that: no line on the field holds it, and it goes as far either way as the stronger side pushes it.
    Two armoured giants come one after another and walk in the horde. Soldiers around one hurt it and slow it, its sweeps fell them. The second one falling wins; a giant or the horde reaching the cannon loses. */
 const SIEGE=(()=>{
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
-const GX=1.2,XMAX=2.75,ZM=-2.9,ZG=-4.3,ZG2=-5,ZN=-5.4,LINE=-9,FAR=-12,   // half width of the gates; the cannon's reach; the row with horses and towers; both gates; where the open field starts; where the horde stands at first; where it stiffens
+const GX=1.2,XMAX=2.75,ZM=-2.9,ZG=-4.3,ZG2=-5,ZN=-5.4,LINE=-9,FAR=-12,   // half width of the gates; the cannon's reach; the row with horses and towers; both gates; where the open field starts; where the horde stands at first; how far down it runs when nobody stands in its way, before it falls into step
  RATE=1.5,SP=2.4,CREWB=1,CREWT=15,HP=399,BT=12,HR=1.3,RUN=.46,              // seconds between shots; speed of a pair; crews; the giant's health and when it comes; seconds until the next horses stand ready; the horde's walk
  GIANTS=2,REST=8,FIRE=13,CHARGE=2.2,ROLL=7,HOLD=7,       // giants to bring down, one after another; seconds until the next; how fast the tower's fire runs up the field; how fast the horde runs back over ground it has lost; seconds until the next tower of the row has rolled up
  SWELL=40,SWELLV=.02,       // the horde keeps swelling until a tower sweeps the field: once it has gone this many seconds without a sweep, a red man wins this much more of his duels with every further second
@@ -449,7 +449,7 @@ const X=Array.from({length:NC},(_,c)=>(c-(NC-1)/2)*FX),MID=(NC-1)/2,
 class Siege{
  constructor(rnd=Math.random){this.rnd=rnd;this.t=0;this.state='play';this.ev=[];this.dead=[];this.end=0;this.x=0;this.tx=0;this.cool=.4;
   this.shots=[];this.waves=[];this.riders=[];   // pairs walking {x,z,t}; 40 on their way between the gates {z,cav}; riders on their way to them {x,z}
-  this.files=X.map((x,c)=>{const F={x,end:END[c],men:[],reds:[],room:9,duel:0,turn:0,get r(){return this.reds.length?this.reds[0].z:BACK}};for(let z=Math.min(LINE,END[c])+rnd()*.05;z>BACK;z-=GAP)F.reds.push({z,j:rnd()});return F});this.air=[];this.flow=[];this.wait=[];this.nth=0;this.count=0;this.made=0;this.lost=0;this.slain=0;
+  this.files=X.map((x,c)=>{const F={x,end:END[c],wing:Math.abs(x)>5.5,men:[],reds:[],room:9,duel:0,turn:0,get r(){return this.reds.length?this.reds[0].z:BACK}};for(let z=Math.min(LINE,END[c])+rnd()*.05;z>BACK;z-=GAP)F.reds.push({z,j:rnd()});return F});this.air=[];this.flow=[];this.wait=[];this.nth=0;this.count=0;this.made=0;this.lost=0;this.slain=0;
   this.bal=0;this.horse=HR;this.tow=0;this.fired=0;this.rain=0;this.roll=0;this.fire=null;this.wiped=0;this.late=false;this.boss=null;this.next=BT;this.downs=0}
  get need(){return CREWT}
  get B(){return this.count/800}
@@ -461,9 +461,10 @@ class Siege{
  fall(x,z,red,hard){red?this.slain++:this.lost++;if(this.dead.length<(hard===2?900:this.fire?170:90))this.dead.push({x,z,red,hard})}
  // everyone red around a spot falls
  strike(x,z,w){for(const F of this.files){const d=Math.abs(F.x-x);if(d>=w)continue;const h=Math.sqrt(w*w-d*d);for(let i=F.reds.length-1;i>=0;i--){const m=F.reds[i];if(Math.abs(m.z-z)<h){F.reds.splice(i,1);this.fall(F.x,m.z,true,1)}}}}
- // 800 new men; each takes a place in a thin file nearby that has room for him, or waits his turn behind the gates
+ // 800 new men; each takes a place in a thin file nearby that has room for him, or waits his turn behind the gates.
+ // The files out in the wings are a long way off. Men who only fill a gap there leave one after another until the next wave, not in one lump, and hurry
  enter(cav,t){const size=cav?HGAP:GAP;let F=null;for(let k=0;k<14;k++){const q=this.files[(this.rnd()*NC)|0];if(q.room>=size&&(!F||q.men.length<F.men.length))F=q}if(!F)return false;
-  F.room-=size;F.men.push({cav,t,x:clamp(F.x/8,-1,1)*(GX-.08),z:ZG2+.05,in:false,j:this.rnd()});this.count++;return true}
+  const gap=F.wing&&F.room<2.5&&this.state==='play';F.room-=size;F.men.push({cav,t:gap?t-this.rnd()*1.4:t,v:gap?cav?5.2:3.6:2.9,x:clamp(F.x/8,-1,1)*(GX-.08),z:ZG2+.05,in:false,j:this.rnd()});this.count++;return true}
  pour(cav){for(let i=0;i<800;i++)if(this.wait.length||!this.enter(cav,-(i/800)*.42))this.wait.push(cav);this.made+=800;this.ev.push({k:'pour',cav,n:800})}
  field(dt){const N=this.files,b=this.state==='play'?this.boss:null,run=this.state==='flood',mad=this.state==='overrun',avg=new Float32Array(NC),Z=N.map(F=>F.r);{let s=0;const w=14;for(let c=-w;c<NC;c++){if(c+w<NC)s+=Z[c+w];if(c-w-1>=0)s-=Z[c-w-1];if(c>=0)avg[c]=s/(Math.min(NC-1,c+w)-Math.max(0,c-w)+1)}}
   const walk=RUN*(1+this.t*.008),grow=Math.min(.42,this.t*GROW)+Math.max(0,this.t-this.wiped-SWELL)*SWELLV,neck=this.neck,mean=this.f,level=mean<ZN-.8&&!mad;
@@ -475,18 +476,18 @@ class Siege{
     // reds left standing ahead of the line, most of all along the snow at both sides where no blue man has room to get in, are cut down from the flank until their file is level with the rest
     if(level&&Q[0].z>A+.3&&Q.length>1&&!(a&&a.in)&&(F.flank=(F.flank||0)-dt)<=0){let by=false;for(let i=Math.max(0,c-12);i<=Math.min(NC-1,c+12)&&!by;i++)by=N[i].men.length>0&&N[i].men[0].in;if(by){F.flank=.035+.03*this.rnd();this.fall(F.x,Q[0].z,true);Q.shift()}}
     const f=Q[0],met=a&&a.in&&a.z-f.z<=MEET+.02;let v=walk*(f.z>ZG2-1?1.7:1);
-    if(mad)v=3;else if(level&&f.z>A+.35)v=0;else if(F.turn<0)v=1.6;else if(f.z<FAR&&!met)v=CHARGE;else if(F.turn>0)v=0;else if(f.z>A+.25)v*=.2;else if(f.z<A-.2)v*=1.9;
+    if(mad)v=3;else if(level&&f.z>A+.35)v=0;else if(F.turn<0)v=1.6;else if(F.turn>0)v=0;else if(f.z<FAR&&!(a&&a.in&&a.z-f.z<1))v=CHARGE;else if(f.z>A+.25)v*=.2;else if(f.z<A-.2)v*=1.9;
     if(!met||mad)f.z=Math.min(F.end,mad?.6:9,f.z+v*dt);
     let need=MEET;for(const m of M)need+=m.cav?HGAP:GAP;const over=need-(lim-f.z);
     F.room=-over;if(over>0&&M.length&&!mad){while(M.length&&lim-f.z<MEET+.02){const m=M.shift();this.count--;this.fall(m.x,m.z,false,1)}f.z-=Math.min(over,3*dt)}
-    else if(M.length&&!mad&&F.room<GAP&&f.z>FAR)f.z-=.5*dt
+    else if(M.length&&!mad&&F.room<GAP)f.z-=.5*dt
     for(let i=1;i<Q.length;i++){const m=Q[i],p=Q[i-1].z-GAP;m.z=m.z>p?p:Math.min(p,m.z+(mad?3.2:2.6)*dt)}}
    // men stopped by the snow walk along it into the road, one after another
    if(!run&&neck>ZN+.3&&Q.length>3&&F.end<ZG2&&Q[0].z>F.end-.02&&!(a&&a.in&&a.z-Q[0].z<.4)&&(F.leave=(F.leave||this.rnd()*.4)-dt)<=0){F.leave=.3+this.rnd()*.25;const m=Q.shift();this.flow.push({x:F.x,z:m.z,j:m.j})}
    if(!run)while(Q.length<170&&(!Q.length||Q[Q.length-1].z>BACK))Q.push({z:(Q.length?Q[Q.length-1].z:BACK)-GAP,j:this.rnd()});
    const front=F.r;let q=front+MEET,hold=F.turn<0;
    for(let i=0;i<M.length;i++){const m=M[i],g=m.cav?HGAP:GAP;if(i)q+=(g+(M[i-1].cav?HGAP:GAP))/2;m.t+=dt;if(m.t<0)continue;const want=Math.max(run?-19+i*g:-99,Math.min(q,Math.max(lim,front+MEET)));
-    if(!m.in){m.z=Math.max(want,m.z-(run?6.5:2.9)*dt);m.x+=(F.x-m.x)*Math.min(1,dt*(run?4:7));const h=half(m.z)-.04;m.x=clamp(m.x,-h,h);if(m.z<=want+.01&&Math.abs(m.x-F.x)<.03){m.in=true;m.x=F.x}}
+    if(!m.in){m.z=Math.max(want,m.z-(run?6.5:m.v)*dt);m.x+=(F.x-m.x)*Math.min(1,dt*(run?4:7));const h=half(m.z)-.04;m.x=clamp(m.x,-h,h);if(m.z<=want+.01&&Math.abs(m.x-F.x)<.03){m.in=true;m.x=F.x}}
     else{const d=want-m.z;m.z+=d<0?hold?0:Math.max(d,-(run?6.5:1.7)*dt):Math.min(d,4*dt)}
     if(m.in&&i&&M[i-1].in)m.z=Math.max(m.z,M[i-1].z+(g+(M[i-1].cav?HGAP:GAP))/2);
     if(m.in&&m.z>lim)m.z=Math.max(lim,front+MEET);
@@ -494,7 +495,7 @@ class Siege{
    if(run)continue;
    if(mad){while(M.length&&M[0].z<front+MEET+.03){const m=M.shift();this.count--;this.fall(m.x,m.z,false,1)}continue}
    if(a&&M[0]===a&&a.in&&a.z-front<=MEET+.02&&(F.duel-=dt)<=0){F.duel=DUEL*(.6+.8*this.rnd());
-    let p=(a.cav?HORSE:FOOT)-grow+.6*(front-A)-(front<FAR?.5*(FAR-front):0);p-=.05*near;
+    let p=(a.cav?HORSE:FOOT)-grow+.6*(front-A);p-=.05*near;
     if(this.rnd()<clamp(p,.06,.94)){this.fall(F.x,front,true);Q.shift();F.turn=.05;if(this.rnd()<BOTH){this.fall(a.x,a.z,false);M.shift();this.count--}}
     else{this.fall(a.x,a.z,false);M.shift();this.count--;F.turn=-.05;if(this.rnd()<BOTH&&Q.length>1){this.fall(F.x,front,true);Q.shift()}}}
    // the last man steps over to a thinner file beside his
@@ -537,7 +538,7 @@ class Siege{
   this.rain=Math.max(0,this.rain-dt);this.roll=Math.max(0,this.roll-dt);
   this.burn(dt);if(this.state!=='play')return;
   this.field(dt);this.stream(dt);
-  if(!this.boss&&this.t>=this.next){this.boss={z:-14.4,hp:HP,max:HP,hit:0,near:0,cut:1,sting:0,a:-1};this.ev.push({k:'boss',n:this.downs+1})}
+  if(!this.boss&&this.t>=this.next){this.boss={z:Math.min(-14.4,this.at(0,10)-2.4),hp:HP,max:HP,hit:0,near:0,cut:1,sting:0,a:-1};this.ev.push({k:'boss',n:this.downs+1})}
   if(b&&b===this.boss){b.hit=Math.max(0,b.hit-dt*4);let n=0,pw=0;for(const F of this.files)if(Math.abs(F.x)<1.9)for(const m of F.men)if(m.in&&m.z<b.z+2.3){n++;pw+=m.cav?1:.12}
    b.near=n;b.held=n>18;b.sting+=Math.min(9,pw*.15)*dt;if(b.sting>=9){this.hurt(b.sting);b.sting=0;this.ev.push({k:'sting',z:b.z})}
    // the giant walks with the line, just behind its front men, and never alone through the middle
@@ -1312,9 +1313,14 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xe2e0ec);
 /* The ad's camera: 18.8 above the road and 6.7 behind the cannon, looking 62 degrees down, 38.4 degrees tall for its square frame.
    A phone is far taller than that: it sees a little less to both sides, more of the horde above and more of the road below. A wider screen keeps the ad's height. */
 const EY=18.8,EZ=6.66,LOOKZ=-3.34,TV=.348,LN=Math.hypot(EY,EZ-LOOKZ),DN=EY/LN,FW=(EZ-LOOKZ)/LN,camera=new THREE.PerspectiveCamera();lens(camera,4,120);
-let AS=1;const resize=a=>{AS=a;const x=Math.max(.3,Math.min(TV*a,.9)),h=2*x/a,y1=h>2*TV?Math.min(.597,TV+(h-2*TV)*.41):h/2;camera.win=[-x,x,y1-h,y1];G.use(a)},
+/* That height ends 13.6 up the field, and the front may well be pushed beyond it. Then the view goes along until the line, and the giant behind it, are in sight again:
+   far = 0 is the ad's own view, far = 1 is SLIDE further up the field and a little wider. A phone held upright sees far enough as it is. */
+const SLIDE=3.4,WIDER=.22;let AS=1,far=0,BASE=[-1,1,-1,1];const eye=()=>EZ-SLIDE*far,slope=z=>((EZ-z)*DN-EY*FW)/(EY*DN+(EZ-z)*FW),
+ view=()=>{const k=1+WIDER*far;camera.win=BASE.map(v=>v*k);camera.updateProjectionMatrix()},
+ follow=(z,tall,dt)=>{const y=BASE[3],to=clamp((slope(Math.max(-16,z))+(tall?.12:.035)-y)/(SLIDE*.024+WIDER*y),0,1);if(Math.abs(to-far)>.002){far+=(to-far)*Math.min(1,dt*1.3);view()}},
+ resize=a=>{AS=a;const x=Math.max(.3,Math.min(TV*a,.9)),h=2*x/a,y1=h>2*TV?Math.min(.597,TV+(h-2*TV)*.41):h/2;BASE=[-x,x,y1-h,y1];view();G.use(a)},
  // how far to both sides, and how far up the field, a man can still be seen
- seen=z=>camera.win[1]*(EY*DN+(EZ-z)*FW)+.4,top=()=>{const s=camera.win[3];return EZ-EY*(FW+s*DN)/(DN-s*FW)-.5};
+ seen=z=>camera.win[1]*(EY*DN+(eye()-z)*FW)+.4,top=()=>{const s=camera.win[3];return eye()-EY*(FW+s*DN)/(DN-s*FW)-.5};
 /* ---- the snow banks: the outlines of the picture, raised, so that men, horses and towers stand behind them ---- */
 const mir=p=>p.map(([x,z])=>[-x,z]),bank=p=>new THREE.ExtrudeGeometry(new THREE.Shape(p.map(([x,z])=>new THREE.Vector2(x,-z))),{depth:1.03,bevelEnabled:false}).rotateX(-Math.PI/2),
  FIELD=[[44,-3.95],[1.72,-3.95],[1.5,-3.99],[1.34,-4.09],[1.25,-4.26],[1.22,-4.48],...HW.slice(1).map(([z,x])=>[x,z]),[44,-40]],ROAD=[[44,-2.22],[3.52,-2.22],[3.24,-2.13],[3.07,-1.9],[3.02,-1.55],[3.04,.4],[3.18,3],[3.3,6],[3.5,12],[3.9,30],[44,30]];
@@ -1332,11 +1338,11 @@ function herd(n,paint,tall=1.3){const m=model('horse',0xd8b592),P=[],O=m.g;O.tra
   // he looks to the right when dir is 0 and up the field at a quarter turn; run = how far his legs swing, t = where in his stride he is
   put(x,z,s,dir,run,t){if(k>=n)return;const b=m.b,a=Math.sin(t),c=Math.cos(t);O.position.set(x,run?Math.max(0,c)*.12*run*s:0,z);O.rotation.y=dir;O.scale.set(s,s*tall,s);b.neck.scale.setScalar(1.16);b.head.scale.setScalar(1.08);b.bl.rotation.z=a*.8*run;b.br.rotation.z=Math.sin(t+.7)*.8*run;b.fl.rotation.z=-Math.sin(t+.4)*.8*run;b.fr.rotation.z=-Math.sin(t+1.1)*.8*run;b.neck.rotation.z=.26-.34*run+Math.sin(t*(run?1:.35))*(run?.10:.035);b.body.rotation.z=a*.05*run;
    O.updateMatrixWorld(true);for(const[o,I]of P)I.setMatrixAt(k,o.matrixWorld);k++}}}
-const GRAY={saddle:['#4a454c'],hoof:['#2e2a30'],hide:['#5b555c'],hide2:['#7d767e'],trim:['#6a646b'],cloth:['#575158'],mane:['#322e35']},GOLD={cloth:['#c79612'],trim:['#dcb84a'],hide:['#a35a36']},wait=herd(20,GRAY),ready=herd(4,GOLD),ride=herd(8,GOLD,1.12),HS=.555,STX=-1.9,HZ=[-3.62,-3.05],balN=label(scene,STX-.02,.3,-2.60,.31,9,.05);
+const GRAY={saddle:['#4a454c'],hoof:['#2e2a30'],hide:['#5b555c'],hide2:['#7d767e'],trim:['#6a646b'],cloth:['#575158'],mane:['#322e35']},GOLD={cloth:['#c79612'],trim:['#dcb84a'],hide:['#a35a36']},wait=herd(26,GRAY),ready=herd(4,GOLD),ride=herd(8,GOLD,1.12),HS=.555,STX=-1.9,HZ=[-3.62,-3.05],balN=label(scene,STX-.02,.3,-2.60,.31,9,.05);
 
 /* ---- the war towers: gray until soldiers board. Then the colour climbs up from the ground behind an edge of light, as high as the crew is large ---- */
 const TX=3.05,GAPX=3.8,TZ=-3.3,TURN=.13,IRONS={wood:'#645e66',wood2:'#4d484f',wood3:'#918a95',deck:'#a29ba7',iron:'#8d8792',iron2:'#69636b',shade:'#29252b'},CLIMB=[[0,-.3],[2,.13],[4,.40],[6,.66],[8,.98],[10,1.30],[12,1.62],[15,2.7]],climb=n=>{let i=1;while(i<CLIMB.length-1&&n>CLIMB[i][0])i++;const[a,p]=CLIMB[i-1],[b,q]=CLIMB[i];return lerp(p,q,clamp((n-a)/(b-a),0,1))};
-const wagon=()=>{const m=model('tower',0xd8b592,{}),n=label(m.g,-.02,.3,.66,.43,9,.06);for(const k in IRONS)m.paint(k,IRONS[k]);m.g.rotation.y=TURN;m.g.position.set(TX,0,TZ);scene.add(m.g);return{...m,n,y:-.3}},tows=[0,1,2,3].map(wagon),spent=wagon();
+const wagon=()=>{const m=model('tower',0xd8b592,{}),n=label(m.g,-.02,.3,.66,.43,9,.06);for(const k in IRONS)m.paint(k,IRONS[k]);m.g.rotation.y=TURN;m.g.position.set(TX,0,TZ);scene.add(m.g);return{...m,n,y:-.3}},tows=[0,1,2,3,4].map(wagon),spent=wagon();
 // an arrow over the first tower, for a player who has left it alone so long that the horde swells
 const arrow=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(144,168,(t,w,h)=>{t.beginPath();t.moveTo(46,14);t.lineTo(98,14);t.lineTo(98,78);t.lineTo(130,78);t.lineTo(72,150);t.lineTo(14,78);t.lineTo(46,78);t.closePath();t.lineJoin='round';
  t.shadowColor='rgba(20,14,30,.55)';t.shadowBlur=10;t.shadowOffsetY=4;t.lineWidth=20;t.strokeStyle='#fff';t.stroke();t.shadowColor='transparent';const g=t.createLinearGradient(0,10,0,150);g.addColorStop(0,'#ffe766');g.addColorStop(.55,'#ffc92e');g.addColorStop(1,'#ff9d14');t.fillStyle=g;t.fill();t.lineWidth=6;t.strokeStyle=g;t.stroke()}),depthTest:false,transparent:true}));arrow.renderOrder=12;arrow.visible=false;scene.add(arrow);
@@ -1395,7 +1401,7 @@ sounds(()=>{
 let blow=null;function burst(z){for(let j=0;j<34;j++){const a=j/34*TAU+rnd(-.09,.09),l=rnd(1.5,3.3)*(Math.sin(a)>-.1?1.15:.62);fx.one({x:Math.cos(a)*l*.45,y:.9,z:z-Math.sin(a)*l*.45,vx:Math.cos(a)*3.4,vz:-Math.sin(a)*3.4,s:l*.8,s1:l*1.35,r:a,T:rnd(.34,.60),kind:5,add:.3,col:[0xffe22e,0xffc21e,0xff8a14,0xfff4a8][j%4],al:1.4})}
  fx.glow(0,.9,z,0xffd23a,5,.34,1);fx.flames(0,.6,z,12,1.3,3,[0xffe03a,0xffa21e],.40);for(let i=0;i<26;i++){const u=rnd(-1,1),h=rnd(0,1);fx.one({x:u*1.25*(1-h*.45),y:.3+h*1.1,z:z+rnd(-.5,.5)-h*.9,vx:u*.9,vy:rnd(.4,1.4),vz:rnd(-1,.1),s:rnd(.6,.95),s1:rnd(1.0,1.5),T:rnd(.55,.95),w:rnd(-1,1),col:[0xfffaf4,0xece4e4,0xfff1dc][i%3],al:2.2})}}
 let game,clock=0,shake=0,recoil=0,thudT=0,clangT=0,stepT=0,warnT=0,camX=0,fanK=0,fanW=0,broken=0,dying=null,hurt=0,hpWas=HP,mount=0,wasRain=false,beckon=0,callT=0;
-function build(){game=new Siege();clock=shake=recoil=fanK=fanW=broken=hurt=mount=beckon=callT=0;dying=blow=null;wasRain=false;camX=0;sayT=9;hpWas=HP;for(const r of rocks)r.t=1;sootT.fill(9);arcH.fill(0);for(const q of gates){q.on=0;q.set('violet')}for(const w of tows)w.y=-.3;spent.g.visible=false;men.clear();fx.clear();fire.clear();
+function build(){game=new Siege();clock=shake=recoil=fanK=fanW=broken=hurt=mount=beckon=callT=0;dying=blow=null;wasRain=false;camX=far=0;view();sayT=9;hpWas=HP;for(const r of rocks)r.t=1;sootT.fill(9);arcH.fill(0);for(const q of gates){q.on=0;q.set('violet')}for(const w of tows)w.y=-.3;spent.g.visible=false;men.clear();fx.clear();fire.clear();
  boss.g.visible=false;boss.g.position.set(0,0,0);boss.g.rotation.set(0,0,0);boss.life.set(1);cannon.rotation.set(0,0,0);cannon.position.set(0,0,0);cannon.scale.setScalar(1);built(3)}
 function finish(win){showEnd({win,text:tr(win?'cannonWin4':'cannonLose4'),main:tr(win?'again':'retry')});if(!win)cv.classList.add('gray')}
 
@@ -1467,7 +1473,7 @@ function frame(dt){const g=game;clock+=dt;
 
  /* the horses: the first pair waits for its riders; when it leaves, the next one trots up out of the gray row and takes on colour */
  mount=Math.max(0,mount-dt*3.4);wait.begin();ready.begin();ride.begin();const k=Math.min(1,g.horse/HR),lim=-seen(-3.3)+camX-1;
- for(let i=0;i<9;i++)HZ.forEach((z,q)=>{const x=STX-(i+1-k)*1.5-(q?.06:0);if(x<lim)return;const move=k<1?.7:0,t=k<1?clock*13+q*2:clock*2+i*2+q*3;if(!i&&k>.8){ready.put(x,z,HS,0,move,t);if(g.bal)M.man(true,x,z,.3+q*.3,mount,{one:true,s:1.05,y:.46,dir:Math.PI/2})}else wait.put(x,z,HS,0,move,t)});
+ for(let i=0;i<12;i++)HZ.forEach((z,q)=>{const x=STX-(i+1-k)*1.5-(q?.06:0);if(x<lim)return;const move=k<1?.7:0,t=k<1?clock*13+q*2:clock*2+i*2+q*3;if(!i&&k>.8){ready.put(x,z,HS,0,move,t);if(g.bal)M.man(true,x,z,.3+q*.3,mount,{one:true,s:1.05,y:.46,dir:Math.PI/2})}else wait.put(x,z,HS,0,move,t)});
  ready.m.flash(0xffffff,Math.max(k<1?clamp((k-.8)*3,0,1)*.0:0,mount*.8));balN.set(g.bal+'/'+CREWB);
  if(!flood)for(const r of g.riders){r.a=(r.a||0)+dt;const u=clamp((r.x+.75)/.75,0,1),s=.74+.32*Math.max(0,1-r.a/.4)**2,w=Math.max(0,1-r.a/.22);HZ.forEach((_,q)=>{const e=q?1:-1,x=r.x+e*.29*u,z=r.z+e*.3*(1-u),t=clock*19+q*2.4,d=Math.PI/2*u,y=.52*s/.74+Math.max(0,Math.cos(t))*.10;ride.put(x,z,s,d,1,t);ride.m.flash(0xffffff,w);M.man(true,x-.04*Math.cos(d),z+.04*Math.sin(d),.3+q*.3,w,{one:true,s:1.42*s/.74,y,dir:Math.PI/2+d})})}
  wait.end();ready.end();ride.end();
@@ -1477,8 +1483,9 @@ function frame(dt){const g=game;clock+=dt;
  if(fight&&playing&&clangT<=0){clangT=rnd(.07,.16);play('clang',rnd(.03,.07),rnd(.75,1.3))}
  if(sayT<2.3){sayT+=dt;const u=Math.min(1,sayT*7),s=sayS*(u+Math.sin(u*Math.PI)*.18);big.s.position.set(camX,1.6,sayZ-sayT*.35);big.s.scale.set(s*4,s,1);big.s.material.opacity=Math.min(1,(2.3-sayT)*2.4)}big.s.visible=sayT<2.3;
  fx.step(dt);fire.step(dt);
- // the camera keeps the cannon near the middle, as in the ad
- camX+=(clamp(g.x*.92,-1.75,1.5)-camX)*Math.min(1,dt*4);shake=Math.max(0,shake-dt);const sh=shake*.25;camera.position.set(camX+rnd(-sh,sh),EY,EZ+rnd(-sh,sh));camera.lookAt(camera.position.x,0,camera.position.z-EZ+LOOKZ);camera.updateMatrixWorld();if(boss.g.visible)boss.fit(camera)}
+ // the camera keeps the cannon near the middle, as in the ad, and the front in sight
+ follow(g.f,boss.g.visible,dt);
+ camX+=(clamp(g.x*.92,-1.75,1.5)-camX)*Math.min(1,dt*4);shake=Math.max(0,shake-dt);const sh=shake*.25;camera.position.set(camX+rnd(-sh,sh),EY,eye()+rnd(-sh,sh));camera.lookAt(camera.position.x,0,camera.position.z-EZ+LOOKZ);camera.updateMatrixWorld();if(boss.g.visible)boss.fit(camera)}
 return{scene,camera,build,frame,resize,grab:()=>game.x,steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*8.6*Math.max(1,innerWidth/innerHeight/.8),-XMAX,XMAX)},again:()=>build()}};
 
 // the cannon mode's four maps are four scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road, 3 the snow fort, 4 the siege gorge
