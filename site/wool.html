@@ -9,6 +9,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#f8dfd2;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#3a2a1c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;position:fixed;top:0;left:0}
+#al,#dk{position:fixed;inset:0;opacity:0;pointer-events:none}
+#al{--s:rgba(255,8,8,1) 0,rgba(255,8,8,.82) calc(var(--e)*.28),rgba(255,8,8,.34) calc(var(--e)*.6),rgba(255,8,8,0) var(--e),rgba(255,8,8,0) calc(100% - var(--e)),rgba(255,8,8,.34) calc(100% - var(--e)*.6),rgba(255,8,8,.82) calc(100% - var(--e)*.28),rgba(255,8,8,1) 100%;background:linear-gradient(90deg,var(--s)),linear-gradient(var(--s)),rgba(255,8,8,.34)}
+#dk{background:#180e0e}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:min(56%,30vh);background:rgba(40,24,12,.12);cursor:pointer}
 #start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
 @keyframes pop{50%{transform:scale(1.07)}}
@@ -23,8 +26,10 @@ html:lang(th),html:lang(th) body{line-height:1.45}
 </style>
 </head>
 <body>
+<div id="al"></div>
 <canvas id="g"></canvas>
 <canvas id="c"></canvas>
+<div id="dk"></div>
 <div id="start"><span data-tr="start"></span></div>
 <div id="end"><div id="endX"><b id="endT">FAIL</b></div><p id="endP"></p><button id="endB"></button></div>
 
@@ -35,17 +40,17 @@ html:lang(th),html:lang(th) body{line-height:1.45}
    Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
    A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
 const I18N={
-en:{title:"Unravel the Wool Snake",start:"Tap to start",clear:"CLEAR!",winP:"Level {n} cleared · unravelled with {taps} blocks",loseP:"The snake reached the cat. Tap blocks faster, in colours that are on the rope",next:"Next level",retry:"Try again"},
-ko:{title:"털실 뱀 풀기",start:"탭해서 시작",clear:"성공!",winP:"레벨 {n} 성공 · 블록 {taps}개로 다 풀었어요",loseP:"뱀이 고양이에게 닿았어요. 줄에 있는 색 블록을 더 빨리 눌러보세요",next:"다음 판",retry:"다시 하기"},
-ja:{title:"毛糸のヘビをほどけ",start:"タップでスタート",clear:"クリア！",winP:"レベル {n} クリア · ブロック{taps}個でほどいた",loseP:"ヘビが猫に届いた。ロープにある色のブロックをもっと速くタップしよう",next:"次へ",retry:"もう一度"},
-'zh-Hans':{title:"解开毛线蛇",start:"点击开始",clear:"过关！",winP:"第 {n} 关通过 · 用了 {taps} 个方块",loseP:"蛇碰到小猫了。更快地点击绳子上有的颜色的方块",next:"下一关",retry:"再来一次"},
-'zh-Hant':{title:"解開毛線蛇",start:"點擊開始",clear:"過關！",winP:"第 {n} 關通過 · 用了 {taps} 個方塊",loseP:"蛇碰到小貓了。更快地點擊繩子上有的顏色的方塊",next:"下一關",retry:"再來一次"},
-vi:{title:"Gỡ rắn len",start:"Chạm để bắt đầu",clear:"QUA MÀN!",winP:"Qua màn {n} · gỡ hết bằng {taps} khối",loseP:"Rắn đã chạm tới mèo. Hãy chạm nhanh hơn vào các khối có màu trên sợi len",next:"Màn tiếp",retry:"Chơi lại"},
-th:{title:"คลายงูไหมพรม",start:"แตะเพื่อเริ่ม",clear:"ผ่านแล้ว!",winP:"ผ่านด่าน {n} · ใช้ {taps} บล็อก",loseP:"งูถึงตัวแมวแล้ว แตะบล็อกสีที่มีบนเชือกให้เร็วขึ้น",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
-id:{title:"Urai Ular Wol",start:"Ketuk untuk mulai",clear:"BERHASIL!",winP:"Level {n} selesai · terurai dengan {taps} balok",loseP:"Ular sampai ke kucing. Ketuk lebih cepat balok yang warnanya ada di tali",next:"Level berikutnya",retry:"Coba lagi"},
-tl:{title:"Kalasin ang Ahas na Estambre",start:"I-tap para magsimula",clear:"TAPOS!",winP:"Tapos ang level {n} · {taps} block ang ginamit",loseP:"Naabot ng ahas ang pusa. Mas bilisan ang pag-tap sa mga block na kakulay ng nasa lubid",next:"Susunod na level",retry:"Subukan ulit"},
-ar:{title:"فُكّ ثعبان الصوف",start:"اضغط للبدء",clear:"نجحت!",winP:"اكتمل المستوى {n} · باستخدام {taps} مكعبًا",loseP:"وصل الثعبان إلى القطة. اضغط أسرع على المكعبات التي لونها موجود على الحبل",next:"المستوى التالي",retry:"حاول مجددًا"},
-arz:{title:"فُكّ تعبان الصوف",start:"دوس عشان تبدأ",clear:"عدّيت!",winP:"خلّصت المستوى {n} · بـ {taps} مكعب",loseP:"التعبان وصل للقطة. دوس أسرع على المكعبات اللي لونها موجود على الحبل",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
+en:{title:"Unravel the Wool Snake",start:"Tap to start",noRoom:"No free spot",clear:"CLEAR!",winP:"Level {n} cleared · unravelled with {taps} blocks",loseP:"The snake reached the cat. Tap blocks faster, in colours that are on the rope",next:"Next level",retry:"Try again"},
+ko:{title:"털실 뱀 풀기",start:"탭해서 시작",noRoom:"자리가 없어요",clear:"성공!",winP:"레벨 {n} 성공 · 블록 {taps}개로 다 풀었어요",loseP:"뱀이 고양이에게 닿았어요. 줄에 있는 색 블록을 더 빨리 눌러보세요",next:"다음 판",retry:"다시 하기"},
+ja:{title:"毛糸のヘビをほどけ",start:"タップでスタート",noRoom:"空きがないよ",clear:"クリア！",winP:"レベル {n} クリア · ブロック{taps}個でほどいた",loseP:"ヘビが猫に届いた。ロープにある色のブロックをもっと速くタップしよう",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"解开毛线蛇",start:"点击开始",noRoom:"没有空位了",clear:"过关！",winP:"第 {n} 关通过 · 用了 {taps} 个方块",loseP:"蛇碰到小猫了。更快地点击绳子上有的颜色的方块",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"解開毛線蛇",start:"點擊開始",noRoom:"沒有空位了",clear:"過關！",winP:"第 {n} 關通過 · 用了 {taps} 個方塊",loseP:"蛇碰到小貓了。更快地點擊繩子上有的顏色的方塊",next:"下一關",retry:"再來一次"},
+vi:{title:"Gỡ rắn len",start:"Chạm để bắt đầu",noRoom:"Hết chỗ rồi",clear:"QUA MÀN!",winP:"Qua màn {n} · gỡ hết bằng {taps} khối",loseP:"Rắn đã chạm tới mèo. Hãy chạm nhanh hơn vào các khối có màu trên sợi len",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"คลายงูไหมพรม",start:"แตะเพื่อเริ่ม",noRoom:"ไม่มีที่ว่าง",clear:"ผ่านแล้ว!",winP:"ผ่านด่าน {n} · ใช้ {taps} บล็อก",loseP:"งูถึงตัวแมวแล้ว แตะบล็อกสีที่มีบนเชือกให้เร็วขึ้น",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Urai Ular Wol",start:"Ketuk untuk mulai",noRoom:"Tidak ada tempat",clear:"BERHASIL!",winP:"Level {n} selesai · terurai dengan {taps} balok",loseP:"Ular sampai ke kucing. Ketuk lebih cepat balok yang warnanya ada di tali",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Kalasin ang Ahas na Estambre",start:"I-tap para magsimula",noRoom:"Walang bakante",clear:"TAPOS!",winP:"Tapos ang level {n} · {taps} block ang ginamit",loseP:"Naabot ng ahas ang pusa. Mas bilisan ang pag-tap sa mga block na kakulay ng nasa lubid",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"فُكّ ثعبان الصوف",start:"اضغط للبدء",noRoom:"لا يوجد مكان",clear:"نجحت!",winP:"اكتمل المستوى {n} · باستخدام {taps} مكعبًا",loseP:"وصل الثعبان إلى القطة. اضغط أسرع على المكعبات التي لونها موجود على الحبل",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"فُكّ تعبان الصوف",start:"دوس عشان تبدأ",noRoom:"مفيش مكان",clear:"عدّيت!",winP:"خلّصت المستوى {n} · بـ {taps} مكعب",loseP:"التعبان وصل للقطة. دوس أسرع على المكعبات اللي لونها موجود على الحبل",next:"المستوى اللي بعده",retry:"جرّب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -176,7 +181,7 @@ const E=(x,y,rx,ry=rx,c=g)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()},
 const DEMO=location.hash==='#demo';
 let game,level=0,playing=DEMO,T=0,parts=[],idle=0,tapped=0,endShown=false,lastPull=0,alarm=0,waveFirst=1e9,waveT=0,seen=0,ready=false,fireT=0,fullT=0,hintId=-1,demoT=0,ropeDirty=true;
 let W=0,H=0,S=1,OX=0,OY=0,LX=0,dpr=1,glow=[];
-const lv=()=>Math.min(game.l,1);
+const lv=()=>Math.min(game.l,1),BG=['#f8dfd2','#f4c869'];   // BG = the ground beyond the board, per scene
 // holders and where the cat sits, in frame pixels, per scene
 const SLOT=[[[169,260],[232,260]],[[89,303],[150,303],[211,303],[271,303]]],CAT=[[187,226],[190,213]],ROAD=[10,0];
 
@@ -186,7 +191,8 @@ scene.add(new THREE.HemisphereLight(0xffffff,0xcfc0c8,.7));{const l=new THREE.Di
 function resize(){dpr=Math.min(devicePixelRatio||1,2);H=innerHeight;W=Math.min(innerWidth,Math.round(H*.6));LX=Math.round((innerWidth-W)/2);
  cv.width=W*dpr;cv.height=H*dpr;for(const c of[cv,$('g')]){c.style.left=LX+'px';c.style.width=W+'px';c.style.height=H+'px'}
  renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);
- S=Math.min(W/360,H/640);OX=(W-360*S)/2;OY=(H-640*S)/2;cam.aspect=W/H;cam.fov=Math.atan(H/(2*S*CAM))*360/Math.PI;cam.updateProjectionMatrix()}
+ S=Math.min(W/360,H/640);OX=(W-360*S)/2;OY=(H-640*S)/2;cam.aspect=W/H;cam.fov=Math.atan(H/(2*S*CAM))*360/Math.PI;cam.updateProjectionMatrix();
+ const E=Math.min(innerWidth,H)*.21;alarmU.e.value.set(W,H).divideScalar(2*E);alarmU.h.value.set(innerWidth,H).divideScalar(2*E);$('al').style.setProperty('--e',E+'px')}   // E = how far the red alarm reaches in from the window's edges
 addEventListener('resize',resize);
 
 /* textures, all drawn here */
@@ -248,7 +254,7 @@ function ropeMesh(A,L){const M=14,wd=A.r?16.4:18.4,uE=Math.min(A.n-2,(L.trk-L.p0
   pos[i]=o.x+o.rx*wd*c;pos[i+1]=o.y+10+15*h;pos[i+2]=o.z+o.rz*wd*c;nor[i]=o.rx*c;nor[i+1]=h;nor[i+2]=o.rz*c;tan[i]=o.tx;tan[i+1]=o.ty;tan[i+2]=o.tz;sv[v*2]=L.trk-u/A.d;sv[v*2+1]=a/Math.PI;
   if(k&&j){const e=v-M-2,f=v-1;ix[q++]=e;ix[q++]=f;ix[q++]=e+1;ix[q++]=f;ix[q++]=v;ix[q++]=e+1}}}
  const b=new THREE.BufferGeometry();for(const[k,a,s]of[['position',pos,3],['normal',nor,3],['aT',tan,3],['aSV',sv,2]])b.setAttribute(k,new THREE.BufferAttribute(a,s));b.setIndex(new THREE.BufferAttribute(ix,1));
- const m=new THREE.Mesh(b,ropeM);m.frustumCulled=false;return m}
+ const m=new THREE.Mesh(b,ropeM);m.frustumCulled=false;m.renderOrder=2;return m}
 function ropeUpdate(){RU.p.value=game.p;RU.n.value=game.seg.length;const gs=game.gaps.slice().sort((a,b)=>b.i-a.i);let sum=0;
  for(let k=0;k<8;k++){const q=gs[k];if(q){RU.gp.value[k].set(game.p-q.i+sum,q.g);sum+=q.g}else RU.gp.value[k].set(0,0)}
  if(ropeDirty){ropeDirty=false;const d=ropeTex.image.data;game.seg.forEach((c,i)=>{d.set(RGB[c],i*4);d[i*4+3]=255});ropeTex.needsUpdate=true}}
@@ -260,7 +266,7 @@ function brick(w,h){const r=3,b=1.4,x=w/2-b,y=h/2-b,s=new THREE.Shape();s.moveTo
 function arrowGeo(len,w,head,y){const s=new THREE.Shape(),a=len/2,n=a-head;s.moveTo(-w,-a);s.lineTo(w,-a);s.lineTo(w,n);s.lineTo(head*.98,n);s.lineTo(0,a);s.lineTo(-head*.98,n);s.lineTo(-w,n);s.closePath();const q=new THREE.ShapeGeometry(s);q.rotateX(-Math.PI/2);q.translate(0,y,0);return q}
 const GEO={S:brick(21,17.5),H:brick(36.5,17.5),V:brick(21,30),as:arrowGeo(13,1.5,5.4,BH+.7),al:arrowGeo(24,1.5,5.4,BH+.7),os:arrowGeo(16,2.7,7.6,BH+.35),ol:arrowGeo(27,2.7,7.6,BH+.35),sh:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)},
  whiteM=plain('#ffffff'),inkM=plain('#2a2440'),shadM=clear(boxTex),M4=new THREE.Matrix4,Q4=new THREE.Quaternion,EU=new THREE.Euler,V1=new V3,V2=new V3,MR=[0,1,2,3].map(d=>new THREE.Matrix4().makeRotationY(-d*Math.PI/2)),MA=new THREE.Matrix4,TC=new THREE.Color;
-function pool(root,cap){const m={},n={};for(const[k,mat]of[['sh',shadM],['S',[topM,sideM]],['H',[topM,sideM]],['V',[topM,sideM]],['os',inkM],['ol',inkM],['as',whiteM],['al',whiteM]]){const e=new THREE.InstancedMesh(GEO[k],mat,cap);e.frustumCulled=false;if(k.length===1)for(let i=0;i<cap;i++)e.setColorAt(i,TC.set('#fff'));m[k]=e;n[k]=0;root.add(e)}
+function pool(root,cap){const m={},n={};for(const[k,mat]of[['sh',shadM],['S',[topM,sideM]],['H',[topM,sideM]],['V',[topM,sideM]],['os',inkM],['ol',inkM],['as',whiteM],['al',whiteM]]){const e=new THREE.InstancedMesh(GEO[k],mat,cap);e.frustumCulled=false;e.renderOrder=2;if(k.length===1)for(let i=0;i<cap;i++)e.setColorAt(i,TC.set('#fff'));m[k]=e;n[k]=0;root.add(e)}
  return{clear(){for(const k in n)n[k]=0},
   // a block on its feet at x,y,z, scaled by k, turned by ry and tipped by rz; floor is the height its shadow falls on
   put(shape,col,dir,x,y,z,k=1,ry=0,rz=0,floor=y){if(n[shape]>=cap)return;M4.compose(V1.set(x,y,z),Q4.setFromEuler(EU.set(0,ry,rz)),V2.set(k,k,k));m[shape].setMatrixAt(n[shape],M4);m[shape].setColorAt(n[shape]++,TC.set(COL[col]));
@@ -318,6 +324,16 @@ const SP=[0,1,2,3].map(()=>{const q=new THREE.Group,m=woolM('#fff',{shininess:35
  const wg=new THREE.CylinderGeometry(1,1,24,18,40,false);{const a=wg.attributes.position;for(let i=0;i<a.count;i++){const k=1+.09*Math.sin(a.getY(i)*2.1);a.setX(i,a.getX(i)*k);a.setZ(i,a.getZ(i)*k)}wg.computeVertexNormals()}
  const wind=new THREE.Mesh(wg,m);wind.rotation.z=Math.PI/2;q.add(wind);const b=blob(q,44,26);b.position.y=-8;q.visible=false;q.userData={m,reel,wind};scene.add(q);return q});
 
+/* The red alarm lies on the floor: bright edges and a wash, painted right after the floor and before the blocks, the rope, the dragon, the cat and the spools (renderOrder 0, 1, 2),
+   so nothing the player has to read or tap is ever covered by it. a = how strong it is now. The edges are the window's, e and h = half the picture and half the window in edge widths;
+   beside the picture on a wide screen #al paints the very same thing in CSS. */
+const alarmU={a:{value:0},e:{value:new THREE.Vector2(1,1)},h:{value:new THREE.Vector2(1,1)}},alarmQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:alarmU,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,
+ vertexShader:'varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`uniform float a;uniform vec2 e,h;varying vec2 q;
+float side(float d){return d<.28?mix(1.,.82,d/.28):d<.6?mix(.82,.34,(d-.28)/.32):d<1.?mix(.34,0.,(d-.6)/.4):0.;}
+void main(){vec2 d=h-abs(q)*e;gl_FragColor=vec4(1.,.0314,.0314,a*(1.-(1.-side(d.x))*(1.-side(d.y))*.66));}`}));
+alarmQ.frustumCulled=false;alarmQ.renderOrder=1;scene.add(alarmQ);for(const q of[dragon,cat,...SP])q.traverse(o=>{o.renderOrder=2});
+
 /* the still parts of each scene */
 let world=null,worldL=-1,lots=null;const curT={};
 function decal(root,x,y,w,h,draw,rot=0,Y=.5){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),clear(tex(128,128,c=>{c.scale(128/w,128/h);c.translate(w/2,h/2);draw(c)})));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,rot,0);const[a,b]=ground(x,y,Y);m.position.set(a,Y,b);m.userData.own=true;root.add(m);return m}
@@ -329,7 +345,7 @@ function slab(root,A,y,r,k){const F=82,X=460,s=new THREE.Shape(),cy=-(A.cz-14),a
 const boardM=new THREE.MeshBasicMaterial({map:clothTex('#dcc0a7','rgba(150,110,85,.13)')}),lipM=plain('#8d7666'),lip2=plain('#917a69');
 function holder(root,x,y,w,col){for(const dy of[-10,10]){const s=new THREE.Shape(),a=w/2,b=8.4,r=2.5;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),plain(col));m.rotation.x=-Math.PI/2;const[X,Z]=ground(x,y+dy,.4);m.position.set(X,.4,Z);root.add(m)}}
-function scene1(root){const A=PATH[0],R=rng(99),c0=A.cz-14;scene.background=new THREE.Color('#f8dfd2');
+function scene1(root){const A=PATH[0],R=rng(99),c0=A.cz-14;scene.background=new THREE.Color(BG[0]);
  for(let k=0;k<7;k++)slab(root,A,-k*DROP,k?108:117,k);
  const back=new THREE.Mesh(new THREE.BoxGeometry(920,8,5),lipM);back.position.set(0,2,-360);root.add(back);
  // the floors below carry blocks too: a row along each front edge, and a ring of them seen through the arch
@@ -343,7 +359,7 @@ function scene1(root){const A=PATH[0],R=rng(99),c0=A.cz-14;scene.background=new 
  for(const[x,y]of SLOT[0])holder(root,x,y,57,'#ae947d');
  decal(root,155,189,26,26,c=>{c.fillStyle='rgba(80,50,40,.25)';E(.5,1.5,10,10.5,c);c.fillStyle='#f8e7cb';c.beginPath();c.ellipse(-.5,0,9.6,10,0,0,7);c.fill();c.beginPath();c.moveTo(4,-4);c.quadraticCurveTo(9,0,12,1);c.quadraticCurveTo(8,8,1,9);c.fill();c.fillStyle='#3d2c28';E(-4,-4,1.5,1.5,c);E(2.6,-4,1.5,1.5,c);c.fillStyle='#d98f4a';c.beginPath();c.moveTo(-2,-2.6);c.lineTo(.6,-2.6);c.lineTo(-.7,-.6);c.fill();c.fillStyle='#8a6d5a';for(const[x,y]of[[-4.5,4],[-1.5,4.6],[1.5,4],[-3,6.6],[0,7]])E(x,y,.75,.75,c)});
  decal(root,282,156,26,30,leaf,-.5);decal(root,265,293,28,30,leaf,.95)}
-function scene2(root){const A=PATH[1];scene.background=new THREE.Color('#f4c869');
+function scene2(root){const A=PATH[1];scene.background=new THREE.Color(BG[1]);
  const sand=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshBasicMaterial({map:clothTex('#f5ca69','rgba(255,232,160,.3)')}));sand.material.map.repeat.set(30,30);sand.rotation.x=-Math.PI/2;sand.position.y=-.4;root.add(sand);
  const u1=A.trk-10;
  // the rope lies in a groove; a rounded bank of sand runs along its outer side, a low rim along the island
@@ -357,7 +373,7 @@ function scene2(root){const A=PATH[1];scene.background=new THREE.Color('#f4c869'
  decal(root,91,266,28,30,c=>{c.strokeStyle='#8a6a4a';c.lineWidth=1.5;c.beginPath();c.moveTo(.5,-9);c.lineTo(-2,13);c.stroke();c.fillStyle='#d8352f';c.beginPath();c.moveTo(-11,0);c.quadraticCurveTo(-9,-12,1,-13);c.quadraticCurveTo(10,-11,11,0);c.quadraticCurveTo(0,-4,-11,0);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(-5.5,-1.7);c.quadraticCurveTo(-4,-11,1,-13);c.quadraticCurveTo(-1,-8,-1,-2.3);c.moveTo(3.5,-2);c.quadraticCurveTo(4,-9,1,-13);c.quadraticCurveTo(7,-10,7.5,-1.2);c.fill()});
  decal(root,197,178,22,14,c=>{c.fillStyle='#c98f3e';c.beginPath();c.ellipse(0,2,9,3.4,0,0,7);c.fill();c.fillStyle='#e0ac57';c.beginPath();c.ellipse(0,.6,5,4.6,0,Math.PI,0);c.fill();c.fillStyle='#a8322a';c.fillRect(-5,.2,10,1.3)})}
 function build(){const l=lv();catBurnt(false);if(l===worldL)return;worldL=l;if(world){world.traverse(o=>{if(o.geometry&&!Object.values(GEO).includes(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.own){o.material.map.dispose();o.material.dispose()}});scene.remove(world)}
- world=new THREE.Group;scene.add(world);l?scene2(world):scene1(world);world.add(ropeMesh(PATH[l],game.L));lots=pool(world,170);document.body.style.background=l?'#f4c869':'#f8dfd2'}
+ world=new THREE.Group;scene.add(world);l?scene2(world):scene1(world);world.add(ropeMesh(PATH[l],game.L));lots=pool(world,170);document.body.style.background=BG[l]}
 
 /* what moves, every frame */
 const slotXZ=(l,s)=>ground(SLOT[l][s][0],SLOT[l][s][1],10),px=(x,y,z)=>flat(x,z,y),mouth=[180,320],hd={};
@@ -394,11 +410,12 @@ function hand(x,y,press){const k=1.12-press*.12;g.save();g.translate(x,y);g.scal
  const run=(col,add,dx=0,dy=0)=>{g.strokeStyle=col;for(const[a,b,c,d,w]of GLOVE){g.lineWidth=w+add;g.beginPath();g.moveTo(a+dx,b+dy);g.lineTo(c+dx,d+dy);g.stroke()}};
  g.globalAlpha=.22;run('#30202a',2,3,5);g.globalAlpha=1;run('#8797b8',2.6);run('#dfe7f5',0);run('#ffffff',-3,-1,-1.2);
  g.strokeStyle='rgba(140,155,190,.7)';g.lineWidth=1.3;g.beginPath();for(const[a,b,c,d,e,f]of[[17,17,22,18,24,23],[26,15,31,18,32,24],[34,20,37,24,37,29],[9,27,14,31,19,29],[26,46,33,39,43,33]]){g.moveTo(a,b);g.quadraticCurveTo(c,d,e,f)}g.stroke();g.restore()}
-// the red alarm: a wash over the whole picture and thick bright edges
-function alarmEdges(a){const e=Math.min(W,H)*.21,c=v=>`rgba(255,8,8,${v*a})`;g.fillStyle=`rgba(255,70,50,${.1*a})`;g.fillRect(0,0,W,H);
- for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,c(1));q.addColorStop(.28,c(.82));q.addColorStop(.6,c(.34));q.addColorStop(1,c(0));g.fillStyle=q;g.fillRect(rx,ry,rw,rh)}}
+// how red the floor is and how dark the lost screen is right now
+let redNow=-1,darkNow=-1;
+function mood(red,dark){if(red!==redNow){redNow=red;alarmQ.visible=red>0;alarmU.a.value=red;if(LX>0)$('al').style.opacity=red}if(dark!==darkNow)$('dk').style.opacity=darkNow=dark}
 const o1={};
-function draw(){const L=game.L,l=lv(),play=game.state==='play',lost=game.state==='lose';draw3();
+function draw(){const L=game.L,l=lv(),play=game.state==='play',lost=game.state==='lose',dark=lost?clamp((game.endT-.45)*1.4,0,.5):0;
+ mood(play&&game.danger?.35+.65*(.5-.5*Math.cos((T-dangerT)*7.6)):lost?Math.max(.25,1-game.endT*.5):0,dark);draw3();
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(S*dpr,0,0,S*dpr,OX*dpr,OY*dpr);g.lineCap='round';
  // threads from the spools to the stitch they pull next: a twisted cord with some slack in it
  for(const b of game.blocks){if(b.st!=='slot'||!b.left)continue;const i=game.find(b.col,b.wait>1.2);if(i<0)continue;const[wx,wz]=slotXZ(l,b.slot),[sx,sy]=px(wx,14,wz);P(game.pos(i),o1);const[ex,ey]=px(o1.x,o1.y+23,o1.z),dx=ex-sx,dy=ey-sy,m=Math.hypot(dx,dy)||1,w=Math.sin(T*9+b.id)*Math.min(12,m*.1);
@@ -409,19 +426,19 @@ function draw(){const L=game.L,l=lv(),play=game.state==='play',lost=game.state==
  for(const b of game.blocks)if(b.st==='slot'&&b.left){const[x,y]=SLOT[l][b.slot];g.lineWidth=3.6;g.strokeStyle='#3b2a3c';g.strokeText(b.left,x,y+9);g.fillStyle='#fff';g.fillText(b.left,x,y+9)}
  // a holder lights up when its roll is gone; all of them blush when there is no room
  for(let k=glow.length-1;k>=0;k--){const q=glow[k],u=(T-q.t)/.75;if(u>=1){glow.splice(k,1);continue}if(u<0)continue;const[x,y]=SLOT[l][q.s],a=Math.sin(Math.PI*Math.min(1,u*1.15+.05));g.globalAlpha=Math.max(0,a);g.fillStyle='rgba(214,196,60,.42)';rr(g,x-31,y-17,62,34,8);g.fill();g.strokeStyle='#e9dc5a';g.lineWidth=2.6;g.stroke();g.strokeStyle='rgba(255,250,170,.8)';g.lineWidth=1;rr(g,x-27,y-13,54,26,6);g.stroke();g.fillStyle='#fff6a0';for(let i=0;i<9;i++)E(x+Math.sin(i*2.3+T*2)*25,y+Math.cos(i*3.7+T*3)*11,1.5)}
- g.globalAlpha=1;if(fullT>0){g.strokeStyle=`rgba(230,30,30,${Math.min(1,fullT*2.5)})`;g.lineWidth=3;const o=Math.sin(fullT*50)*2.5*fullT;for(const[x,y]of SLOT[l]){rr(g,x-30+o,y-17,60,34,6);g.stroke()}}
+ g.globalAlpha=1;if(fullT>0){const o=Math.sin(fullT*50)*2.5*fullT;g.globalAlpha=Math.min(1,fullT*2.5);for(const[w,c]of[[6.5,'#fff'],[3,'#e61e1e']]){g.lineWidth=w;g.strokeStyle=c;for(const[x,y]of SLOT[l]){rr(g,x-30+o,y-17,60,34,6);g.stroke()}}g.globalAlpha=1}
  // fire: a long breath when stitches are torn out of it, and at the cat when it wins
  if(lost&&game.endT<1.1){const[cx,cy]=CAT[l],dx=cx-mouth[0],dy=cy-14-mouth[1];flame(mouth[0],mouth[1],Math.atan2(dy,dx),Math.max(46,Math.hypot(dx,dy)+16),Math.min(1,game.endT*5)*Math.min(1,(1.1-game.endT)*3))}
  else if(fireT>0&&play){const k=Math.min(1,fireT*3,(1.1-fireT)*4);P(game.head()+3,o1);const a=px(o1.x,o1.y+8,o1.z),b=px(o1.x+o1.tx*40,o1.y+8,o1.z+o1.tz*40);flame(mouth[0],mouth[1],Math.atan2(b[1]-a[1],b[0]-a[0]),72,k)}
- for(const p of parts){const u=p.t/p.life;
+ for(const p of parts){if(p.k==='text')continue;const u=p.t/p.life;
   if(p.k==='star'){g.save();g.translate(p.x,p.y);g.rotate(p.r+u*3);g.globalAlpha=1-u;g.fillStyle=p.c;g.beginPath();for(let k=0;k<8;k++){const r=k%2?p.s*.4:p.s;g.lineTo(Math.cos(k*.7854)*r,Math.sin(k*.7854)*r)}g.fill();g.restore()}
   else{g.globalAlpha=1-u;g.fillStyle=p.c;E(p.x,p.y,p.s*(p.k==='smoke'?1+u*2:1-u*.5))}}
  g.globalAlpha=1;
  if(play&&!DEMO&&(tapped<2||idle>3.5)){const q=game.blocks[hintId];if(!q||q.st!=='lot'||game.blocker(q)>=0)hintId=game.hint();
   if(hintId>=0&&game.slots.includes(-1)){const b=game.blocks[hintId],w=Math.sin(T*5.5),[x,y]=px(L.x0+(b.x+b.w/2)*CX,BH,L.z0+(b.y+b.h/2)*CZ);hand(x+2+Math.max(0,w)*5,y+3+Math.max(0,w)*7,w<0?1:0)}}else hintId=-1;
- g.setTransform(dpr,0,0,dpr,0,0);
- if(play&&game.danger)alarmEdges(.35+.65*(.5-.5*Math.cos((T-dangerT)*7.6)));else if(lost)alarmEdges(Math.max(.25,1-game.endT*.5));
- if(lost){g.fillStyle=`rgba(24,14,14,${clamp((game.endT-.45)*1.4,0,.5)})`;g.fillRect(0,0,W,H)}}
+ // words over everything else on a dark tag, kept inside the picture
+ for(const p of parts)if(p.k==='text'){const u=p.t/p.life;g.globalAlpha=Math.min(1,u*12,(1-u)*4);g.font='800 16px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif';const h=g.measureText(p.s).width/2+12,x=clamp(p.x,h+3-OX/S,(W-OX)/S-h-3),y=Math.max(p.y,18-OY/S);rr(g,x-h,y-15,h*2,30,15);g.fillStyle='#2a1a1c';g.fill();g.strokeStyle='#fff';g.lineWidth=2.2;g.stroke();g.fillStyle='#fff';g.fillText(p.s,x,y+.8);g.globalAlpha=1}
+}
 
 let dangerT=0,wasDanger=false;
 function puff(x,y,c,n=6,star=0){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=30+Math.random()*70;parts.push({k:star?'star':'dot',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:.35+Math.random()*.3,c,s:star?4+Math.random()*4:2.5+Math.random()*2.5,r:Math.random()*6})}}
@@ -429,7 +446,7 @@ function events(){const L=game.L,l=lv();
  for(const e of game.ev){const b=e.id!=null?game.blocks[e.id]:null,s=b&&b.slot>=0?SLOT[l][b.slot]:null;
   if(e.k==='go'){sfx(540,.11,'triangle',.07,1.8);noise(.06,.09,2000);const q=px(L.x0+(b.x+b.w/2)*CX,12,L.z0+(b.y+b.h/2)*CZ);puff(q[0],q[1],'#fff',5,1);puff(q[0],q[1],COL[b.col],6)}
   else if(e.k==='block'){sfx(150,.13,'square',.05,.7);const k=game.blocks[e.by];if(k)k.bump=Math.max(k.bump,.5)}
-  else if(e.k==='full'){sfx(190,.08,'square',.05);setTimeout(()=>sfx(150,.12,'square',.05),90);fullT=.6}
+  else if(e.k==='full'){sfx(190,.08,'square',.05);setTimeout(()=>sfx(150,.12,'square',.05),90);fullT=.9;const q=px(L.x0+(b.x+b.w/2)*CX,BH,L.z0+(b.y+b.h/2)*CZ);parts=parts.filter(p=>p.k!=='text');parts.push({k:'text',x:q[0],y:q[1]-31,vx:0,vy:-12,t:0,life:1.2,s:tr('noRoom')})}
   else if(e.k==='land'){puff(s[0],s[1],'#fff',7,1);sfx(900,.05,'triangle',.07);noise(.05,.04,3000)}
   else if(e.k==='pull'){ropeDirty=true;P(e.s,o1);const q=px(o1.x,o1.y+22,o1.z);puff(q[0],q[1],COL[e.col],3);if(e.n===3){fireT=1.1;noise(.09,.7,350);sfx(120,.5,'sawtooth',.03,.6)}if(T-lastPull>.045){lastPull=T;sfx(392*2**(Math.min(e.n,16)/12),.09,'triangle',.06)}}
   else if(e.k==='done'||e.k==='pop'){if(e.k==='done')glow.push({s:b.slot,t:T+.3});if(s)puff(s[0],s[1],e.k==='pop'?'#fff':'#ffe45a',9,1);sfx(1047,.09,'sine',.07);setTimeout(()=>sfx(1568,.14,'sine',.07),70)}
@@ -444,7 +461,7 @@ let last=0;
 function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
  if(playing){if(DEMO&&game.state==='play'&&(demoT+=dt)>1.1){demoT=0;const h=game.hint();if(h>=0)game.tap(h)}
   game.update(dt);idle+=dt;if(fireT>0)fireT-=dt;if(game.danger&&!wasDanger)dangerT=T;wasDanger=game.danger;if(game.state==='play'&&game.danger&&(alarm-=dt)<=0){alarm=.41;sfx(700,.14,'square',.035,.8);noise(.035,.26,500)}}
- events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k!=='smoke')p.vy+=160*dt}
+ events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k!=='smoke'&&p.k!=='text')p.vy+=160*dt}
  if(fullT>0)fullT-=dt;draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.05)showEnd(game.state==='win');
  if(!ready){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
