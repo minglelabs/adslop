@@ -599,9 +599,10 @@ $('words').placeholder=tr('wordsHint');$('words').setAttribute('aria-label',tr('
 $('lang').value=LANG;$('lang').onchange=e=>{try{localStorage.setItem('adslop-lang',e.target.value)}catch{}const u=new URL(location);u.searchParams.set('lang',e.target.value);location.replace(u)};
 const canvas=$('game'),ctx=canvas.getContext('2d');
 let cur=null,kind=null,level=0,last=0,shown=false,scale=1;
-// The home page asks which ad the visitor came from, so it shows one ad per genre; the other games are reached through an attached ad (/match).
+// The home page asks which ad the visitor came from, so it shows one ad per genre (the cup game's two ads each have a card, as the owner asked);
+// the other games are reached through an attached ad (/match).
 // Each card plays the ad itself (/ads/<key>.mp4, kept out of the repository) and shows our drawing where that file is missing. mode opens a map.
-const CARDS=[{k:'castle'},{k:'ice'},{k:'shooter',mode:'cannon.4',ad:tr('siegeAd')},{k:'king'},{k:'pour'},{k:'carjam'},{k:'wool'}];
+const CARDS=[{k:'castle'},{k:'ice'},{k:'shooter',mode:'cannon.4',ad:tr('siegeAd')},{k:'king'},{k:'pour'},{k:'cart'},{k:'carjam'},{k:'wool'}];
 const seen=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?e.target.play().catch(()=>{}):e.target.pause()},{threshold:.4});
 for(const{k,mode,ad}of CARDS){const g=GAMES[k];
  const b=document.createElement('button');b.className='card';b.id='card-'+k;
