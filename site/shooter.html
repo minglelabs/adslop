@@ -1199,7 +1199,7 @@ const EY=17.54,EZ=9.71,LOOKZ=-3.99,TV=.4051,camera=new THREE.PerspectiveCamera()
 // far = how far it has drawn back to show the whole front before the second giant comes, 0..1
 // ZOOM: how many times as much it sees then, how far it may go to the side, down and up without leaving the picture of the ground, and where the upper edge stands: above the giant's head while he is among the horde
 const ZOOM={tall:[1.3,.44,-.82,.90,.80],wide:[1.5,1.10,-.56,.78,.745]};
-let asp=1,pan=0,far=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,1.08);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);
+let asp=innerWidth/innerHeight,pan=0,far=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,1.08);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);
  const[K,X,B,T,top]=ZOOM[cut(a)],k=Math.max(1,Math.min(K,X/x,(T-B)/h)),H=h*k,t=Math.max(Math.min(top,H-.42),B+H),e=far*far*(3-2*far),m=(p,q)=>p+(q-p)*e;camera.win=[-m(x,x*k),m(x,x*k),m(y1-h,t-H),m(y1,t)];G.use(a);horde(cut(a))};
 /* ---- walls: plain shapes the picture is laid over ---- */
 const IN=4.22,OUT=4.46,CWL=-1.45,CWR=1.12,YK=1.6,YZ=-8.95,yard=z=>OUT+YK*(YZ-z);   // the road's walls, the corridor's walls, and how the yard's walls run apart
