@@ -341,7 +341,7 @@ const XW=4.2,CL=-1.33,CR=1,CX=(CL+CR)/2,   // half width of the road; inner face
  X0=-.15,XMAX=3.7,SP=3.4,RATE=.6,SQUAD=4,  // the cannon's first spot and reach; squads run this fast and leave this often; men in a squad
  CH=.1,LOSE=-.75,MOST=4600,                // digging a squad in the pack does per second, in arriving squads' worth; red this close to the cannon ends the game; most blue men on the field at once, the rest wait inside their gate
  NL=88,AX=-.1,AZ=-6.5,R0=1.3,DA=1.94/NL,AREA=.036,RFAR=19,DZ=AREA*NL/2.33,LOWQ=-2.6,MOUTH=5,
- SHOVE=6.5,HURT=1.15,WAVE=2.7,WAVEV=.95,WAVEB=5,BOSS_T=34,BOSS_X=10,BHP=1500,STRIKE=2.8,ARMX=2.5,ARMZ=2.7;   // the giant sets out this late at the latest, or BOSS_X seconds after the first x99; his health; seconds between two swings of the lance and what one swing reaches
+ SHOVE=[4,6.5],HURT=1.15,WAVE=2.7,WAVEV=.95,BOSS_T=26,BOSS_D=[.7,.5],BHP=[1000,2000],REST=3,STRIKE=2.8,ARMX=2.5,ARMZ=2.7;   // the first giant sets out this late at the latest, or as soon as so much of the x99 or the x999 trench is dug, so he is there just before the x99 gate breaks; the health of the two; the second one sets out REST seconds after the first has fallen; seconds between two swings of the lance and what one swing reaches
    // the yard's lanes are rays from (AX,AZ); the yard starts R0 away; angle between two rays; ground a man stands on; how far out men are kept; length of a place in the corridor; the last place in front of the x20 gate; up to here the men count as the corridor's line
 // A room: the gap squads enter by (x0..x1 at z0, anything else on that side hits the brick wall there), the way through it up to the yellow gate and a step beyond,
 // and how much digging one unit of that way costs at d, counted in arriving squads (the x999 room's snow gets heavier the deeper the trench goes).
@@ -366,7 +366,7 @@ class Snow{
   this.shots=[];                     // squads on the open road {x,z}
   this.out={C:0,L:0};                // men still inside the x20 and the x99 gate, waiting for room
   this.block=[];                     // blocks on their way up the corridor: one squad after the x20 gate, five ranks of sixteen men {z, n, a}; z = its front rank
-  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:c=>qAt(1.42+2.75*Math.abs((c+.5)/NL*2-1))});this.f=ZN-1.1;this.R=0;this.boss=null;this.bossT=BOSS_T;   // f = where red's front stands in the corridor line (z); R = how far x999 has swept
+  this.army=new RANKS.Ranks({NL,BACK,pos,slope,rnd,start:c=>qAt(1.42+2.75*Math.abs((c+.5)/NL*2-1))});this.f=ZN-1.1;this.R=0;this.boss=null;this.bossT=BOSS_T;this.downs=0;   // f = where red's front stands in the corridor line (z); R = how far x999 has swept
   this.room={};for(const k of['L','R'])this.room[k]={n:0,d:0,e:0,walk:[],out:false}}   // squads in the pack; how far the trench has got; digging not yet spent; squads on their way in; whether the pack has been through the gate
  get n(){return this.army.n}
  // a man who has just come out of a gate runs to a free place: near him, in a thin lane, and where red stands closest
@@ -375,23 +375,24 @@ class Snow{
   if(!best)return false;best.blue.splice(bi,0,{q:bq,x,z,j:best.k=(best.k+.618034)%1,a,run,near:false});A.n++;return true}
  // the men waiting in the x99 gate break out: a half circle swells out of the gate, first with a leap and then steadily, and pushes every red man in it back, one of them falling for every place that is taken, until there is room in the yard for all of them
  burst(dt){const A=this.army;if(this.out.L<=0){this.bt=0;return}const at=this.bt=(this.bt||0)+dt;if(A.n>=MOST)return;
-  const w=Math.min(this.boss&&this.boss.hp>0?WAVEB:99,WAVE*(1-Math.exp(-at/.35))+WAVEV*at),dx=GATE.L[0]-AX,dz=GATE.L[1]-AZ,gg=dx*dx+dz*dz-w*w;
+  const w=Math.min(99,WAVE*(1-Math.exp(-at/.35))+WAVEV*at),dx=GATE.L[0]-AX,dz=GATE.L[1]-AZ,gg=dx*dx+dz*dz-w*w;
   A.lanes.forEach((l,c)=>{const R=l.red,B=l.blue;if(!R.length)return;const a=ang(c,rad(R[0].q)),b=dx*Math.sin(a)-dz*Math.cos(a),k=b*b-gg;if(k<0)return;
    const r=b+Math.sqrt(k),dq=Math.min((r>R0?qAt(r):0)-R[0].q,9*dt/slope(Math.max(0,R[0].q)));if(dq<=0)return;
    for(const m of R)m.q+=dq;for(const m of B){m.q+=dq;m.run=Math.max(m.run,7)}
    l.sv=(l.sv||0)+dq;while(l.sv>=1&&R.length>1){l.sv-=1;A.fall(c,R.shift(),true)}
    while(R.length>1&&R[R.length-1].q>BACK+8)R.pop()})}
  /* The giant walks in with the horde, right behind its front line, and swings his lance over it. Blue men within his reach wear him down, wherever he is; when he falls the reds around him fall too. He goes back when the line is pushed back. */
- giant(dt){const A=this.army;if(!this.boss){if(this.t<this.bossT)return;this.boss={x:AX,z:this.f-10,hp:BHP,max:BHP,on:false,next:STRIKE,hit:0,gone:0};this.ev.push({k:'boss'})}
-  const b=this.boss;if(b.hp<=0){b.gone+=dt;return}
-  const to=this.f-.9;b.z+=clamp(to-b.z,-9*dt,(b.on?2:3)*dt);b.hit=Math.max(0,b.hit-dt);if(!b.on){if(b.z<to-.3)return;b.on=true;this.ev.push({k:'bossOn'})}
+ giant(dt){const A=this.army,was=this.boss,dead=was&&was.hp<=0;if(dead){was.gone+=dt;if(this.downs>1||was.gone<REST)return}else if(!was&&this.t<this.bossT)return;
+  if(!was||dead){const big=this.downs>0,hp=BHP[+big];this.boss={x:AX,z:this.f-(big?14:10),hp,max:hp,on:false,next:STRIKE,hit:0,gone:0,big};this.ev.push({k:'boss'})}
+  const b=this.boss;
+  const to=this.f-.9;b.z+=clamp(to-b.z,-9*dt,(b.on?2:b.big?4:3)*dt);b.hit=Math.max(0,b.hit-dt);if(!b.on){if(b.z<to-.3)return;b.on=true;this.ev.push({k:'bossOn'})}
   let n=0;for(const l of A.lanes)for(const m of l.blue){if(Math.hypot(m.x-b.x,m.z-b.z)<2.2)n++}
   if(n){b.hp-=Math.min(n,130)*.76*dt;b.hit=.1}
   // the whole horde shoves forward with him, all along the line: hard while he is fresh, less and less as he is worn down
-  const push=SHOVE*b.hp/b.max*dt;A.lanes.forEach((l,c)=>{if(!l.red.length||!l.blue.length)return;for(const m of l.red)m.q-=push;while(l.blue.length&&l.blue[0].q>l.red[0].q-.8){A.fall(c,l.blue.shift(),false);A.n--;b.hp-=HURT;b.hit=.1}});   // every man who falls against the charge wounds him
+  const push=SHOVE[+(this.downs>0)]*b.hp/b.max*dt;A.lanes.forEach((l,c)=>{if(!l.red.length||!l.blue.length)return;for(const m of l.red)m.q-=push;while(l.blue.length&&l.blue[0].q>l.red[0].q-.8){A.fall(c,l.blue.shift(),false);A.n--;b.hp-=HURT;b.hit=.1}});   // every man who falls against the charge wounds him
 
   if((b.next-=dt)<=0){b.next=STRIKE;A.kill((x,z)=>((x-b.x)/ARMX)**2+((z-b.z)/ARMZ)**2<1,false);this.ev.push({k:'sweep',z:b.z})}
-  if(b.hp<=0){b.hp=0;A.kill((x,z)=>Math.hypot(x-b.x,z-b.z)<4,true);this.ev.push({k:'bossDead',x:b.x,z:b.z})}}
+  if(b.hp<=0){b.hp=0;this.downs++;A.kill((x,z)=>Math.hypot(x-b.x,z-b.z)<4,true);this.ev.push({k:'bossDead',x:b.x,z:b.z})}}
  /* The corridor is held by one closed line. Where a file has no man left, the last man of the fullest file steps over, and red waits at the line until he is there; whoever got past it is struck down from both sides.
     So red comes through only where the line gives way as a whole, never between two men who still stand. A last handful is overrun together. Returns the place red has to stop at. */
  line(dt){const A=this.army,held=[],bare=[];let m=0;A.lanes.forEach((l,c)=>{const a=l.blue[0],r=l.red[0];if(r&&r.q>MOUTH)return;if(!a)bare.push(l);else if(a.near!==false){held.push(l);m+=a.q+1}});
@@ -431,9 +432,10 @@ class Snow{
   for(const k of['L','R']){const r=ROOM[k],m=this.room[k],dig=m.d<r.gate;
    for(let i=m.walk.length-1;i>=0;i--){const w=m.walk[i];w.d+=3*dt;if(w.d>=m.d-Math.min(m.n,40)*.03){m.walk.splice(i,1);m.n++;if(dig){m.e+=1;this.ev.push({k:'dig',side:k})}}}
    if(dig&&m.n>0){m.e+=CH*m.n*dt;const c=r.cost(m.d),step=Math.min(m.e/c,2.2*dt,r.gate-m.d);m.d+=step;m.e-=step*c}
+   if(m.d>r.gate*BOSS_D[+(k==='R')])this.bossT=Math.min(this.bossT,this.t);
    if(m.n>0&&m.d>=r.gate-1e-6){
     if(k==='R'){this.ev.push({k:'jackpot',n:m.n});m.n=0;m.out=true;this.state='flood';this.end=4;this.R=.5;return}
-    this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});if(!m.out)this.bossT=Math.min(this.bossT,this.t+BOSS_X);m.n=0;m.out=true}}
+    this.out.L+=m.n*SQUAD*99;this.ev.push({k:'burst',n:m.n,first:!m.out});m.n=0;m.out=true}}
   // the gates let their men out as fast as there is room for them: the x20 gate row by row, the x99 gate along its whole length
   {let end=0,L=0;for(let c=0;c<NL;c++){const l=A.lanes[c],B=l.blue,q=B.length?B[B.length-1].q:l.red.length?l.red[0].q:0;end+=q<0?pos(c,q)[1]:ZN;L+=q<0?1:0}end/=NL;   // where the men in the corridor end
    const K=this.block,l=K[K.length-1],B=SQUAD*20,free=this.f<ZG-.4;
@@ -1194,7 +1196,8 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef0f6);
    A phone is taller than the ad, so it keeps the ad's width and sees more above and (mostly) below; a wider screen keeps the ad's height. */
 const EY=17.54,EZ=9.71,LOOKZ=-3.99,TV=.4051,camera=new THREE.PerspectiveCamera();lens(camera,4,120);
 // pan = how far the view has tilted up to show the giant's head and health on a wide screen, 0..1
-let asp=1,pan=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,.89);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);camera.win=[-x,x,y1-h,y1];G.use(a);horde(cut(a))};
+// far = how far it has drawn back to show the whole front before the second giant comes, 0..1; it stays inside the picture of the ground
+let asp=1,pan=0,far=0;const resize=a=>{asp=a;let x=TV*.8,y1,h;if(a<.8){h=2*x/a;y1=TV+(h-2*TV)*.58}else{x=Math.min(TV*a,.89);h=2*x/a;y1=h/2}y1+=pan*Math.max(0,.155-(h-2*TV)*.58);{const[X,B,T]=cut(a)==='tall'?[.385,-.67,.775]:[.94,-.52,.575],k=Math.min(1.4,X/x,(T-B)/h),m=(p,q)=>p+(q-p)*far*far*(3-2*far);camera.win=[-m(x,x*k),m(x,x*k),m(y1-h,T-h*k),m(y1,T)]}G.use(a);horde(cut(a))};
 /* ---- walls: plain shapes the picture is laid over ---- */
 const IN=4.22,OUT=4.46,CWL=-1.45,CWR=1.12,YK=1.6,YZ=-8.95,yard=z=>OUT+YK*(YZ-z);   // the road's walls, the corridor's walls, and how the yard's walls run apart
 const wallTo=(x0,z0,x1,z1,h,t)=>{const l=Math.hypot(x1-x0,z1-z0),x=(x0+x1)/2,z=(z0+z1)/2;return[x-l/2,x+l/2,-.1,h,z-t/2,z+t/2,Math.atan2(z0-z1,x1-x0)]},
@@ -1270,7 +1273,7 @@ sounds(()=>{
  BUF.boom=mkBuf(.5,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*7)}})});
 let game;
 function build(){game=new Snow();BOT.mid=BOT.left=false;
- carve('L',-1);carve('R',-1);pan=0;resize(asp);boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);fallK=hurt=0;flip(0,0,-1);
+ carve('L',-1);carve('R',-1);pan=far=0;resize(asp);boss.g.visible=false;boss.g.rotation.set(0,0,0);boss.g.position.set(0,0,0);boss.life.set(1);fallK=hurt=0;flip(0,0,-1);
  cannon.rotation.set(0,0,0);cannon.position.set(game.x,0,0);cannon.scale.setScalar(1);broken=0;for(const q of[g20,yGate.L,yGate.R])q.on=0;men.clear();fx.clear();gap.fill(0);
  clock=0;camX=game.x*.22;shake=0;built(2)}
 // The ad ends on "Defeat in Battle": a steel band across the screen with a cracked shield over crossed swords. The end screen wears that when this map is lost.
@@ -1295,7 +1298,7 @@ function frame(dt){const g=game;clock+=dt;
   else if(e.k==='dig'){snowUp(ROOM[e.side].at(g.room[e.side].d+.15),1);if(tickT<=0){tickT=.06;play('crunch',.22,rnd(.85,1.25))}}
   else if(e.k==='burst'){const y=yGate.L,Y=y.g.position;y.on=1.4;if(e.first){shake=.45;play('rush',.75);play('boom',.4,1.4);tune([523,659,784,1047,1319],'triangle',.1,.07,.24);for(let i=0;i<9;i++){const k=i/8*2-1;fx.puff(Y.x+k*1.3,.6,Y.z+k*.7-.5,3,.6,.5,i%2?0xbfe0ff:0xffffff,.8);fx.burst(Y.x+k*1.3,.6,Y.z+k*.7-.5,i%2?0x7fbcff:0xffffff,7,4,6)}fx.glow(Y.x,.9,Y.z-.6,0xcfe8ff,5,.35,.9)}else{play('ting',.12,.75);fx.puff(Y.x,.6,Y.z-.4,3,.5,.8,0xffffff,.7)}}
   else if(e.k==='jackpot'){const y=yGate.R,Y=y.g.position;y.on=2.4;shake=.8;play('rush',1);play('rush',.8,.7,.25);play('boom',.6,1.2);tune([523,659,784,1047,1319,1568,2093],'triangle',.11,.08,.3);for(let i=0;i<15;i++){const k=i/14*2-1;fx.puff(Y.x+k*1.4,.6,Y.z-k*.8-.6,4,.8,.6,i%2?0xbfe0ff:0xffffff,.85);fx.burst(Y.x+k*1.4,.6,Y.z-k*.8-.6,i%2?0x7fbcff:0xffffff,9,5,7)}fx.glow(Y.x,1,Y.z-.8,0xe6f4ff,9,.5,1)}
-  else if(e.k==='boss'){boss.g.visible=true;fallK=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
+  else if(e.k==='boss'){boss.g.visible=true;boss.g.scale.setScalar(g.boss.big?2:1.5);boss.g.rotation.set(0,0,0);boss.g.position.y=0;fallK=0;hpWas=g.boss.max;boss.life.set(1);sfx(95,1,'sawtooth',.13,.45);sfx(62,1.1,'square',.07,.6);noise(.12,.7,150)}
   else if(e.k==='bossOn'){shake=.3;play('boom',.5,.9)}
   else if(e.k==='sweep'){shake=.4;play('boom',.7,.8);noise(.2,.3,400);for(let i=0;i<14;i++){const a=(i/13-.5)*2.8;fx.puff(g.boss.x+Math.sin(a)*2.3,.25,e.z+Math.cos(a)*2.3,1,.6,.2,0xf0f1f7,.75)}}
   else if(e.k==='bossDead'){fx.burst(e.x,1.8,e.z,0xd92a2a,46,5,8);fx.burst(e.x,2.2,e.z,0xcfd6de,34,5,8);fx.puff(e.x,.9,e.z,12,1.3,1.3,0xf4f4fa);fx.glow(e.x,1.6,e.z,0xffffff,7,.4,.8);shake=.45;play('boom',.7,.7);tune([392,523,659,784],'square',.06,.09,.2)}
@@ -1320,6 +1323,7 @@ function frame(dt){const g=game;clock+=dt;
   for(let i=0;i<B.length;i++){const m=B[i];let d=m.q<0?Math.PI:Math.PI-a;if(!m.near){const p=pos(c,m.q,m.j),x=p[0]-m.x,z=p[1]-m.z;if(x*x+z*z>.2)d=turn(x,z)}M.man(true,m.x,m.z-(!i&&hit?stab(clock,m.j):0),m.j,clamp(1.15-(m.a-m.j*.08)/.2,0,.92),{fight:!i&&hit,dir:d,run:2.1})}}
  // the giant: walks in with the horde, heaves the lance and drives it over the line; when he is beaten he falls on his back
  {const b=g.boss,to=b&&b.hp>0?1:0;if(Math.abs(to-pan)>.002){pan+=(to-pan)*Math.min(1,dt*1.6);resize(asp);camera.updateProjectionMatrix()}
+  const out=g.downs===1||g.downs>1&&(flood||g.f<-13)?1:0;if(playing&&far!==out){far=out?Math.min(1,far+dt/1.4):Math.max(0,far-dt/2);resize(asp);camera.updateProjectionMatrix()}
   if(b){hurt=Math.max(0,hurt-dt*6);if(b.hp<hpWas-14){hpWas=b.hp;hurt=1}
    if(b.hp>0){boss.g.visible=true;boss.life.set(b.hp/b.max,dt);const n=b.next,k=STRIKE-n;
     if(over){const e=1.8-clamp(g.end,0,1.8);boss.g.position.z+=(-2.7-boss.g.position.z)*Math.min(1,dt*2.4);boss.g.position.x+=(g.x*.8-boss.g.position.x)*Math.min(1,dt*2.4);boss.step(dt,{a:g.state==='lose'?9:e*1.1-.1,wind:.7,swing:.3})}
