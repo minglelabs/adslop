@@ -10,7 +10,8 @@ CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0
            cliff=dict(eye=(.08, 20.29, 16.69), at=(.08, 0, -6.72), tall=(-.315, .315, -.70, .55), wide=(-.86, .86, -.52, .45)),
            snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.48, .48, -.84, .92), wide=(-1.15, 1.15, -.58, .80)),
            siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)),
-           fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)))
+           fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)),
+           keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
@@ -18,6 +19,7 @@ def daylight(): world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 5, '#fff1dc
 def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
 def gorge(): world('#e8e6f0', .62, .4); sun((.43, -1, -.13), 1.55, 3.5, '#fffaf2')
 def desert(): world('#bcd4ff', .62, .4); sun((.70, -1, -.72), 3.07, 1.8, '#ffeec3')
+def vault(): world('#d2d2f0', .36, .35); sun((-.42, -1, -.75), 3.35, 2.4, '#fff3e6')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
     n = node(m, 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; g = node(m, 'ShaderNodeNewGeometry'); link(m, g.outputs['Position'], n.inputs['Vector']); return n.outputs[0]
@@ -377,6 +379,54 @@ def fork(far=False):
     for x, z, k in at: road(x, z) or bush(x, z, k)
     for x, z, a, L in ((-5.75, -8.1, 200, 1.0), (-5.35, -1.35, 160, .85), (5.15, -.55, 20, .8), (6.9, .9, -30, 1.1), (-6.6, 1.6, 215, 1.2), (9.2, -12.4, 35, 1.2), (-13.5, -24, 190, 1.6)): branch(x, z, a, L, W, q)
     for x, z, h in ((.05, -17.2, 1.0), (.42, -16.6, .7), (-.2, -30.5, 1.1), (7.6, -20.5, .9), (-8.6, -19.5, 1.0), (-12.4, -9.4, .9), (13.6, -8.8, 1.0), (12.4, -27, 1.2), (-19, -29, 1.3), (21, -34, 1.4), (-6.9, -33, 1.0), (17.5, -17.5, 1.0)): shrub(x, z, h, W, q)
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork); LIGHT = dict(snow=winter, siege=gorge, fork=desert)
+# ---- the bridge with the two barrels (KEG and barrelBridge in site/shooter.html): everything hangs in the dark. Lengths were measured on the ad's frames
+GATE, POST = -5.95, 3.36       # where the lanes begin; from one rail post to the next
+def parapet(a, b, ms, r, first=0., face=1, posts=True, post0=None):
+    """a low stone wall from a to b (x, z): a light coping, a sunk side with a dark groove under the coping, a foot, and square posts with caps. face = which side the sunk side is on (seen along the way from a to b: 1 = right)"""
+    a, b = np.array(a, float), np.array(b, float); l = np.linalg.norm(b-a); d = (b-a)/l; yaw = math.degrees(math.atan2(-d[1], d[0])); G = T(a[0], 0, a[1])@R('y', yaw); L, M, D = ms; n = max(1, round(l/1.68)); w = l/n
+    for i in range(n):
+        x = (i+.5)*w; box(w-.006, .058, .165, L, None, G@T(x, .271, 0), .010, 2)
+    box(l, .022, .100, D, None, G@T(l/2, .236, 0), .002, 1); box(l, .19, .118, M, None, G@T(l/2, .135, 0), .004, 1); box(l, .050, .166, L, None, G@T(l/2, .025, 0), .010, 2)
+    if posts:
+        k = first if post0 is None else post0
+        while k <= l+.01: post_(G@T(k, 0, 0), ms); k += POST
+def post_(M, ms):
+    L, S, D = ms; box(.185, .27, .185, L, None, M@T(0, .135, 0), .010, 2); box(.215, .055, .215, L, None, M@T(0, .0275, 0), .010, 2); box(.255, .090, .255, L, None, M@T(0, .318, 0), .026, 3)
+def keg(far=False):
+    r = rng(18); FARZ = -150.
+    def stone(name, c, k=.035, rough=.8):
+        m = mat(name, c, rough, 0, .25); q = ramp(m, noise(m, 1.1, 4, .55), [(.3, '#b4b3b3'), (.5, '#bcbcbc'), (.7, '#c3c3c4')]); link(m, mixc(m, c, q, .8, 'OVERLAY'), bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 3.2, 4, .55), k*.10), (noise(m, 34, 2, .5), k*.03)); return m
+    # the void: a floor and a wall that give no light, a little warmer to the right and below
+    V = bpy.data.materials.new('void'); V.use_nodes = True; e = node(V, 'ShaderNodeEmission'); g = node(V, 'ShaderNodeNewGeometry'); q = node(V, 'ShaderNodeSeparateXYZ'); link(V, g.outputs['Position'], q.inputs[0]); m = node(V, 'ShaderNodeMapRange'); m.inputs[1].default_value = -34; m.inputs[2].default_value = 40; link(V, q.outputs[0], m.inputs[0])
+    link(V, ramp(V, m.outputs[0], [(0, '#150e0b'), (.42, '#1c110c'), (1, '#24140f')]), e.inputs[0]); link(V, e.outputs[0], [n for n in V.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0]); ground(-900, 900, -900, 60, V, -26.); mesh([(-900, -30, -890), (900, -30, -890), (900, 400, -890), (-900, 400, -890)], [(0, 1, 2, 3)], V)
+    # the square: slabs 1.03 by .82, laid like bricks, hardly two of the same grey; here and there a joint is filled
+    SL = [stone('slab%d' % i, c) for i, c in enumerate(('#c3bfbd', '#c5c1bf', '#bfbbb9', '#c2bdbb', '#bcb8b6', '#c4c0bd', '#b9b5b3'))]; BED = mat('bed', '#a39c9a', .95); LANE = [stone('lane%d' % i, c) for i, c in enumerate(('#c6bfcb', '#c2bbc8', '#beb7c5'))]
+    def floor_(x0, x1, z0, z1, ms, shift=0., p=None):
+        ground(x0, x1, z0, z1, BED, -.012); z = z1; j = 0
+        while z > z0+.01:
+            d = min(.875, z-z0); x = x0-r.random()*1.03 if j % 2 else x0-.515+(r.random()-.5)*.3; x -= shift
+            while x < x1:
+                w = 1.03; m = ms[int(min(len(ms)-1, abs(r.normal())*len(ms)*.5))]
+                while r.random() < .10: w += 1.03
+                a, b = max(x, x0), min(x+w, x1)
+                if b-a > .02: g = .004+.009*r.random()**2; box(b-a-g, .06, d-.004-.008*r.random()**2, m, None, T((a+b)/2, -.030+(r.random()-.5)*.003, z-d/2), .004, 1)
+                x += w
+            z -= d; j += 1
+    floor_(-4.10, 3.43, GATE, 16, SL); floor_(1.74, 3.43, -60, GATE, SL); ground(1.74, 3.43, FARZ, -60, SL[2]); floor_(-1.72, 1.72, -48, GATE, LANE); ground(-1.72, 1.72, FARZ, -48, LANE[1])
+    # the left lane: boards laid across it
+    for i, z in enumerate(np.arange(GATE-.10, -19.45, -.5)):
+        c = ('#a87c56', '#a27650', '#ad825d', '#9d714b', '#a67a55')[int(r.integers(5))]; w = mat('board%d' % i, c, .62, 0, .35); s_ = node(w, 'ShaderNodeTexNoise'); s_.inputs['Scale'].default_value = 1; s_.inputs['Detail'].default_value = 4; gm = node(w, 'ShaderNodeNewGeometry'); vm = node(w, 'ShaderNodeVectorMath', operation='MULTIPLY'); vm.inputs[1].default_value = (.7, 9, 9); link(w, gm.outputs['Position'], vm.inputs[0]); link(w, vm.outputs[0], s_.inputs['Vector'])
+        link(w, mixc(w, c, ramp(w, s_.outputs[0], [(.30, '#aaaaaa'), (.5, '#bcbcbc'), (.72, '#cacaca')]), .8, 'OVERLAY'), bsdf(w).inputs['Base Color']); bumpy(w, (s_.outputs[0], .006)); x = -4.05; cut_ = x+.8+r.random()*1.2 if r.random() < .35 else -1.76
+        for a, b in ((x, cut_), (cut_, -1.76))[:1 if cut_ == -1.76 else 2]: box(b-a-.008, .05, .487, w, None, T((a+b)/2, -.025+(r.random()-.5)*.006, z-.25), .008, 1)
+    ground(-4.05, -1.76, -19.6, GATE, mat('under', '#3a2617', .9), -.03)
+    # the walls
+    L = stone('coping', '#c1bcba', .02); M = stone('wall', '#a9a1a5', .02); D = mat('groove', '#4a4346', .9); ms = (L, M, D); P0 = -5.97
+    parapet((-4.10, 12+POST*1.0), (-4.10, -19.5), ms, r, post0=(12+POST-P0) % POST); parapet((3.43, 12+POST), (3.43, FARZ), ms, r, post0=(12+POST-1.5) % POST)
+    parapet((-1.725, P0), (-1.725, FARZ), ms, r, post0=0); parapet((1.755, P0), (1.755, FARZ), ms, r, post0=0)
+    parapet((-4.0, GATE-.083), (-1.82, GATE-.083), ms, r, posts=False); box(2.2, .10, .14, L, None, T(-2.92, .0, -19.52), .012, 2)
+    # the buttress outside the corner
+    B = stone('dark', '#77707b', .02); box(.62, .17, .90, B, None, T(-4.36, .02, -6.44), .020, 2); W = stone('darker', '#4b4038', .02); fogged(W, '#1c110c', -.2, -2.6); box(.50, 3.4, .74, W, None, T(-4.36, -1.75, -6.44), .015, 2)
+    for y in (-.22, -.62, -1.02): box(.53, .03, .77, B if y > -.3 else W, None, T(-4.36, y, -6.44), .006, 1)
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg); LIGHT = dict(snow=winter, siege=gorge, fork=desert, keg=vault)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)
