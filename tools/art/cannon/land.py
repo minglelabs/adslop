@@ -364,12 +364,12 @@ def fork(far=False):
     curb(CURB, .28, .125, LAV, END, K, 1); curb(mir(CURB), .28, .125, LAV, END, K, -1); curb(WEDGE, .28, .125, LAV, None, None); curb(mir(WEDGE), .28, .125, LAV, None, None)
     curb([(XL, -3.36), (XL, NEAR)], .24, .085, LAV, None, K, 1, 60, -4, .09, .030); curb([(XR, -3.36), (XR, NEAR)], .24, .085, LAV, None, K, -1, 60, -4, .09, .030)
     # what little grows here
-    T1 = mat('dry', '#846c48', .9); T2 = mat('dry2', '#937c52', .9); W = mat('wood', '#6b5136', .85); q = rng(8)
+    T1 = mat('dry', '#96805c', .9); T2 = mat('dry2', '#a38c66', .9); W = mat('wood', '#6b5136', .85); q = rng(8)
     road = lambda x, z: (XL-.5 < x < XR+.5 and z > -4) or (abs(x) < 4.5 and z <= -10.5 and not (abs(x) < .8 and z < -13)) or (-10.5 < z <= -3 and abs(x) < 2.0+max(0, -z-6)*.62)
-    def bush(x, z, k): tufts([(x+(q.random()-.5)*.13*k, z+(q.random()-.5)*.13*k) for _ in range(3)], T1 if q.random() < .6 else T2, q, .10*k, .29*k, 9)
+    def bush(x, z, k): tufts([(x+(q.random()-.5)*.13*k, z+(q.random()-.5)*.13*k) for _ in range(3)], T1 if q.random() < .6 else T2, q, .072*k, .21*k, 9)
     at = [(-3.32, -5.32, 1), (-2.92, -5.62, .8), (-2.86, -5.30, .55), (-3.05, -6.6, .8), (-3.95, -3.75, .9), (-4.95, -4.7, 1), (-6.8, -13.1, 1), (-6.3, -13.0, .8), (-7.4, -11.4, .9), (-7.2, -11.0, 1.1), (-5.6, -11.3, .8), (-6.5, -7.5, 1), (-5.7, -2.6, 1.1), (6.7, -9.3, 1), (7.3, -9.2, .8), (6.4, -5.8, .9), (5.4, -1.2, .9), (6.8, -15.6, 1.1), (8.1, -17.4, 1.2)]
     for z in np.arange(-88, 12, 1.6):       # thicker up the road than beside the player
-        w = 9+(8-z)*.95; d = .62 if z < -12 else .20 if z < -6 else .09
+        w = 9+(8-z)*.95; d = .87 if z < -12 else .24 if z < -6 else .10
         for _ in range(int(2*w*1.6*d*.5+q.random())):
             x = (q.random()*2-1)*w; y = z+q.random()*1.6
             for _ in range(1+int(q.random()*2.6)): at.append((x+(q.random()-.5)*1.3, y+(q.random()-.5)*1.0, .70+.65*q.random()))

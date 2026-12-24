@@ -1,5 +1,5 @@
 """The soft rubber bodies of the forked road: the little men and the big yellow one. Ordinary Python with scikit-image (not Blender):  python blobs.py <out folder>
-Writes one .npz per piece (corners and triangles, lengths in the game's axes: x right, y up, z towards the player). mob.py and brute.py put the pieces together.
+Writes one .npz per piece (corners and triangles, lengths in the game's axes: x right, y up, z towards the player). mob.py and fork.py put the pieces together.
 A little man is 1 high with his feet at 0; the big one is as large as in the game, about 1.5 high when he walks bent forward."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sdf import *
