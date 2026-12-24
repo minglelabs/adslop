@@ -136,10 +136,10 @@ class Catch{
 }
 /* Plays by itself: nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, collects the belt's cash, then fills the soup pot. */
 const GO=(g,x,z)=>{const p=g.p,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);g.jx=d>.15?dx/d:0;g.jz=d>.15?dz/d:0};
-const BOT=g=>{const p=g.p,cap=NETS[g.lvl].cap,pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid),S=SPOT.steak;
+const BOT=g=>{const p=g.p,cap=NETS[g.lvl].cap,next=g.pads.find(q=>g.open(q)),pad=next&&g.cash>=next.cost-next.paid?next:null,S=SPOT.steak;
  if(p.steak>0&&p.steak<SCAP&&g.steaks>0&&g.near(p,S,.9))return GO(g,p.x,p.z);
  if(p.steak>0){if(!g.gateOpen)return GO(g,SPOT.serve.x,SPOT.serve.z);if(p.x<4)return GO(g,4.1,GATE.z);if(p.x<5.6&&Math.abs(p.z-GATE.z)>.3)return GO(g,p.x,GATE.z);return GO(g,6.5,-.6)}
- if(g.pile>0&&p.load===0&&p.x<4)return GO(g,SPOT.cash.x,SPOT.cash.z);
+ if(next&&!pad&&g.pile>0&&p.load===0&&p.x<4)return GO(g,SPOT.cash.x,SPOT.cash.z);   // the belt never stops paying: only fetch what the next purchase still lacks
  if(p.x>4.6)return GO(g,Math.abs(p.z-GATE.z)>.3?5.6:3.6,GATE.z);
  if(p.net&&p.load>0&&(p.load>=cap||p.x>RIVER.x1))return GO(g,-.2,1.4);
  if(pad&&p.load===0)return GO(g,pad.x,pad.z);
