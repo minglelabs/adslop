@@ -114,12 +114,12 @@ def king():
     # the skirt: five panels with dark slits, a pale chevron on the front one
     lathe([(.39, 1.01), (.425, .86), (.475, .64), (.505, .475), (.482, .465), (.36, .98)], C, hip, q@S(1, 1, .84), 40, 50, wave=lambda a, t, r: r*(1-.10*max(0, math.cos((a-math.radians(36))*5))**24*t)); [tube([(math.sin(a)*r, y, math.cos(a)*r*.84) for r, y in ((.402, .99), (.418, .86), (.462, .64), (.492, .475))], .014, CD, hip, q, 6) for a in [math.radians(36+72*i) for i in range(5)]]
     tube([(-.24, .735, .36), (-.12, .79, .392), (0, .865, .385), (.12, .79, .392), (.24, .735, .36)], .016, CD, hip, q, 6); lathe([(.502, .480), (.516, .476), (.512, .505), (.498, .508)], CT, hip, q@S(1, 1, .84), 40, 50)
-    # the cape behind
-    n, m = 26, 10; v = []
-    for i in range(n+1):
-        u = i/n
-        for j in range(m+1): t = j/m; x = -.46-.20*t+u*(1.30+.42*t); y = 2.02-.10*(2*u-1)**2-1.64*t; z = -.24-.20*math.sin(math.pi*u)-.10*t+.036*math.cos(u*21)*t+(.30*max(0, u-.80)/.2+.24*max(0, .16-u)/.16)*(1-.4*t); v.append((x, y, z))
-    cp = named('cape', ch, T(0, .95, -.25)); o = mesh(v, [(i*(m+1)+j, (i+1)*(m+1)+j, (i+1)*(m+1)+j+1, i*(m+1)+j+1) for i in range(n) for j in range(m)], C, cp, T(0, -.95, .25)@q, 60, 'cape'); solid(o, .03)
+    # the cape behind: it comes out from under the shawl and falls in deep folds; a pale band and a gold line at the hem
+    def fold(u, t):
+        w = 2*math.pi*(6.5*u+.10*math.sin(t*2.6)); e = max(0, 1-t/.24)**2; d = .008+.056*t**.75
+        return (-.46-.22*t+u*(1.29+.40*t)+.012*math.sin(w)*t, 2.06-.12*(2*u-1)**2-1.66*t-.022*math.cos(w)*t, -.22-(.19-.13*e)*math.sin(math.pi*u)-.13*t-d*math.cos(w)+(.30*max(0, u-.82)/.18+.24*max(0, .14-u)/.14)*(1-.4*t))
+    def sheetc(t0, t1, n, m, M_, th, nm): o = mesh([fold(i/n, t0+(t1-t0)*j/m) for i in range(n+1) for j in range(m+1)], [(i*(m+1)+j, (i+1)*(m+1)+j, (i+1)*(m+1)+j+1, i*(m+1)+j+1) for i in range(n) for j in range(m)], M_, cp, T(0, -.95, .25)@q, 60, nm); solid(o, th)
+    cp = named('cape', ch, T(0, .95, -.25)); sheetc(0, 1, 66, 10, C, .03, 'cape'); sheetc(.885, .955, 66, 1, CT, .044, 'band'); tube([fold(i/66, 1.0) for i in range(67)], .020, G, cp, T(0, -.95, .25)@q, 6)
     # the head: face, hair, crown
     h = named('head', ch, T(0, 2.16-hy, .05)); hq = T(0, -2.16, -.05); soft('king_face', K, h, hq, .14); soft('king_hair', HA, h, hq, .10)
     for k in (1, -1): ball(1, EY, h, hq@T(k*.080, 2.448, .272)@R('y', k*20)@S(.034, .013, .014), 8)
@@ -170,6 +170,7 @@ def ogre():
         torus(.058, .016, SD, f_, T(k*.02, -.27, .262)@R('x', 98), 16, 6); ball(1, BO, f_, T(k*.02, -.27, .252)@S(.055, .055, .022), 12); hd = named('hand'+n_, f_, T(0, -.60, 0)); soft('fist', FI, hd, S(-k*1.45, 1.45, 1.45), .18)
     # belt, plate, loincloth
     lathe([(.66, 1.40), (.735, 1.42), (.750, 1.49), (.735, 1.57), (.66, 1.59)], LE, hip, q@T(0, 0, .06)@S(1, 1, .90), 36, 45); rb = .74
+    ball(1, RT, hip, q@T(0, 1.40, .06)@S(.705, .32, .63), 30)   # the seat of his trousers: it fills the belt when he bows
     bent([(-.68, 1.60), (-.46, 1.62), (-.24, 1.70), (-.08, 1.86), (0, 1.93), (.08, 1.86), (.24, 1.70), (.46, 1.62), (.68, 1.60), (.50, 1.44), (.37, 1.26), (.20, 1.05), (0, .95), (-.20, 1.05), (-.37, 1.26), (-.50, 1.44)], .06, rb, ST, hip, q@T(0, 0, .09)@S(1, 1, .92), .016, 8); M = q@T(0, 1.375, .09+rb*.92+.05); lathe([(.325, -.03), (.335, .02), (.308, .065), (.262, .075), (.245, .052)], ST, hip, M@R('x', 90), 30, 45); lathe([(0, .160), (.092, .152), (.178, .118), (.232, .068), (.254, .02), (0, .02)], BO, hip, M@R('x', 90), 28, 60)
     for k in (1, -1): bent([(k*.10, 1.94), (k*.28, 1.74), (k*.50, 1.66), (k*.74, 1.72), (k*.98, 1.93), (k*1.02, 1.80), (k*.74, 1.56), (k*.40, 1.54), (k*.10, 1.80)][::k], .05, rb, RD, hip, q@T(0, 0, .075)@S(1, 1, .92), .014, 8)
     for k in (1, -1): bent([(k*.50, 1.62), (k*.98, 1.86), (k*.92, 1.56), (k*.74, 1.28), (k*.46, 1.36)][::k], .05, rb, LE, hip, q@T(0, 0, .07)@S(1, 1, .92), .012, 8); [ball(.028, ST, hip, q@T(math.sin(x/rb)*(rb+.06), y, .07+math.cos(x/rb)*(rb+.06)*.92), 8) for x, y in ((k*.72, 1.56), (k*.86, 1.70), (k*.74, 1.38))]
