@@ -24,11 +24,12 @@ def archer():
     return root
 def knight():
     """a squat man under a big helmet: a blue tongue of a cape down his back, brown arms with a pale cuff, and a long spear that every man holds in his own way"""
-    root = named('root'); LE = mat('leather', '#94503c', .60, 0, .35); LD = mat('dark', '#4e241c', .7); C = mat('cape', '#1a66d2', .50, 0, .4, coat=.15); CL = mat('fold', '#0f3f94', .55, 0, .3); H = mat('helmet', '#c9cbd8', .32, .20, .6, coat=.35); HG = mat('guard', '#a3a7bb', .42, .15, .5); WH = mat('band', '#e9d6cb', .55); GL = mat('glove', '#6d4030', .65); B = mat('boot', '#4c3a35', .7); SO = mat('sole', '#b5a59f', .7); SH = mat('shaft', '#a9583c', .55, 0, .4); ST = mat('steel', '#b9b6bd', .34, .55, .6); SD = mat('blade', '#8f8d97', .42, .4, .5)
-    b = named('body', root); prof = [(0, .112), (.128, .112), (.160, .130), (.172, .19), (.180, .27), (.194, .36), (.193, .42), (.168, .475), (.110, .515), (.05, .530), (0, .532)]
+    root = named('root'); LE = mat('leather', '#7c4132', .62, 0, .3); LD = mat('dark', '#47201a', .7); C = mat('cape', '#1b62c4', .58, 0, .3); CL = mat('fold', '#5da2ee', .55, 0, .3); H = mat('helmet', '#c9cbd8', .32, .20, .6, coat=.35); HG = mat('guard', '#a3a7bb', .42, .15, .5); WH = mat('band', '#e9d6cb', .55); GL = mat('glove', '#6d4030', .65); B = mat('boot', '#4c3a35', .7); SO = mat('sole', '#b5a59f', .7); SH = mat('shaft', '#a9583c', .55, 0, .4); ST = mat('steel', '#b9b6bd', .34, .55, .6); SD = mat('blade', '#8f8d97', .42, .4, .5)
+    LC = mat('hem', '#0c3376', .6)
+    b = named('body', root); prof = [(0, .100), (.150, .100), (.192, .116), (.198, .16), (.194, .24), (.196, .34), (.193, .42), (.168, .475), (.110, .515), (.05, .530), (0, .532)]
     ys = [q[1] for q in prof[1:]]; rs = [q[0] for q in prof[1:]]; R_ = lambda y: float(np.interp(y, ys, rs))
-    lathe(prof, LE, b, S(1, 1, .88), 46, 60); [torus(R_(y)+.002, .0075, LD, b, T(0, y, 0)@S(1, 1.1, .88), 38, 5) for y in (.140, .222, .285)]
-    sheet(84, lambda a: .538, lambda a: .225+.27*(abs(a)/1.47)**1.7, lambda a, y: R_(y)+.013, C, b, R('y', 180), .014, 30, 8, .88, (CL, .009))
+    lathe(prof, LE, b, S(1, 1, .88), 46, 60); [torus(R_(y)+.002, .0075, LD, b, T(0, y, 0)@S(1, 1.1, .88), 38, 5) for y in (.128, .205, .268)]
+    sheet(88, lambda a: .538, lambda a: .345+.10*(abs(a)/1.54)**2.2+.006*math.sin(a*9), lambda a, y: R_(y)+.012, C, b, R('y', 180), .016, 34, 8, .88, (LC, .010)); sheet(80, lambda a: .542, lambda a: .455+.05*(abs(a)/1.4)**2, lambda a, y: R_(y)+.040, CL, b, R('y', 180), .012, 28, 5, .88)
     # the helmet: a dome, a crease round it, and a guard that flares over the neck in flat pieces
     h = named('head', b, T(0, .582, .030)); lathe([(0, .124), (.028, .121), (.056, .108), (.078, .084), (.091, .050), (.094, .018), (.094, -.012), (0, -.012)], H, h, None, 28, 60); lathe([(.091, .022), (.102, .014), (.102, 0), (.093, -.008)], HG, h, None, 28, 50)
     v = []; n = 10
@@ -37,7 +38,7 @@ def knight():
     sheet(54, lambda a: .004, lambda a: -.045-.040*max(0, 1-abs(a)/.9), lambda a, y: .101, HG, h, None, .010, 14, 3, 1); ball(.078, LD, h, T(0, -.03, .004), 12)
     a = named('arms', b)
     for k, up, el, ha in ((1, (.160, .425, .0), (.228, .305, -.020), (.190, .232, .078)), (-1, (-.160, .425, .0), (-.232, .310, -.020), (-.200, .230, .075))):
-        ball(1, LE, a, T(up[0], up[1]+.014, up[2])@S(.072, .066, .082), 16); limb(up, el, .062, .052, LE, a, None, 12); d = np.array(ha, float)-np.array(el, float); d /= np.linalg.norm(d); e = np.array(el, float); limb(el, ha, .046, .046, GL, a, None, 12); cyl(.066, .072, .052, WH, a, T(*(e+d*.012))@Matrix_to(d), 14, .010); torus(.066, .008, LD, a, T(*(e+d*.010))@Matrix_to(d), 14, 5); ball(.056, GL, a, T(*ha), 12)
+        ball(1, LE, a, T(up[0], up[1]+.014, up[2])@S(.072, .066, .082), 16); limb(up, el, .062, .052, LE, a, None, 12); d = np.array(ha, float)-np.array(el, float); d /= np.linalg.norm(d); e = np.array(el, float); limb(el, ha, .046, .046, GL, a, None, 12); cyl(.070, .076, .058, WH, a, T(*(e+d*.022))@Matrix_to(d), 14, .012); ball(.058, GL, a, T(*ha), 12)
     p = named('spear', a, T(-.205, .222, .080)); limb((0, 0, -.42), (0, 0, .46), .026, .023, SH, p, None, 10); ball(.039, ST, p, T(0, 0, -.45), 14); cyl(.032, .032, .055, ST, p, T(0, 0, -.415)@R('x', 90), 12); cyl(.030, .030, .060, ST, p, T(0, 0, .43)@R('x', 90), 12)
     q = T(0, 0, .47)@R('x', 90); mesh([(-.085, .02, 0), (0, .0, .022), (.085, .02, 0), (0, .0, -.022), (0, .235, 0), (-.066, .085, .008), (.066, .085, .008), (-.066, .085, -.008), (.066, .085, -.008), (0, .09, .026), (0, .09, -.026)], [(0, 1, 9, 5), (1, 2, 6, 9), (5, 9, 4), (9, 6, 4), (2, 3, 10, 8), (3, 0, 7, 10), (8, 10, 4), (10, 7, 4), (0, 5, 7), (2, 8, 6), (5, 4, 7), (6, 8, 4), (0, 3, 2, 1)], SD, p, q)
     for n_, k in (('l', 1), ('r', -1)): t = named('leg'+n_, root, T(k*.080, .130, 0)); boot(t, T(0, -.130, 0), B, SO, .058, .125, .12)
