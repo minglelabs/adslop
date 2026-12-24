@@ -1,0 +1,11 @@
+// plays like the ad and prints what the ad shows next to what the rules do
+const fs=require('fs');let src=fs.readFileSync(__dirname+'/keg.js','utf8');const over=JSON.parse(process.argv[2]||'{}');
+for(const k in over){const re=new RegExp('([ ,;(]|const )'+k+'=(\\[[^\\]]*\\]|-?[\\d.]+)');if(!re.test(src))throw k;src=src.replace(re,(m,a)=>a+k+'='+JSON.stringify(over[k]))}
+const KEG=new Function(src+';return KEG')();
+const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const FR={16.5:-16.7,17:-20.9,17.5:-25.7,18.5:-21.4,19:-19.4,19.5:-17.2,20:-15.9,20.5:-23.2,21:-27.2,21.5:-32.2,22.5:-33,23:-24.4,24:-20.4,25:-17.4,26:-14.4,27:-11.4,28:-8.9,29.5:-8.7,30:-17.4,35.5:-9.9,36:-11.9,36.5:-15.9,37:-19.4,37.5:-23.4,38:-18.7,39:-15.2,40:-11.9,41:-8.9,44.5:-10.2,45:-16.9,45.5:-25.2,46:-23.7,47.5:-19.9,48.5:-17.7,49.5:-13.7,50:-11.9},
+ N={16:1,19:11,46:10,49:28},H1={22.5:6737,23:6439,30:6308,30.5:4479,31:2759,31.5:1029,32:87,33:33},H2={45.6:13529,46:12110,46.5:10339,47:8561,47.5:7023,50:6253,50.5:3806,51:1306,52:1154,54:703,56:250},B1={22.4:106,23:78,24:56,25:35,26:15},B2={28.5:1714,29:1687,29.5:1659,37.5:1531,38:1405,39:1153,40:901,41:649,42:397,43:144,43.5:18};
+const g=new KEG.Keg(mul(5)),out=[];let next=16;const ev=[];
+while(g.t<50&&g.state!=='win'&&g.state!=='lose'){g.tx=KEG.adPlay(g.t);g.update(1/60);for(const e of g.ev)if(['open','shut','slam','down','break','level','king','overrun','flood'].includes(e.k))ev.push((g.t+16).toFixed(1)+' '+e.k+(e.by?':'+e.by:'')+(e.i!==undefined?e.i:''));g.ev.length=0;g.dead.length=0;
+ if(g.t+16>=next-1e-6){const a=next;out.push([a.toFixed(1),(FR[a]||'').toString(),g.front().toFixed(1),(N[a]||'').toString(),g.n+(g.lv>1?'k':''),(H1[a]||'').toString(),g.boss[0].hp|0,g.boss[0].z.toFixed(1),(H2[a]||'').toString(),g.boss[1].hp|0,g.boss[1].z.toFixed(1),(B1[a]||B2[a]||'').toString(),g.k+':'+g.hp,g.gate.on?g.gate.s.toFixed(1):g.gate.gone?'gone':'open',g.N,g.loose.length]);next+=.5}}
+console.log(['ad s','front','mine','men','mine','boss1','mine','z','boss2','mine','z','keg','mine','gate','arrows','loose'].map(s=>s.padStart(7)).join(''));for(const r of out)console.log(r.map(s=>String(s).padStart(7)).join(''));console.log(ev.join(' | '),'END',g.state,(g.t+16).toFixed(1))
