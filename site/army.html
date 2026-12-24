@@ -531,10 +531,12 @@ function build(l){level=l;B1.slab.count=B1.posts.count=B99.slab.count=B99.posts.
  $('lv').textContent=tr('stage',{n:l+1});$('end').style.display='none';ended=false;countS.shown=-1}
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;playing=!self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build(0)}
 function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);e.classList.toggle('win',win);$('endH').textContent=tr(win?'win':'lose');
  $('endP').textContent=win?(game.L.kind==='day'?tr('winDay',{n:game.p.n}):tr('winNight',{kills:game.kills})):tr(game.L.kind==='day'?'loseDay':'loseNight');
  $('endB').textContent=tr(win?(level===LEVELS.length-1?'restart':'next'):'retry');$('endR').style.display=win?'':'none';
- setTimeout(()=>{e.style.display='flex'},win?500:900);parent.postMessage({adslop:win?'win':'lose',l:level},'*');
+ const g=game;setTimeout(()=>{if(game===g)e.style.display='flex'},win?500:900);parent.postMessage({adslop:win?'win':'lose',l:level},'*');
  if(win)[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.2,'triangle',.11),i*110));else[392,330,262,196].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'sawtooth',.07,.9),i*180))}
 
 /* Main loop */
@@ -630,7 +632,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 // #demo plays by itself (for previews); #2 or #demo3 opens that level
-const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[],DEMO=!!H[1];if(DEMO){$('tip').style.display='none';$('start').style.display='none'}
+const H=/^#(demo)?([1-3])?$/.exec(location.hash)||[];let DEMO=!!H[1];if(DEMO){$('tip').style.display='none';$('start').style.display='none'}
 function bestAmp(L){const a=L.amps,w=(MID[1]-MID[0])/a.length;let bi=0;a.forEach((v,i)=>{if(v>a[bi])bi=i});return MID[0]+w*(bi+.5)}
 function demo(g){const p=g.p;if(g.L.kind==='day'){const q=g.nextPair();if(q)g.tx=apply(...q.r,p.n)>=apply(...q.l,p.n)?2.5:-2.5;return}
  // grab +1s, meet the army behind the biggest number gate before it gets close, break the gate, take the +99s

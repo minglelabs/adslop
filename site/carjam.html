@@ -151,7 +151,7 @@ const TAU=Math.PI*2,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(
 const FONT='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
 const PAL=[{car:0xfb8b14,man:0xf59a1e,css:'#fb8b14'},{car:0x2f76e4,man:0x1f88e0,css:'#2f76e4'}];
 let W=0,H=0,dpr=1,fw=0,fh=0;
-let game=null,level=0,intro=-1,parts=[],shake=0,idle=0,endShown=false,readySent=false,firstHint=true,flash=0,wait=0,T=0,shuf=0,seenQi=0;
+let game=null,level=0,intro=-1,parts=[],shake=0,idle=0,endShown=false,readySent=false,firstHint=true,flash=0,wait=0,T=0,shuf=0,seenQi=0,DEMO=false,demoT=0;
 
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc6d0dd);
@@ -310,6 +310,8 @@ function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth||1;H=innerHei
  ov.width=W*dpr;ov.height=H*dpr;ov.style.width=W+'px';ov.style.height=H+'px';if(game)crowd();ren.shadowMap.needsUpdate=true}
 addEventListener('resize',resize);
 function start(l){level=l;game=new Lot(l);parts=[];puffs.length=0;idle=0;wait=0;shuf=0;seenQi=0;endShown=false;$('end').style.display='none';firstHint=true;buildCars();crowd();ren.shadowMap.needsUpdate=true}
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;demoT=1.2;if(self){start(0);intro=0}else{unlock();if(intro<0)start(0)}}
 
 /* sound */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
@@ -338,8 +340,9 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 /* input */
 addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#end'))return;
  if(intro>=0){intro=-1;return}
- const[x,y]=toWorld(e.clientX,e.clientY),id=game.carAt(x,y);if(id<0)return;const n=game.tap(id);idle=0;
- if(n){firstHint=false;engine();navigator.vibrate?.(12);const c=game.cars[id];for(let i=0;i<8;i++)smoke(c.px-Math.cos(c.a)*c.len*.45+(R()-.5)*.6,.2,c.py-Math.sin(c.a)*c.len*.45+(R()-.5)*.6,.15+R()*.12,.5+R()*.3)}});
+ const[x,y]=toWorld(e.clientX,e.clientY),id=game.carAt(x,y);if(id>=0)send(id)});
+function send(id){const n=game.tap(id);idle=0;
+ if(n){firstHint=false;engine();navigator.vibrate?.(12);const c=game.cars[id];for(let i=0;i<8;i++)smoke(c.px-Math.cos(c.a)*c.len*.45+(R()-.5)*.6,.2,c.py-Math.sin(c.a)*c.len*.45+(R()-.5)*.6,.15+R()*.12,.5+R()*.3)}}
 $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 
 function onEvents(){for(const e of game.ev){const c=e.id!=null?game.cars[e.id]:null;
@@ -410,7 +413,8 @@ let last=performance.now(),moved=true;
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;uT.value=T;U=fw/1080;
  if(intro>=0){intro+=dt;if(intro>HOLD+PULL)intro=-1}
  const t=intro>=0?ease(clamp((intro-HOLD)/PULL,0,1)):1;setCam(t);far.visible=intro>=0;
- if(intro<0){game.update(dt);idle+=dt;onEvents();wait=game.walk.length||game.state!=='play'?0:wait+dt}
+ if(intro<0){if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=1.1;const id=game.next();if(id>=0)send(id)}
+  game.update(dt);idle+=dt;onEvents();wait=game.walk.length||game.state!=='play'?0:wait+dt}
  if(shake>0){camera.position.x+=(R()-.5)*shake*1.6;camera.position.z+=(R()-.5)*shake*1.6;shake=Math.max(0,shake-dt)}
  drawCars(dt);drawLine(dt);drawPuffs(dt);
  tints.forEach((m,i)=>{const k=game.slots[i],c=k>=0?game.cars[k]:null;m.visible=!!c&&c.st==='drive';if(m.visible)m.material.color.setHex(PAL[c.col].car)});
@@ -420,7 +424,7 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);rain(dt);
  if(intro>=0){if(intro>.2&&intro<HOLD+.15){const[x,z]=game.spot(0),[sx,sy]=scr(x+.12,1.5,z);shout(sx+20*U,sy,clamp((intro-.2)*5,0,1)*clamp((HOLD+.15-intro)*7,0,1)*(1+Math.sin(intro*14)*.02))}
   if(intro>HOLD+.9)firstTip(clamp((intro-HOLD-.9)*5,0,1))}
- else{const on=game.state==='play'&&game.left()>0;if(on)frontArrow();faces();drawParts(dt);hud();clockHud();
+ else{const on=game.state==='play'&&game.left()>0&&!DEMO;if(on)frontArrow();faces();drawParts(dt);hud();clockHud();
   if(level===0&&game.qi===0&&on)firstTip(1);
   if(on&&(firstHint||idle>4)){const id=game.next();if(id>=0){const c=game.cars[id],[x,y]=scr(c.px,.8,c.py);hand(x,y)}}
   if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?1:1.2))showEnd()}

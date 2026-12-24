@@ -11,26 +11,7 @@ for(const mode of['best','random','worst'])for(const l of[0,3]){let w=0;for(let 
 // ice river runs in its own page: a bot breaks ice, gets steaks cut and feeds the crowd until the gate opens
 {const s=require('fs').readFileSync('site/ice.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
-function bot(g){const p=g.p,b=g.bot||(g.bot={ph:'ice'});
- const pad=g.pads.find(q=>g.open(q)&&g.cash>=Math.min(q.cost-q.paid,CASH_CAP)&&(q.id!=='gate'||g.pads.filter(x=>x.id!=='gate').every(x=>x.done)));
- if(b.ph==='ice'&&p.steak>0)b.ph='serve';
- if(b.ph==='ice'&&p.fish>=p.cap)b.ph='drop';
- if(b.ph==='drop'&&p.fish===0)b.ph=g.steaks>0||g.drop>0||g.tableQ>0?'steak':'ice';
- if(b.ph==='steak'&&(p.steak>=p.scap||(g.steaks===0&&g.drop===0&&g.tableQ===0&&g.chop<=0)))b.ph=p.steak?'serve':'ice';
- if(b.ph==='serve'&&p.steak===0)b.ph='cash';
- if(b.ph==='cash'&&(g.pile===0||g.cash>=CASH_CAP))b.ph=pad?'pad':'ice';
- if(b.ph==='ice'&&g.pile>40&&g.cash<CASH_CAP)b.ph='cash';
- if(b.ph==='ice'&&pad)b.ph='pad';
- if(b.ph==='pad'&&!pad)b.ph='ice';
- let T,stop=.4;
- if(b.ph==='ice'){const L=g.loose.find(f=>f.x<-3);T=L||g.blocks.filter(x=>x.z>-12).sort((a,c)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-c.x,p.z-c.z))[0];stop=L?.2:0;if(T&&!L&&Math.max(Math.abs(T.x-p.x),Math.abs(T.z-p.z))<T.h+.8){g.jx=g.jz=0;return}}
- else T=b.ph==='drop'?SPOT.drop:b.ph==='steak'?SPOT.steak:b.ph==='serve'?SPOT.mat:b.ph==='cash'?SPOT.cash:pad;
- if(!T){g.jx=g.jz=0;return}const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);
- if(d>stop){g.jx=dx/d;g.jz=dz/d;
-  // go around the fence corner between the camp and the upstream river
-  if(p.x<-3&&T.x>-3&&p.z<-6){g.jx=0;g.jz=1}}else g.jx=g.jz=0}
-
-for(let k=0;k<3;k++){const g=new River();let t=0;while(g.state==='play'&&t<600){bot(g);g.update(1/60);t+=1/60}
+for(let k=0;k<3;k++){const g=new River();let t=0;while(g.state==='play'&&t<600){BOT(g);g.update(1/60);t+=1/60}
  console.log('ice run',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'bought',g.pads.filter(q=>q.done).map(q=>q.id).join(','))}
 `)()}
 // save the king: a bot swaps the tiles that open the cheapest way down; doing nothing must lose
@@ -42,14 +23,7 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
 // castle runs in its own page: a bot picks up coins and buys every pad in order; the late game is meant to be close, so the bot only has to win some runs; standing still must lose
 {const s=require('fs').readFileSync('site/castle.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
-function bot(g){const p=g.p,q=g.pads.find(q=>!q.done);let T=null;
- if(q&&g.coins>=q.cost-q.paid)T=q;
- else{const c=g.drops.filter(c=>c.t>.45).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];T=c||{x:-1.5,z:3.6}}
- // walk around the right end of the stone wall when it is in the way
- const[a,b]=WALL,side=o=>Math.sign((b[0]-a[0])*(o.z-a[1])-(b[1]-a[1])*(o.x-a[0]));
- if(side(p)!==side(T)&&(p.x<-1.4||T.x<-1.4)&&Math.hypot(p.x+1.2,p.z-1.9)>.7)T={x:-1.2,z:1.9};
- const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d;g.jz=dz/d}else g.jx=g.jz=0}
-const R=Math.random;let wins=0;for(let k=0;k<5;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Castle();let t=0;while(g.state==='play'&&t<600){bot(g);g.update(1/60);t+=1/60}
+const R=Math.random;let wins=0;for(let k=0;k<5;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Castle();let t=0;while(g.state==='play'&&t<600){BOT(g);g.update(1/60);t+=1/60}
  console.log('castle run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}Math.random=R;if(!wins)throw new Error('castle bot never won')
 {const g=new Castle();let t=0;while(g.state==='play'&&t<400){g.update(1/60);t+=1/60}console.log('castle idle',g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp);if(g.state!=='lose')throw new Error('castle must be lost without towers')}
 `)()}
@@ -82,13 +56,9 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
 `)()}
 // horde runs in its own page: a bot pays for each pad as soon as it can, picks up coins it can reach and waits behind the gate; it must win most runs, a slow bot still some; standing still must lose
 {const s=require('fs').readFileSync('site/horde.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Horde,sea,GC,GN}=new Function(s+';return{Horde,sea,GC,GN}')();
- const bot=(g,skill)=>{const p=g.p,q=g.pads.find(q=>q.vis&&!q.done);let T;
-  if(q&&g.coins>=q.cost-q.paid)T=q;else T=g.drops.filter(c=>c.t>.4&&!sea(c.x,c.z)&&c.x<5).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0]||{x:-2.4,z:-4.4};
-  const side=o=>(o.x-GC[0])*GN[0]+(o.z-GC[1])*GN[1]>0;if(side(p)!==side(T)&&Math.hypot(p.x-GC[0],p.z-GC[1])>1)T={x:GC[0],z:GC[1]};
-  const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d*skill;g.jz=dz/d*skill}else g.jx=g.jz=0};
+ const{Horde,BOT}=new Function(s+';return{Horde,BOT}')();
  const R=Math.random;for(const[skill,need]of[[1,3],[.55,1]]){let wins=0;for(let k=0;k<4;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Horde();let t=0;
-  while(g.state==='play'&&t<400){bot(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
+  while(g.state==='play'&&t<400){BOT(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
  Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
 // the cannon shooter runs in its own page (site/shooter.html), each map's rules in one object.
@@ -147,18 +117,7 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
 // net-the-tuna runs in its own page: a bot nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, collects the belt's cash, then fills the soup pot; like the ad there is no way to lose, so doing nothing just goes on
 {const s=require('fs').readFileSync('site/net.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 new Function(s+`
-function go(g,x,z){const p=g.p,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);g.jx=d>.15?dx/d:0;g.jz=d>.15?dz/d:0}
-function bot(g){const p=g.p,cap=NETS[g.lvl].cap,pad=g.pads.find(q=>g.open(q)&&g.cash>=q.cost-q.paid),S=SPOT.steak;
- if(p.steak>0&&p.steak<SCAP&&g.steaks>0&&g.near(p,S,.9))return go(g,p.x,p.z);
- if(p.steak>0){if(!g.gateOpen)return go(g,SPOT.serve.x,SPOT.serve.z);if(p.x<4)return go(g,4.1,GATE.z);if(p.x<5.6&&Math.abs(p.z-GATE.z)>.3)return go(g,p.x,GATE.z);return go(g,6.5,-.6)}
- if(g.pile>0&&p.load===0&&p.x<4)return go(g,SPOT.cash.x,SPOT.cash.z);
- if(p.x>4.6)return go(g,Math.abs(p.z-GATE.z)>.3?5.6:3.6,GATE.z);
- if(p.net&&p.load>0&&(p.load>=cap||p.x>RIVER.x1))return go(g,-.2,1.4);
- if(pad&&p.load===0)return go(g,pad.x,pad.z);
- if(!p.net&&(g.hopper>0||g.steaks>=(g.helpers.length?6:1)))return go(g,S.x-.5,S.z+.3);
- if(p.net&&p.load===0&&g.steaks>=(g.helpers.length?6:1)&&g.hopper===0)return go(g,S.x-.5,S.z+.3);
- go(g,-4.8+Math.sin(g.t)*.8,-.6+Math.cos(g.t*.7))}
-for(let k=0;k<3;k++){const g=new Catch();let t=0;while(g.state==='play'&&t<900){bot(g);g.update(1/60);g.ev.length=0;t+=1/60}
+for(let k=0;k<3;k++){const g=new Catch();let t=0;while(g.state==='play'&&t<900){BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('net bot',k,g.state,'t='+t.toFixed(0)+'s','fed',g.fed,'soup',g.soup,'cash',g.cash);if(g.state!=='win')throw new Error('net bot broken')}
 {const g=new Catch();let t=0;while(g.state==='play'&&t<300){g.update(1/60);g.ev.length=0;t+=1/60}console.log('net idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='play')throw new Error('net idle broken')}
 `)()}

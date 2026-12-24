@@ -511,6 +511,8 @@ function finish(win){const e=$('end'),h=$('endH'),w=tr(win?'win':'lose');e.style
  $('rank').textContent=win?'S':'D';$('endP').textContent=tr(win?'winP':'loseP');$('endB').textContent=tr(win?'again':'retry');$('tip').style.opacity=0;
  if(!win)cv.classList.add('gray');parent.postMessage({adslop:win?'win':'lose',l:1},'*')}
 $('endB').addEventListener('click',()=>{build();playing=true});
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build();playing=true}
 
 /* ---- one step: move the game on, play what happened, put everything in its place ---- */
 let last=0,clock=0,camAB=0,camBC=0,camX=0,shake=0,readySent=false,slamDone=false,recoil=0,slashT=0,chipT=0,sqT=0,hitT=0,stepT=0,swing=0,heat=0,roar=0,bladeYaw=Math.PI/2;
@@ -610,7 +612,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);
  if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
  requestAnimationFrame(frame)}
 // #demo plays by itself (for previews)
-const DEMO=/^#demo/.test(location.hash);if(DEMO){$('tip').style.display='none';$('start').style.display='none';playing=true}
+let DEMO=/^#demo/.test(location.hash);if(DEMO){$('tip').style.display='none';$('start').style.display='none';playing=true}
 build();requestAnimationFrame(frame);
 </script>
 </body>

@@ -183,6 +183,11 @@ class Horde{
  purge(x,z,r){const at=[];for(const f of this.foes)if(f.hp>0&&Math.hypot(f.x-x,f.z-z)<r){this.kill(f,'tower');at.push([f.x,f.z])}this.ev.push({k:'purge',x,z,r,at})}
  harm(n,f){this.hp-=n;this.ev.push({k:'harm',n,x:f.x,z:f.z});if(this.hp<=0){this.hp=0;this.state='lose';this.ev.push({k:'lose'})}}
 }
+/* Plays by itself: pays for each pad as soon as it can, picks up the coins it can reach and waits behind the gate. skill: how fast it walks. */
+const BOT=(g,skill=1)=>{const p=g.p,q=g.pads.find(q=>q.vis&&!q.done);let T;
+ if(q&&g.coins>=q.cost-q.paid)T=q;else T=g.drops.filter(c=>c.t>.4&&!sea(c.x,c.z)&&c.x<5).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0]||{x:-2.4,z:-4.4};
+ const side=o=>(o.x-GC[0])*GN[0]+(o.z-GC[1])*GN[1]>0;if(side(p)!==side(T)&&Math.hypot(p.x-GC[0],p.z-GC[1])>1)T={x:GC[0],z:GC[1]};
+ const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d*skill;g.jz=dz/d*skill}else g.jx=g.jz=0};
 if(typeof module!=='undefined')module.exports={Horde};
 
 </script>
@@ -437,7 +442,7 @@ function noise(v=.12,d=.08,hp=800,type='highpass'){if(!ac)return;const b=ac.crea
 const snd={coin:0,shot:0,die:0,harm:0,hit:0,march:0};
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer */
-let game,touch=null,started=false,playing=false;const keys=new Set();
+let game,touch=null,started=false,playing=false,DEMO=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx;game.jz=dy}
 // sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
 // so the game waits behind a "tap to start" button and every touch tries again.
@@ -466,6 +471,8 @@ function build(){for(const v of towerV.values())scene.remove(v.g);towerV.clear()
  game=new Horde();townT=duskT=0;fence.visible=true;seaFill();for(const q of game.pads)if(q.vis)padMesh(q);
  $('end').style.display='none';$('end').classList.remove('won');$('win').classList.remove('on');$('coins').style.opacity=1;$('hp').style.display='none';hpShow();ended=false;camAt.set(clamp(game.p.x,-5,2)-.3,0,Z(clamp(game.p.z,-7.5,3))+2.7)}
 $('endB').onclick=()=>build();
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').classList.remove('wait')}build();playing=true}
 function hpShow(){const f=Math.max(0,game.hp)/HALL_HP,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low'}
 // a win shows the town rising, dusk and the lit village for a good while before the card comes up over it
 function finish(win){if(ended)return;ended=true;const g=game;$('endH').textContent=tr(win?'win':'lose');$('end').classList.toggle('won',win);
@@ -479,7 +486,7 @@ function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h);c
 addEventListener('resize',resize);resize();
 const turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
 let last=performance.now(),clock=0,readySent=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing)g.update(dt);for(const k in snd)snd[k]-=dt;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}for(const k in snd)snd[k]-=dt;
  for(const e of g.ev){
   if(e.k==='shot'){streak(e.x,Z(e.z),e.tx,Z(e.tz));heroV.kick=1;if(snd.shot<=0){snd.shot=.05;sfx(rnd(520,600),.06,'triangle',.045,.45);noise(.04,.04,2200)}}
   if(e.k==='die'){ghost(e.x,Z(e.z));bit(e.x,Z(e.z),.12);if(snd.die<=0){snd.die=.06;noise(.05,.05,900)}}

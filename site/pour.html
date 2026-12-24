@@ -151,7 +151,7 @@ const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0
 /* Drawing, in the ad's look: a daytime autumn road above, brown rock below, small figures in pixel art and everything in the cave with a dark outline. The scenery and the pipe
    never change, so they are painted once into a picture. The figures are built from little rectangles in sprite(), which also puts the outline round them. */
 const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k;
-const DEMO=location.hash==='#demo';
+let DEMO=location.hash==='#demo';
 let S=1,OX=0,OY=0,DPR=1,bg=null,T=0,FD=0,game,level=0,playing=DEMO,endShown=false,ready=false,parts=[],nums=[],recoil=0,side=0,shake=0,sag=0,flash=[],bigF=0,hugeF=0,toast=null,drag=null,cupA=0,kick=0;const keys=new Set();
 // the ad opens on a close-up of the x555 gate and pulls back to the whole field. t<0: waiting for the tap
 let intro=DEMO?null:{t:-1,hit:false,pic:null};const HITAT=.6,PULL=.75,INTRO=2.1,ZOOM=3;
@@ -438,6 +438,8 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 const swap=k=>{if(parent!==window)parent.postMessage({adslop:'game',k},'*');else location.href='/p/'+k+location.search};
 $('start').addEventListener('click',e=>{unlock();const b=e.target.closest('[data-k]');if(b){if(b.dataset.k!=='pour')swap(b.dataset.k);return}$('start').style.display='none';if(intro)intro.t=0;else playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
+// for the home page's feed (frame.js): start over, played by itself with the close-up first, or by the player. A close-up that is running goes on
+function feed(self){DEMO=self;if(!self)unlock();if(self||!intro){start(0);playing=!self}if(self){intro={t:0,hit:false,pic:null};intro.pic=closeUp()}}
 // drag anywhere: the cup follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.
 addEventListener('pointerdown',e=>{if(!(playing||(intro&&intro.t>=0))||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.55:.85}});
 addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)game.tx=clamp(drag.tx+(e.clientX-drag.x)/S*drag.k,XMIN,X1-14)});

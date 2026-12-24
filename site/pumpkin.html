@@ -491,7 +491,7 @@ function particles(dt){for(let i=0;i<420;i++){const p=chips[i];if(p.on){p.t+=dt;
  for(const p of puffs)if(p.on){p.t+=dt;const k=p.t/p.life;if(k>=1){p.on=false;p.s.visible=false;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.s.position.set(p.x,-p.y,p.z);p.s.scale.setScalar(p.size+p.grow*p.t);p.s.material.opacity=p.op*(1-k)*Math.min(1,k*8)}}
 
 let combo=0,drops=0,creakT=0,hissT=2,game=null,level=0,intro=0,shake=0,idle=0,lastPop=-9,endShown=false,readySent=false,firstHint=true,anim=null,hint=null,down=null,picked=-1,demoT=0;
-const DEMO=/^#demo/.test(location.hash);
+let DEMO=/^#demo/.test(location.hash);
 function start(l){level=l;game=new Board(l);idle=0;endShown=false;anim=null;hint=null;picked=-1;lastP0=lastWall=-1;$('end').style.display='none';cv.classList.remove('dim');firstHint=l===0}
 start(0);
 
@@ -544,6 +544,8 @@ addEventListener('pointermove',e=>{if(!down)return;const x=(e.clientX-ox)/sc,y=(
  const j=Math.abs(dx)>Math.abs(dy)?(dx>0?(c<B.c-1?i+1:-1):(c>0?i-1:-1)):(dy>0?(r<B.r-1?i+B.c:-1):(r>0?i-B.c:-1));if(j>=0)trySwap(i,j)});
 addEventListener('pointerup',()=>{down=null});addEventListener('pointercancel',()=>{down=null});
 $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
+// for the home page's feed (frame.js): start over, played by itself or by the player. An opening that is running goes on
+function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(intro<0)start(0)}
 
 function onEvents(){for(const e of game.ev){
  if(e.k==='pop'){e.cells.forEach((i,n)=>{const[x,y]=cellXY(i),c=SK.chips[e.types[n]];for(let m=0;m<9;m++)chip(x+(R()-.5)*18,y+(R()-.5)*18,c[m%3]);smoke(x,y,10,16,90,.28,.6,0xffffff)});
