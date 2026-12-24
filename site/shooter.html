@@ -827,7 +827,7 @@ const MENU=[{k:'cannon',maps:['sand','cliff','snow','gorge','fork','keg']}];
 const MODES={},made={};
 let cur=null,curKey='',curMap=0,playing=false,started=false,drag=null,endN=0;const keys=new Set();
 // ?m=cannon opens that mode behind "tap to start"; ?m=cannon.2 or #2 opens its second map; #demo plays by itself (for previews)
-const[ASK,ASKMAP]=(()=>{try{return(new URLSearchParams(location.search).get('m')||'').split('.')}catch{return['']}})(),H=/^#(demo)?([1-9])?$/.exec(location.hash)||[],DEMO=!!H[1];
+const[ASK,ASKMAP]=(()=>{try{return(new URLSearchParams(location.search).get('m')||'').split('.')}catch{return['']}})(),H=/^#(demo)?([1-9])?$/.exec(location.hash)||[];let DEMO=!!H[1];
 
 /* Sound: every sound is made here from sine waves and noise. A mode keeps its own buffers: sounds(()=>{BUF.name=mkBuf(...)}) makes them once sound is on, playBuf(BUF.name) plays one. */
 let ac=null,out=null;const SOUNDS=[];
@@ -864,6 +864,8 @@ for(const m of MENU){const s=document.createElement('section'),row=document.crea
  s.append(row);$('pickL').append(s)}
 $('lv').onclick=$('endM').onclick=()=>pick(true);$('pickX').onclick=()=>pick(false);
 $('start').addEventListener('click',()=>{unlock();go()});
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1}$('tip').style.display=self?'none':'';cur.build(curMap);playing=true}
 
 /* The end screen. A mode calls showEnd({win,text,main,retry,delay}); its again(next) starts the next map or the same one. */
 function showEnd(o){const e=$('end'),n=endN;e.classList.toggle('lose',!o.win);e.classList.toggle('win',!!o.win);$('endH').textContent=tr(o.win?'win':'lose');$('endP').textContent=o.text;$('endB').textContent=o.main;$('endR').style.display=o.retry?'':'none';
@@ -883,7 +885,7 @@ addEventListener('resize',resize);
 let last=performance.now(),readySent=false;
 function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(cur){cur.frame(dt);renderer.render(cur.scene,cur.camera)}
- if(!readySent){readySent=true;parent.postMessage({adslop:'ready'},'*')}
+ if(!readySent&&(cur||!MODES[ASK])){readySent=true;parent.postMessage({adslop:'ready'},'*')}   // a map asked for in the address is ready once its pictures are there
  requestAnimationFrame(loop)}
 
 const stab=(t,j)=>.11*Math.max(0,Math.sin(t*17+j*40));   // how far a front man lunges at the man before him

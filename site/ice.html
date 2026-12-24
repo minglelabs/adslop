@@ -140,6 +140,25 @@ class River{
   if(q.id==='belt')this.belt=true;
   if(q.id==='gate')this.winT=2.6}
 }
+/* Plays by itself: breaks ice, has the fish cut, feeds the crowd and buys whatever the cash in hand pays for, the gate last. */
+const BOT=g=>{const p=g.p,b=g.bot||(g.bot={ph:'ice'});
+ const pad=g.pads.find(q=>g.open(q)&&g.cash>=Math.min(q.cost-q.paid,CASH_CAP)&&(q.id!=='gate'||g.pads.filter(x=>x.id!=='gate').every(x=>x.done)));
+ if(b.ph==='ice'&&p.steak>0)b.ph='serve';
+ if(b.ph==='ice'&&p.fish>=p.cap)b.ph='drop';
+ if(b.ph==='drop'&&p.fish===0)b.ph=g.steaks>0||g.drop>0||g.tableQ>0?'steak':'ice';
+ if(b.ph==='steak'&&(p.steak>=p.scap||(g.steaks===0&&g.drop===0&&g.tableQ===0&&g.chop<=0)))b.ph=p.steak?'serve':'ice';
+ if(b.ph==='serve'&&p.steak===0)b.ph='cash';
+ if(b.ph==='cash'&&(g.pile===0||g.cash>=CASH_CAP))b.ph=pad?'pad':'ice';
+ if(b.ph==='ice'&&g.pile>40&&g.cash<CASH_CAP)b.ph='cash';
+ if(b.ph==='ice'&&pad)b.ph='pad';
+ if(b.ph==='pad'&&!pad)b.ph='ice';
+ let T,stop=.4;
+ if(b.ph==='ice'){const L=g.loose.find(f=>f.x<-3);T=L||g.blocks.filter(x=>x.z>-12).sort((a,c)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-c.x,p.z-c.z))[0];stop=L?.2:0;if(T&&!L&&Math.max(Math.abs(T.x-p.x),Math.abs(T.z-p.z))<T.h+.8){g.jx=g.jz=0;return}}
+ else T=b.ph==='drop'?SPOT.drop:b.ph==='steak'?SPOT.steak:b.ph==='serve'?SPOT.mat:b.ph==='cash'?SPOT.cash:pad;
+ if(!T){g.jx=g.jz=0;return}const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);
+ if(d>stop){g.jx=dx/d;g.jz=dz/d;
+  // go around the fence corner between the camp and the upstream river
+  if(p.x<-3&&T.x>-3&&p.z<-6){g.jx=0;g.jz=1}}else g.jx=g.jz=0};
 if(typeof module!=='undefined')module.exports={River};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -371,7 +390,7 @@ const SND={hit(){noise(.07,.05,2500);sfx(rnd(1800,2400),.03,'triangle',.02)},
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer. Screen directions are turned to match the tilted camera. */
 const YAW=-.62,cy=Math.cos(YAW),sy=Math.sin(YAW);
-let game,touch=null,started=false,playing=false;const keys=new Set();
+let game,touch=null,started=false,playing=false,DEMO=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx*cy+dy*sy;game.jz=-dx*sy+dy*cy}
 function begin(){audioOn();if(!started){started=true;$('tip').style.opacity=0}}
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,audioOn,{passive:true});
@@ -387,17 +406,19 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* Start or restart */
 let shake=0,eat=0,chopT=0,shownCash=0,whiteT=0;
-function build(){fallFence.visible=false;syncCash(0);for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
+function build(){for(const f of fliers)put(f.o,f.kind);fliers.length=0;for(const o of looseV.values())put(o,'fish');looseV.clear();fallFence.visible=false;syncCash(0);for(const v of blockV.values())scene.remove(v.g);blockV.clear();for(const h of helperV)scene.remove(h.g);helperV.length=0;
  for(const v of padV.values())scene.remove(v.g);padV.clear();game=new River();for(const b of game.blocks){const v=blockMesh(b);v.g.scale.setScalar(1)}
  for(const p of game.pads)padMesh(p);beltVA.visible=beltVB.visible=false;pot.visible=false;potLight.intensity=0;gateL.rotation.y=gateR.rotation.y=0;lock.visible=true;
  $('end').style.display='none';$('white').style.opacity=0;whiteT=0;syncPack('',0)}
 $('endB').onclick=()=>build();
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){audioOn();started=false;$('tip').firstElementChild.textContent=tr('tip');$('tip').style.opacity=1}build();playing=true}
 
 function onUnlock(e){sfx(520,.12,'triangle',.08,2);setTimeout(()=>sfx(780,.2,'triangle',.08,1.5),90);burst(e.x,.4,e.z,26,mats.green,3,.16,.8,6);shake=.25;
  if(e.id==='hire')for(const h of game.helpers){const v=hammers(person(mats.helper,mats.helperD,{hood:mats.helperD,beard:true}));v.g.scale.setScalar(.92);v.g.position.set(h.x,0,h.z);helperV.push(v);burst(h.x,.5,h.z,12,mats.fur,2,.2,.6,4)}
  if(e.id==='belt'){beltVA.visible=beltVB.visible=true;beltVA.scale.setScalar(.01);beltVB.scale.setScalar(.01)}
  if(e.id==='gate'){pot.visible=true;pot.scale.setScalar(.01)}}
-function finish(){$('white').style.opacity=1;setTimeout(()=>{$('endP').textContent=tr('winP',{n:game.fed});$('end').style.display='flex'},1300);
+function finish(){const g=game;$('white').style.opacity=1;setTimeout(()=>{if(game!==g)return;$('endP').textContent=tr('winP',{n:game.fed});$('end').style.display='flex'},1300);
  parent.postMessage({adslop:'win'},'*');sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}
 
 /* Main loop */
@@ -409,7 +430,7 @@ function animPerson(v,a,dt,t){v.g.position.set(a.x,0,a.z);const turn=((a.face-v.
  const on=a.spin?1:.01;v.spin.scale.setScalar(v.spin.scale.x+(on-v.spin.scale.x)*Math.min(1,dt*12));if(a.spin){v.spin.rotation.y-=dt*17;v.sw.material.opacity=.45+Math.sin(t*30)*.1}
  v.arms[0].rotation.z=a.spin?-1.45:-.2+sw*.1;v.arms[1].rotation.z=a.spin?1.45:.2-sw*.1;v.arms[0].rotation.x=v.arms[1].rotation.x=a.spin?0:-sw*.5}
 let last=performance.now(),clock=0,readySent=false;
-let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing)g.update(dt);if(p.spin&&g.state==='play'){whT-=dt;if(whT<=0){whT=.26;SND.whoosh()}}if(fallFence.scale.y<1)fallFence.scale.y=Math.min(1,fallFence.scale.y+dt*3);
+let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}if(p.spin&&g.state==='play'){whT-=dt;if(whT<=0){whT=.26;SND.whoosh()}}if(fallFence.scale.y<1)fallFence.scale.y=Math.min(1,fallFence.scale.y+dt*3);
  const heroPos=()=>V(p.x,1.6+heroV.shown.length*(heroV.kind==='fish'?.26:.1),p.z);
  for(const e of g.ev){
   if(e.k==='spawn'){const b=g.blocks[g.blocks.length-1];if(b&&!blockV.has(b.id))blockMesh(b)}

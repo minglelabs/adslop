@@ -134,6 +134,18 @@ class Catch{
   if(q.id==='gate')this.gateOpen=true;
   if(q.id==='lock'&&!this.winT)this.winT=1.6}
 }
+/* Plays by itself: nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, collects the belt's cash, then fills the soup pot. */
+const GO=(g,x,z)=>{const p=g.p,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);g.jx=d>.15?dx/d:0;g.jz=d>.15?dz/d:0};
+const BOT=g=>{const p=g.p,cap=NETS[g.lvl].cap,next=g.pads.find(q=>g.open(q)),pad=next&&g.cash>=next.cost-next.paid?next:null,S=SPOT.steak;
+ if(p.steak>0&&p.steak<SCAP&&g.steaks>0&&g.near(p,S,.9))return GO(g,p.x,p.z);
+ if(p.steak>0){if(!g.gateOpen)return GO(g,SPOT.serve.x,SPOT.serve.z);if(p.x<4)return GO(g,4.1,GATE.z);if(p.x<5.6&&Math.abs(p.z-GATE.z)>.3)return GO(g,p.x,GATE.z);return GO(g,6.5,-.6)}
+ if(next&&!pad&&g.pile>0&&p.load===0&&p.x<4)return GO(g,SPOT.cash.x,SPOT.cash.z);   // the belt never stops paying: only fetch what the next purchase still lacks
+ if(p.x>4.6)return GO(g,Math.abs(p.z-GATE.z)>.3?5.6:3.6,GATE.z);
+ if(p.net&&p.load>0&&(p.load>=cap||p.x>RIVER.x1))return GO(g,-.2,1.4);
+ if(pad&&p.load===0)return GO(g,pad.x,pad.z);
+ if(!p.net&&(g.hopper>0||g.steaks>=(g.helpers.length?6:1)))return GO(g,S.x-.5,S.z+.3);
+ if(p.net&&p.load===0&&g.steaks>=(g.helpers.length?6:1)&&g.hopper===0)return GO(g,S.x-.5,S.z+.3);
+ GO(g,-4.8+Math.sin(g.t)*.8,-.6+Math.cos(g.t*.7))};
 if(typeof module!=='undefined')module.exports={Catch};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -384,7 +396,7 @@ const SND={catch(big){if(!every('c',.045))return;noise(.06,.09,0,1400);sfx(rnd(4
  win(){[660,880,990,1320].forEach((f,i)=>setTimeout(()=>sfx(f,.25,'triangle',.08),i*150))},warn(){for(let i=0;i<3;i++)setTimeout(()=>{sfx(880,.12,'square',.04);sfx(660,.16,'square',.03)},i*230)}};
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer. Screen directions are turned to match the tilted camera. */
-let game,touch=null,started=false,playing=false;const keys=new Set();
+let game,touch=null,started=false,playing=false,DEMO=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx*cy+dy*sy;game.jz=-dx*sy+dy*cy}
 function begin(){audioOn();if(!started){started=true;$('tip').style.opacity=0}}
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,audioOn,{passive:true});
@@ -408,6 +420,8 @@ function build(){for(const h of helperV){scene.remove(h.g);scene.remove(h.net.g)
  for(const N of heroNets){N.g.position.set(game.p.x,0,game.p.z);N.key='-';N.b.rotation.x=0}
  $('end').style.display='none';$('white').style.opacity=0;wasFull=false}
 $('endB').onclick=()=>{build();if(started)$('tip').style.opacity=0};
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){audioOn();started=false;$('tip').style.opacity=1}build();playing=true}
 function finish(){const g=game;$('white').style.opacity=1;setTimeout(()=>{if(game!==g)return;$('endH').textContent=tr('win');$('endP').textContent=tr('winP',{n:g.fed});$('end').style.display='flex'},1200);parent.postMessage({adslop:'win'},'*');SND.win()}
 
 /* Main loop */
@@ -427,7 +441,7 @@ function animPerson(v,a,dt,t,arms){const wet=a.x<RIVER.x1-.05;v.y+=((wet?-.36:DY
 function netPose(N,a,carried,dt){const wet=a.nx<RIVER.x1-.1,over=carried&&a.load>0&&a.nx>PIT.x0-.7&&a.nx<PIT.x1+.7&&a.nz>PIT.z0-.6&&a.nz<PIT.z1+.6;
  if(carried)placeNet(N,over?PX:a.nx,wet?-.16:DY+.05,over?clamp(a.nz,PIT.z0+N.R*.8,PIT.z1-N.R*.8):a.nz,a.face,dt,over?1.35:0);else placeNet(N,SPOT.rest.x,DY+.05,SPOT.rest.z,-1.1,dt,0)}
 let last=performance.now(),clock=0,readySent=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing)g.update(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}
  for(const e of g.ev){
   if(e.k==='catch'){burst(e.x,.15,e.z,e.big?8:3,mats.foam,2.2,.1,.45,3.4);if(e.who===p||Math.random()<.35)SND.catch(e.big)}
   if(e.k==='fall'){overFall(e.x,e.big);if(Math.random()<.05)SND.splash()}

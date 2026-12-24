@@ -178,7 +178,7 @@ const DK=COL.map(c=>mix(c,-.4));
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 const E=(x,y,rx,ry=rx,c=g)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()},clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=u=>u*u*(3-2*u);
 
-const DEMO=location.hash==='#demo';
+let DEMO=location.hash==='#demo';
 let game,level=0,playing=DEMO,T=0,parts=[],idle=0,tapped=0,endShown=false,lastPull=0,alarm=0,waveFirst=1e9,waveT=0,seen=0,ready=false,fireT=0,fullT=0,hintId=-1,demoT=0,ropeDirty=true;
 let W=0,H=0,S=1,OX=0,OY=0,LX=0,dpr=1,glow=[];
 const lv=()=>Math.min(game.l,1),BG=['#f8dfd2','#f4c869'];   // BG = the ground beyond the board, per scene
@@ -484,6 +484,8 @@ for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydow
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>start(game.state==='win'?level+1:level));
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;demoT=0;if(!self)unlock();start(0);playing=true}
 cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const id=game.blockAt(...ground((e.clientX-LX-OX)/S,(e.clientY-OY)/S,BH*.7));if(id>=0){game.tap(id);idle=0;hintId=-1;tapped++}});
 
 if(DEMO)$('start').style.display='none';

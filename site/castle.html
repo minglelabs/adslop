@@ -152,6 +152,13 @@ class Castle{
      else{this.towers.push({id:q.id,x:q.x,z:q.z,cd:.6,aim:null});ev.push({k:'build',q})}
      for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after&&(!r.town2||this.townDone)){r.vis=true;ev.push({k:'pad',q:r})}}}}}
 }
+/* Plays by itself: picks up coins and buys every pad in order, walking round the right end of the stone wall when it is in the way. */
+const BOT=g=>{const p=g.p,q=g.pads.find(q=>!q.done);let T=null;
+ if(q&&g.coins>=q.cost-q.paid)T=q;
+ else T=g.drops.filter(c=>c.t>.45).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0]||{x:-1.5,z:3.6};
+ const[a,b]=WALL,side=o=>Math.sign((b[0]-a[0])*(o.z-a[1])-(b[1]-a[1])*(o.x-a[0]));
+ if(side(p)!==side(T)&&(p.x<-1.4||T.x<-1.4)&&Math.hypot(p.x+1.2,p.z-1.9)>.7)T={x:-1.2,z:1.9};
+ const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);if(d>.3){g.jx=dx/d;g.jz=dz/d}else g.jx=g.jz=0};
 if(typeof module!=='undefined')module.exports={Castle};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -298,7 +305,7 @@ function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sa
 let coinSnd=0;
 
 /* Input: drag anywhere for a joystick, arrow keys or WASD on a computer */
-let game,touch=null,started=false,playing=false;const keys=new Set();
+let game,touch=null,started=false,playing=false,DEMO=false;const keys=new Set();
 function aim(dx,dy){game.jx=dx;game.jz=dy}
 // sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
 // so the game waits behind a "tap to start" button and every touch tries again.
@@ -326,10 +333,12 @@ function build(){for(const v of foeV.values())foePut(v);foeV.clear();for(const v
  for(const b of boltV)scene.remove(b.m);boltV.length=0;coinFx.clear();flying.length=0;for(const t of town)t.visible=false;
  game=new Castle();townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';$('win').classList.remove('on');hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
 $('endB').onclick=()=>build();
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').classList.remove('wait')}build();playing=true}
 function hpShow(){const f=Math.max(0,game.hp)/CASTLE,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low';$('hpN').textContent=Math.ceil(Math.max(0,game.hp))}
 function finish(win){if(ended)return;ended=true;$('endH').textContent=tr(win?'win':'lose');
  $('endP').textContent=win?tr('winP',{kills:game.kills,coins:game.got}):tr('loseP',{kills:game.kills,towers:game.towers.length});
- setTimeout(()=>{$('end').style.display='flex'},win?700:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(win){sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}else sfx(220,.4,'sawtooth',.06,.5)}
+ const g=game;setTimeout(()=>{if(game===g)$('end').style.display='flex'},win?700:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(win){sfx(660,.15,'triangle',.08);setTimeout(()=>sfx(880,.3,'triangle',.08),150)}else sfx(220,.4,'sawtooth',.06,.5)}
 
 /* Main loop */
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),camAt=V(0,0,0);
@@ -337,7 +346,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
 addEventListener('resize',resize);resize();
 const turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
 let last=performance.now(),clock=0,readySent=false,townT=0,pullT=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing)g.update(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
    if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
