@@ -9,13 +9,15 @@ P44 = math.radians(44.8)
 CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0, 0, -9.1), tall=(-.172, .172, -.345, .235), wide=(-.50, .50, -.225, .225)),
            cliff=dict(eye=(.08, 20.29, 16.69), at=(.08, 0, -6.72), tall=(-.315, .315, -.70, .55), wide=(-.86, .86, -.52, .45)),
            snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.48, .48, -.84, .92), wide=(-1.15, 1.15, -.58, .80)),
-           siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)))
+           siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)),
+           fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
 def daylight(): world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 5, '#fff1dc')
 def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
 def gorge(): world('#e8e6f0', .62, .4); sun((.43, -1, -.13), 1.55, 3.5, '#fffaf2')
+def desert(): world('#bcd4ff', .62, .4); sun((.70, -1, -.72), 3.07, 1.8, '#ffeec3')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
     n = node(m, 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; g = node(m, 'ShaderNodeNewGeometry'); link(m, g.outputs['Position'], n.inputs['Vector']); return n.outputs[0]
@@ -308,6 +310,73 @@ def siege(far=False):
     e = np.clip((-S-.25)/.5, 0, 1); K = np.maximum(K, np.clip((.50+.14*wv-D)/.14, 0, 1)*.9*e*np.where(Z < -5, .45, 1))
     SAND = mat('sand', '#f2d3b2', .95, 0, .15); c = along(SAND, 'z', [(-40, '#ebccaf'), (-14, '#eccdb0'), (-4, '#efd1b3'), (0, '#ecccac'), (3, '#e2bf9e'), (6, '#d8b391'), (10, '#cfa885'), (30, '#c49d7a')]); c = mixc(SAND, c, ramp(SAND, noise(SAND, .35, 3, .5), [(.3, '#b4b4b4'), (.5, '#bcbcbc'), (.7, '#c4c4c4')]), .4, 'OVERLAY')
     link(SAND, mixc(SAND, c, '#eeeef5', laid(SAND, 'dust', K, R)), bsdf(SAND).inputs['Base Color']); bumpy(SAND, (noise(SAND, .9, 3, .5), .04), (noise(SAND, 24, 2, .5), .003)); ground(-60, 60, -60, 60, SAND, 0)
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege); LIGHT = dict(snow=winter, siege=gorge)
+# the road that forks: the middle lines of its curbs (x, z), left side; the right side is the mirror image. The same numbers stand in site/shooter.html (FORK: LW, RW and forkRoad)
+CURB = [(-1.50, -3.3), (-1.52, -5.5), (-1.65, -6.5), (-1.80, -7), (-2.15, -8), (-2.60, -9), (-3.05, -10), (-3.40, -11), (-3.65, -12), (-3.82, -13), (-3.95, -14), (-4.0, -16), (-4.0, -90)]
+WEDGE = [(0, -10.72), (-.35, -11.3), (-.60, -11.8), (-.85, -12.6), (-1.0, -13.4), (-1.10, -15), (-1.10, -90)]
+def curb(line, h, w, m, end=None, teeth=None, out=1, z0=-6.3, z1=-15, gap=.125, size=.050):
+    """a low wall of one piece along a line, with a flat top; teeth = short dark posts along its outer side (out = 1: to the left of the way the line runs)"""
+    P, N, s = along_line(line, .12); n = len(P); v = []
+    for o, y in ((-w/2, -.02), (-w/2, h-.018), (-w/2+.018, h), (w/2-.018, h), (w/2, h-.018), (w/2, -.02)): q = P+N*o; v += [(x, y, z) for x, z in q]
+    mesh(v, [(a*n+i, a*n+i+1, (a+1)*n+i+1, (a+1)*n+i) for a in range(5) for i in range(n-1)], m, smooth=30)
+    if end: x, z = line[0]; box(w+.02, h+.005, .03, end, None, T(x, h/2, z+.012), .006, 1)
+    if teeth:
+        d = gap
+        while d < s[-1]:
+            i = min(n-1, int(d/.12)); (x, z), q = P[i], N[i]*out; d += gap
+            if z1 < z < z0: box(size, h*.62, size*1.15, teeth, None, T(x+q[0]*(w/2+.012), h*.52, z+q[1]*(w/2+.012))@R('y', math.degrees(math.atan2(-q[1], q[0]))), .006, 1)
+def branch(x, z, yaw, L, m, r):
+    """a dead branch lying in the sand"""
+    a = math.radians(yaw); c, d = math.cos(a), math.sin(a); f = lambda u, v, y: (x+c*u-d*v, y, z+d*u+c*v)
+    def twig(u, v, t, l, w, y):
+        q = [(u, v, y)]
+        for i in range(4): t += (r.random()-.5)*.6; u += math.cos(t)*l/4; v += math.sin(t)*l/4; q.append((u, v, y+.02+.05*r.random()))
+        tube([f(*k) for k in q], [w, w*.85, w*.65, w*.45, w*.2], m, seg=6); return q
+    q = twig(0, 0, 0, L, .030*L, .03)
+    for i in range(6): k = q[1+i % 3]; twig(k[0]+(r.random()-.5)*L*.12, k[1], (1 if i % 2 else -1)*(.6+.6*r.random()), L*(.28+.30*r.random()), .017*L, k[2])
+def shrub(x, z, h, m, r):
+    """a dead shrub that still stands: a stem that forks again and again"""
+    def twig(p, a, t, l, w, n):
+        q = [p]
+        for _ in range(3): a += (r.random()-.5)*.5; t += (r.random()-.5)*.35; p = p+np.array([math.sin(t)*math.cos(a), math.cos(t), math.sin(t)*math.sin(a)])*l/3; q.append(p)
+        tube(q, [w, w*.8, w*.6, w*.4], m, seg=5)
+        if n:
+            for k in range(3 if n > 1 else 2): twig(q[1+k % 3], a+(k*2.2+r.random()*1.2), t*.6+.55+.3*r.random(), l*(.55+.25*r.random()), w*.6, n-1)
+    twig(np.array([x, 0., z]), r.random()*6.28, .12, h*.62, .030*h, 2)
+def fork(far=False):
+    """a street of three lanes that becomes one corridor and splits in two, low grey-violet curbs all along, in bright desert sand. Lengths as in the fifth map of site/shooter.html"""
+    r = rng(31); mir = lambda l: [(-x, z) for x, z in l]; NEAR = 40; XL, XR = -3.31, 4.11
+    def dune(name, a, b, k):
+        m = mat(name, a, .95, 0, .12); c = ramp(m, noise(m, .30, 4, .55), [(.33, a), (.66, b)]); c = mixc(m, c, k, ramp(m, noise(m, 1.5, 4, .62), [(.62, '#000000'), (.80, '#3c3c3c')])); link(m, c, bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, .8, 3, .5), .045), (noise(m, 22, 2, .5), .0035)); return m
+    SAND = dune('sand', '#e2bd94', '#ebc9a2', '#d2aa82'); DIM = dune('dim', '#b2a694', '#c2b7a3', '#a59a89')
+    link(SAND, mixc(SAND, bsdf(SAND).inputs['Base Color'].links[0].from_socket, along(SAND, 'z', [(-90, '#cbc6c6'), (-40, '#c5c1c1'), (-16, '#bfbdbd'), (-6, '#bcbcbc'), (40, '#b8b8b8')]), .9, 'OVERLAY'), bsdf(SAND).inputs['Base Color']); ground(-160, 160, -240, 60, SAND, -.006)
+    # wide soft shades of things that stand outside the picture, painted as the ad has them
+    def shade_(p, y=-.004): f, L = walk(spline(np.array(p+p[:1], float), 5)); n = int(L/.25); patch([tuple(f(L*i/n)) for i in range(n)], DIM, y)
+    patch([(4.05, -90), (4.95, -90), (4.9, -50), (4.9, -30), (5.0, -20), (5.15, -16.4), (5.5, -14.4), (5.86, -12.6), (6.0, -10.6), (5.95, -8.4), (5.72, -6.4), (5.40, -4.9), (4.86, -3.7), (4.80, -2.9), (5.6, -2.75), (6.7, -3.1), (8.6, -4.6), (11.5, -6.2), (15, -6.6), (19, -5.2), (22, -1), (23, 6), (22, 40), (1.4, 40), (1.4, -8.2), (3.2, -11.6)], DIM, -.004)
+    patch([(1.86, -5.1), (2.14, -5.75), (2.60, -6.9), (2.86, -8.1), (2.72, -9.2), (2.3, -9.75), (1.75, -8.4), (1.70, -6.6)], SAND, -.002)
+    for p in ([(13, -26), (17, -29), (24, -29.5), (30, -26), (31, -21), (25, -18.5), (17, -20)], [(-15, -13), (-19, -16), (-27, -16.5), (-33, -13), (-31, -8), (-24, -6), (-17, -8.5)], [(-20, -44), (-29, -48), (-41, -46), (-43, -39), (-32, -35), (-22, -37)], [(27, -52), (38, -56), (50, -52), (48, -44), (36, -42)]): shade_(p)
+    # the road
+    ROAD = mat('road', '#bba59a', .9, 0, .2); c = along(ROAD, 'z', [(-90, '#c1aba0'), (-30, '#bda79c'), (-14, '#b8a397'), (-8.5, '#b29d94'), (-4.5, '#b7a197'), (-2.5, '#bba59a'), (6, '#baa499'), (40, '#b39d92')]); c = mixc(ROAD, c, ramp(ROAD, noise(ROAD, .42, 3, .5), [(.3, '#b6b4b4'), (.5, '#bcbcbc'), (.7, '#c3c1c0')]), .5, 'OVERLAY'); link(ROAD, c, bsdf(ROAD).inputs['Base Color']); bumpy(ROAD, (noise(ROAD, 30, 2, .5), .0022)); WARM = mat('warm', '#c2a899', .9, 0, .2)
+    patch(CURB+mir(CURB)[::-1], ROAD, 0); patch(WEDGE[::-1]+mir(WEDGE)[1:], SAND, .003); patch([(-.62, -12.0), (-.30, -12.9), (.02, -14.2), (.12, -20), (.15, -90), (1.1, -90), (1.1, -15), (1.0, -13.4), (.85, -12.6), (.60, -11.8), (.35, -11.3), (.0, -10.75), (-.35, -11.3)], DIM, .005); ground(XL, XR, -3.30, NEAR, ROAD, .001)
+    patch([(.30, -10.5), (.72, -9.5), (1.05, -8.2), (1.25, -6.9), (1.36, -5.8), (1.42, -4.9), (1.46, -4.4), (1.52, -5.5), (1.65, -6.5), (1.80, -7), (2.15, -8), (2.6, -9), (3.05, -10), (3.35, -10.9), (2.0, -10.6), (.9, -11.0)], WARM, .0015)
+    LINE = mat('line', '#e2cdc3', .8); [ground(k*1.5-.045, k*1.5+.045, -3.26, NEAR, LINE, .003) for k in (-1, 1)]
+    # the curbs
+    LAV = mat('curb', '#a49aa9', .8, 0, .25); link(LAV, mixc(LAV, along(LAV, 'z', [(-60, '#d9cdd0'), (-26, '#cbbfc5'), (-15, '#b6abb7'), (-9, '#a69cab'), (-3, '#9f95a4'), (40, '#978d9c')]), ramp(LAV, noise(LAV, 1.6, 4, .55), [(.3, '#b2b2b2'), (.5, '#bcbcbc'), (.7, '#c8c8c8')]), .8, 'OVERLAY'), bsdf(LAV).inputs['Base Color']); K = mat('teeth', '#1d1a22', .8); END = mat('end', '#7d6b5e', .85)
+    curb(CURB, .28, .125, LAV, END, K, 1); curb(mir(CURB), .28, .125, LAV, END, K, -1); curb(WEDGE, .28, .125, LAV, None, None); curb(mir(WEDGE), .28, .125, LAV, None, None)
+    curb([(XL, -3.36), (XL, NEAR)], .24, .085, LAV, None, K, 1, 60, -4, .09, .030); curb([(XR, -3.36), (XR, NEAR)], .24, .085, LAV, None, K, -1, 60, -4, .09, .030)
+    # what little grows here
+    T1 = mat('dry', '#96805c', .9); T2 = mat('dry2', '#a38c66', .9); W = mat('wood', '#6b5136', .85); q = rng(8)
+    road = lambda x, z: (XL-.5 < x < XR+.5 and z > -4) or (abs(x) < 4.5 and z <= -10.5 and not (abs(x) < .8 and z < -13)) or (-10.5 < z <= -3 and abs(x) < 2.0+max(0, -z-6)*.62)
+    def bush(x, z, k): tufts([(x+(q.random()-.5)*.13*k, z+(q.random()-.5)*.13*k) for _ in range(3)], T1 if q.random() < .6 else T2, q, .072*k, .21*k, 9)
+    at = [(-3.32, -5.32, 1), (-2.92, -5.62, .8), (-2.86, -5.30, .55), (-3.05, -6.6, .8), (-3.95, -3.75, .9), (-4.95, -4.7, 1), (-6.8, -13.1, 1), (-6.3, -13.0, .8), (-7.4, -11.4, .9), (-7.2, -11.0, 1.1), (-5.6, -11.3, .8), (-6.5, -7.5, 1), (-5.7, -2.6, 1.1), (6.7, -9.3, 1), (7.3, -9.2, .8), (6.4, -5.8, .9), (5.4, -1.2, .9), (6.8, -15.6, 1.1), (8.1, -17.4, 1.2)]
+    for z in np.arange(-88, 12, 1.6):       # thicker up the road than beside the player
+        w = 9+(8-z)*.95; d = .87 if z < -12 else .24 if z < -6 else .10
+        for _ in range(int(2*w*1.6*d*.5+q.random())):
+            x = (q.random()*2-1)*w; y = z+q.random()*1.6
+            for _ in range(1+int(q.random()*2.6)): at.append((x+(q.random()-.5)*1.3, y+(q.random()-.5)*1.0, .70+.65*q.random()))
+    for z in np.arange(-60, -13.5, .95): at.append(((q.random()*2-1)*.78, z+q.random(), .6+.5*q.random()))
+    for x, z, k in at: road(x, z) or bush(x, z, k)
+    for x, z, a, L in ((-5.75, -8.1, 200, 1.0), (-5.35, -1.35, 160, .85), (5.15, -.55, 20, .8), (6.9, .9, -30, 1.1), (-6.6, 1.6, 215, 1.2), (9.2, -12.4, 35, 1.2), (-13.5, -24, 190, 1.6)): branch(x, z, a, L, W, q)
+    for x, z, h in ((.05, -17.2, 1.0), (.42, -16.6, .7), (-.2, -30.5, 1.1), (7.6, -20.5, .9), (-8.6, -19.5, 1.0), (-12.4, -9.4, .9), (13.6, -8.8, 1.0), (12.4, -27, 1.2), (-19, -29, 1.3), (21, -34, 1.4), (-6.9, -33, 1.0), (17.5, -17.5, 1.0)): shrub(x, z, h, W, q)
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork); LIGHT = dict(snow=winter, siege=gorge, fork=desert)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)

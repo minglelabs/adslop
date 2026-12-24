@@ -117,6 +117,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   if(out)throw new Error('siege soldiers outside the field: '+out);if(bulge>1)throw new Error('siege line broken through only in the middle: '+bulge.toFixed(2));
   if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
   console.log('siege',name,g.state,'t='+t.toFixed(0)+'s','towers',g.fired);if(g.state!==want)throw new Error('siege broken')}}
+// forked road map: the bot gathers cannons, holds the gates and breaks the containers; a cannon left in the middle must lose, and so must six cannons that never touch a container
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Fork,BOT}=new Function(s+';return FORK')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['no box',g=>g.t>2.6&&g.t<9&&g.n<6?-2.3:0,'lose']]){const g=new Fork(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<120){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+  console.log('fork',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'boxes',g.k);if(g.state!==want)throw new Error('fork broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
