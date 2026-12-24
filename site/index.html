@@ -48,10 +48,10 @@ button{cursor:pointer}
 .ask .stage{background:#2a3246}.ask .hit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .ask .cap{position:static;padding:0;background:none}.ask .pill{position:static;transform:none}.ask mark{background:none;color:#f7cf52}
 #top{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 26px;background:linear-gradient(rgba(20,23,32,.94) 40%,rgba(20,23,32,0));pointer-events:none;transition:opacity .2s}
-#top>*{pointer-events:auto}#top div{flex:1;min-width:0;font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.01em}
-#top small{display:block;font-weight:500;font-size:11px;letter-spacing:0;color:#aab3c5}
+#top>*{pointer-events:auto}#top div{flex:1 1 68px;min-width:68px;font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.01em}
+#top small{position:absolute;inset:calc(51px + env(safe-area-inset-top)) 12px auto;font-weight:500;font-size:11px;line-height:1.3;color:#aab3c5}
 #top button,#lang{height:40px;border:0;border-radius:10px;padding:0 12px;background:#2c3446;color:#fff;font:700 14px/1.2 var(--body)}
-#lang{max-width:104px;padding:0 8px}#lang option{color:#13232f;background:#fff}
+#none{flex:none;max-width:calc(100% - 146px)}#lang{flex:0 1 auto;min-width:62px;max-width:104px;padding:0 8px;text-overflow:ellipsis}@media(max-width:374px){#top button,#lang{font-size:13px}#top button{padding:0 9px}}#lang option{color:#13232f;background:#fff}
 #steps{position:absolute;right:0;top:50%;width:11%;margin-top:-46px;display:grid;transition:opacity .2s}
 #steps button{height:46px;border:0;padding:0;background:none;color:#fff;display:grid;place-items:center}#steps button:disabled{opacity:.25}
 #strip{position:absolute;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);border:0;border-top:2px solid #464e62;background:var(--night);color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;gap:14px;transform:translateY(100%);visibility:hidden;transition:transform .34s cubic-bezier(.2,.75,.2,1),visibility .34s}
@@ -104,7 +104,7 @@ html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overf
 <body class="night">
 <main id="home">
   <div id="feed" tabindex="-1"></div>
-  <header id="top"><div>AdSlop<small id="privacyShort" hidden data-tr="privacyShort"></small></div><button id="none" data-tr="lost"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="ar">العربية</option><option value="arz">العربية المصرية</option></select></header>
+  <header id="top"><div>AdSlop</div><small id="privacyShort" hidden data-tr="privacyShort"></small><button id="none" data-tr="lost"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="ar">العربية</option><option value="arz">العربية المصرية</option></select></header>
   <nav id="steps"><button id="up"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg></button><button id="down"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3 12 11.6 21 3"/></svg></button></nav>
   <button id="strip"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg><span data-tr="others"></span></button>
 </main>
@@ -358,7 +358,7 @@ for(const s of slots){const e=s.el=document.createElement('section');e.className
 const run=s=>s?.ready?s.frame.contentWindow.adslop:null;
 function open(s){if(s.frame)return;const f=s.frame=document.createElement('iframe');f.allow='autoplay';f.title=s.name;f.tabIndex=-1;f.src=`/p/${s.k}?feed=1&lang=${LANG}`+(s.mode&&'&m='+s.mode);s.el.firstChild.prepend(f)}
 function shut(s){if(!s)return;if(s.frame){try{s.frame.contentWindow.adslop.drop()}catch{}s.frame.remove()}clearTimeout(s.out);s.frame=null;s.ready=s.over=false;s.el.classList.remove('live','held','over','wait');if(mine===s)mine=null;if(demo===s)demo=null}
-function mark(i){slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;
+function mark(i){slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('privacyShort').hidden=!counting||i>0;
  slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}})}
 function size(){const h=$('home').clientHeight,sh=h-$('strip').offsetHeight,card=Math.round(sh*.78),r=$('home').clientWidth/sh;pitch=card+17;shape=r<.565?'tall':r<1.1?'mid':'wide';
  for(const[k,v]of[['--sh',sh],['--pitch',pitch],['--pad',(h-pitch)/2],['--up',(sh-h)/2]])$('home').style.setProperty(k,v+'px');mark(at);feed.scrollTo({top:at*pitch,behavior:'instant'})}
@@ -441,7 +441,7 @@ for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,()=>cur?.u
 addEventListener('keydown',e=>{if(view!=='play')return;if(e.key==='Escape')leave();else cur?.key?.(e.key)});
 
 /* Onboarding: words, links, pictures and video in one box */
-$('privacy').hidden=$('privacyShort').hidden=!counting;
+$('privacy').hidden=!counting;
 const MAX=8;let files=[],foundKind=null;
 const say=t=>{$('status').hidden=!t;$('status').textContent=t||''};
 const show=el=>el.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
