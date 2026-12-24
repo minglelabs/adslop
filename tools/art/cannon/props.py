@@ -161,3 +161,4 @@ def tower():
     root = cart; B(.50, .12, 1.06, 1.42, .47, 0, W2); B(.12, .26, 1.10, 1.52, .47, 0, W, bev=.03); return root
 MODELS = dict(small=small, gun6=gun6, pack=pack, drum=drum, big=big, standL=standL, standR=standR, horse=horse, tower=tower)
 from fork import MODELS as more; MODELS.update(more)          # the forked road has its models in a file of its own
+from keg import MODELS as more; MODELS.update(more)           # and so has the bridge with the two barrels
