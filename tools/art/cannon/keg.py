@@ -12,51 +12,74 @@ def boot(par, M, m, sole, r=.052, l=.115, h=.13):
 def archer():
     root = named('root'); A = mat('coat', '#3f86f2', .55, 0, .3); L = mat('skirt', '#6fb0ff', .55, 0, .3); D = mat('seam', '#1b49bb', .7); H = mat('helmet', '#4c9deb', .30, .15, .6, coat=.5); RM = mat('rim', '#a6d2ff', .35, 0, .5, coat=.4); B = mat('boot', '#8d6a56', .7); SO = mat('sole', '#54423a', .8); G = mat('gold', '#e3ae63', .35, .3, .6); W = mat('string', '#dfe6ee', .5); K = mat('skin', '#e9b79c', .6)
     b = named('body', root); soft('archer_top', A, b, None, .16); ball(.070, K, b, T(0, .650, .040), 12)
-    wave = lambda a, t, r: r*(1+(.035*math.cos(a*6)*t)); lathe([(.086, .385), (.098, .362), (.118, .31), (.150, .23), (.176, .155), (.182, .130), (.168, .130), (.10, .30)], L, b, S(1, 1, .92), 36, 60, wave=wave)
+    wave = lambda a, t, r: r*(1+(.035*math.cos(a*6)*t)); lathe([(.080, .392), (.094, .370), (.126, .325), (.155, .260), (.174, .195), (.182, .140), (.182, .130), (.168, .130), (.10, .30)], L, b, S(1, 1, .92), 36, 60, wave=wave)
     for i in range(6):          # the dark seams of the skirt
-        a = math.radians(i*60+30); q = [(.100, .362), (.121, .31), (.153, .23), (.179, .155), (.185, .128)]; tube([(math.sin(a)*r*.965, y, math.cos(a)*r*.965*.92) for r, y in q], .0075, D, b, None, 6)
-    torus(.092, .013, D, b, T(0, .372, 0)@S(1, 1, .94), 24, 6)
-    h = b; HM = T(0, .690, -.004)@R('z', 5)@R('x', -5); lathe([(0, .156), (.009, .153), (.024, .141), (.043, .120), (.062, .090), (.077, .054), (.086, .014), (.087, -.012), (0, -.012)], H, h, HM, 28, 60, wave=lambda a, t, r: r*(1+.03*abs(math.cos(a))**14*(t > .02))); lathe([(.082, .004), (.101, -.005), (.104, -.012), (.099, -.019), (.080, -.014)], RM, h, HM, 28, 60)
+        a = math.radians(i*60+30); q = [(.096, .368), (.129, .323), (.158, .258), (.177, .193), (.185, .140), (.185, .128)]; tube([(math.sin(a)*r*.965, y, math.cos(a)*r*.965*.92) for r, y in q], .0085, D, b, None, 6)
+    torus(.086, .009, D, b, T(0, .382, 0)@S(1, 1, .94), 24, 6)
+    h = b; HM = T(0, .682, -.004)@R('z', 13)@R('x', -5)@S(.90, 1, .90); lathe([(0, .168), (.009, .165), (.024, .156), (.044, .138), (.064, .110), (.079, .076), (.087, .040), (.090, .004), (.090, -.012), (0, -.012)], H, h, HM, 28, 60, wave=lambda a, t, r: r*(1+.035*abs(math.cos(a))**14*(t > .02))); lathe([(.086, .006), (.103, -.004), (.107, -.013), (.101, -.022), (.084, -.016)], RM, h, HM, 28, 60)
     # the bow lies flat before him: a golden grip, blue limbs, a ring at each tip, the string below
     c = named('bow', b); place(c, T(-.105, .600, .155)@R('y', -4)@R('z', -5)); limb((.05, 0, 0), (-.045, 0, 0), .019, .019, G, c, None, 8); box(.045, .046, .040, G, c, T(-.055, 0, 0), .006, 1)
     for k in (1, -1): tube([(-k*.05, 0, 0), (-k*.12, .003, -.006), (-k*.19, .0, -.030)], [.018, .015, .010], H, c, None, 8, 1.4); torus(.016, .0065, G, c, T(-k*.205, 0, -.036)@R('x', 90), 12, 5); limb((-k*.200, -.010, -.040), (0, -.018, -.095), .0045, .0045, W, c, None, 4)
-    for n, k in (('l', 1), ('r', -1)): t = named('leg'+n, root, T(k*.078, .15, 0)); boot(t, T(0, -.15, 0), B, SO)
+    for n, k in (('l', 1), ('r', -1)): t = named('leg'+n, root, T(k*.100, .15, 0)); boot(t, T(0, -.15, 0), B, SO, .062, .125, .13)
     return root
-def knight(split=False):
-    """split = his arms are bones of their own (the one who jumps out of the barrel)"""
-    root = named('root'); LE = mat('leather', '#8a4a3a', .60, 0, .35); LD = mat('dark', '#5a2c23', .7); C = mat('cape', '#1f74dd', .60, 0, .3); TR = mat('trim', '#8fc6ff', .5); H = mat('helmet', '#f1eef4', .34, .08, .6, coat=.35); HG = mat('guard', '#dcdae6', .42, .05, .5); V_ = mat('slit', '#4a4a5c', .6); WH = mat('sleeve', '#f4e9e6', .55); GL = mat('glove', '#6f4638', .65); B = mat('boot', '#6e5148', .7); SO = mat('sole', '#c9b9b2', .7); SH = mat('shaft', '#a55c41', .55, 0, .4); ST = mat('steel', '#b9b6bd', .34, .55, .6); SD = mat('blade', '#8f8d97', .42, .4, .5); PV = mat('pauldron', '#e9e8f6', .32, .1, .6, coat=.4); Y = mat('beard', '#f3ece6', .7)
-    b = named('body', root)
-    prof = [(0, .125), (.150, .125), (.182, .150), (.200, .215), (.206, .30), (.202, .39), (.186, .48), (.155, .555), (.105, .60), (0, .61)]; plank = lambda a, t, r: r*(1-.035*max(0, math.cos(a*9))**10)*(1 if r else 1)
-    lathe(prof, LE, b, S(1, 1, .92), 54, 60, wave=plank); lathe([(.178, .128), (.193, .134), (.202, .165), (.196, .176), (.185, .15)], TR if split else LD, b, S(1, 1, .92), 36, 60)
-    R_ = lambda y: np.interp(y, [q[1] for q in prof[1:]], [q[0] for q in prof[1:]])
-    # the cape lies on his shoulders like a bib and hangs down in a round tongue behind
-    n, m = 44, 9; v = []; f = []
-    for i in range(n):
-        a = 2*math.pi*i/n; back = .5-.5*math.cos(a); low = (.592 if split else .55)-.045*math.sin(a)**2-(.20 if split else .165)*back**1.7
-        for j in range(m+1): t = j/m; y = .632+(low-.632)*t; r = (.075+.13*math.sin(min(1, t*2.1)*math.pi/2) if y > .53 else 0); r = max(r, R_(max(y, .2))+.020+.012*t); v.append((math.sin(a)*r*(1+.05*abs(math.sin(a))), y+.012*math.cos(a*5)*t, math.cos(a)*r*.95))
-    f = [(i*(m+1)+j, ((i+1) % n)*(m+1)+j, ((i+1) % n)*(m+1)+j+1, i*(m+1)+j+1) for i in range(n) for j in range(m)]; o = mesh(v, f, C, b, None, 60, 'cape'); solid(o, .014, 1)
-    # in front: a strip, a buckle, laces, a stiff collar
-    slab([(-.012, .14), (.012, .14), (.012, .47), (-.012, .47)], .012, TR, b, T(0, 0, .185), .003, 1); [box(w, h_, .016, WH, b, T(x, .305+y, .197), .004, 1) for x, y, w, h_ in ((0, .026, .082, .014), (0, -.026, .082, .014), (-.034, 0, .014, .064), (.034, 0, .014, .064))]; torus(.198, .017, LD, b, T(0, .305, 0)@S(1, 1.1, .92), 36, 6)
-    lathe([(.115, .618), (.178, .572), (.207, .500), (.209, .468), (.198, .462), (.110, .59)], LE if split else LD, b, S(1.02, 1, .96), 24, 60, sweep=150, wave=lambda a, t, r: r); lathe([(.206, .472), (.213, .468), (.213, .456), (.200, .456)], LD, b, S(1.02, 1, .96), 24, 40, sweep=150); [box(.030, .008, .012, WH, b, T(0, .475+i*.026, .196-i*.007), .002, 1) for i in (0, 1)]
-    # the helmet: a round dome, a raised band, a guard that flares out over the neck, a visor
-    h = named('head', b, T(0, .700, 0)); lathe([(0, .178), (.034, .173), (.068, .154), (.095, .120), (.109, .075), (.112, .035), (.112, 0), (0, 0)], H, h, None, 32, 60); lathe([(.108, .030), (.119, .024), (.122, .010), (.118, -.004), (.106, -.006)], HG, h, None, 32, 60)
-    lathe([(.108, .002), (.115, -.026), (.130, -.060), (.146, -.082), (.139, -.088), (.106, -.040)], H, h, R('y', 180), 30, 40, sweep=236, wave=lambda a, t, r: r*(1+.030*abs(math.cos(a*4.5+.4))))
-    lathe([(.108, .030), (.128, .018), (.131, -.036), (.120, -.050), (.106, -.03)], HG, h, None, 20, 50, sweep=150); lathe([(.1295, -.004), (.1326, -.005), (.1326, -.012), (.1295, -.013)], V_, h, None, 20, 40, sweep=100)
-    slab([(-.075, -.040), (.075, -.040), (.052, -.082), (0, -.118), (-.052, -.082)], .020, H, h, T(0, 0, .106)@R('x', 8), .006, 2); ball(.080, V_, h, T(0, -.03, .008), 12); ball(1, Y, h, T(0, -.098, .070)@S(.055, .060, .040), 10)
-    ph = lambda a, M: [ball(1, PV if split else LE, a, M@S(.078, .066, .084), 16), lathe([(.070, 0), (.084, -.012), (.080, -.026), (.066, -.016)], TR if split else LD, a, M@T(0, -.004, 0), 18, 60)]
-    def arm_(par, k, up, el, ha, gl=1.):
-        limb(up, el, .050, .046, C if split else WH, par, None, 10); limb(el, ha, .048, .050, WH, par, None, 10); d = (np.array(ha, float)-np.array(el, float)); d /= np.linalg.norm(d); a = np.array(ha, float); limb(tuple(a-d*.045), tuple(a+d*.035), .056*gl, .050*gl, GL, par, None, 12); ball(.050*gl, GL, par, T(*(a+d*.060)), 12); q = a-d*.055; limb(tuple(q), tuple(q+d*.012), .060*gl, .060*gl, LD, par, None, 12)
-    def spear(par, M):
-        limb((0, 0, -.50), (0, 0, .56), .030, .027, SH, par, M, 10); ball(.044, ST, par, M@T(0, 0, -.535), 14); cyl(.036, .036, .05, ST, par, M@T(0, 0, -.50)@R('x', 90)@T(0, 0, 0), 12); cyl(.034, .034, .05, ST, par, M@T(0, 0, .54)@R('x', 90), 12)
-        q = M@T(0, 0, .57)@R('x', 90); o = mesh([(-.075, .02, 0), (0, .0, .022), (.075, .02, 0), (0, .0, -.022), (0, .235, 0), (-.058, .085, .008), (.058, .085, .008), (-.058, .085, -.008), (.058, .085, -.008), (0, .09, .026), (0, .09, -.026)], [(0, 1, 9, 5), (1, 2, 6, 9), (5, 9, 4), (9, 6, 4), (2, 3, 10, 8), (3, 0, 7, 10), (8, 10, 4), (10, 7, 4), (0, 5, 7), (2, 8, 6), (5, 4, 7), (6, 8, 4), (0, 3, 2, 1)], SD, par, q)
-    if split:
-        for n_, k in (('l', 1), ('r', -1)): a = named('arm'+n_, b, T(k*.185, .545, .0)); ph(a, T(k*.012, .030, 0)); arm_(a, k, (0, 0, 0), (k*.075, -.10, .01), (k*.095, -.215, .045), 1.25)
-        s = named('spear', b, T(-.30, .36, .12)); spear(s, R('x', -8))
-    else:
-        a = named('arms', b); ph(a, T(.190, .575, 0)); ph(a, T(-.190, .575, 0)); arm_(a, 1, (.190, .545, 0), (.245, .43, -.015), (.225, .315, .035)); arm_(a, -1, (-.190, .545, 0), (-.245, .43, -.055), (-.205, .37, .075)); spear(a, T(-.215, .385, .09)@R('y', 6)@R('x', -13))
-    for n_, k in (('l', 1), ('r', -1)): t = named('leg'+n_, root, T(k*.092, .15, 0)); boot(t, T(0, -.15, 0), B, SO, .060, .125, .13)
+def knight():
+    """a squat man under a big helmet: a blue tongue of a cape down his back, brown arms with a pale cuff, and a long spear that every man holds in his own way"""
+    root = named('root'); LE = mat('leather', '#94503c', .60, 0, .35); LD = mat('dark', '#4e241c', .7); C = mat('cape', '#1a66d2', .50, 0, .4, coat=.15); CL = mat('fold', '#0f3f94', .55, 0, .3); H = mat('helmet', '#c9cbd8', .32, .20, .6, coat=.35); HG = mat('guard', '#a3a7bb', .42, .15, .5); WH = mat('band', '#e9d6cb', .55); GL = mat('glove', '#6d4030', .65); B = mat('boot', '#4c3a35', .7); SO = mat('sole', '#b5a59f', .7); SH = mat('shaft', '#a9583c', .55, 0, .4); ST = mat('steel', '#b9b6bd', .34, .55, .6); SD = mat('blade', '#8f8d97', .42, .4, .5)
+    b = named('body', root); prof = [(0, .112), (.128, .112), (.160, .130), (.172, .19), (.180, .27), (.194, .36), (.193, .42), (.168, .475), (.110, .515), (.05, .530), (0, .532)]
+    ys = [q[1] for q in prof[1:]]; rs = [q[0] for q in prof[1:]]; R_ = lambda y: float(np.interp(y, ys, rs))
+    lathe(prof, LE, b, S(1, 1, .88), 46, 60); [torus(R_(y)+.002, .0075, LD, b, T(0, y, 0)@S(1, 1.1, .88), 38, 5) for y in (.140, .222, .285)]
+    sheet(84, lambda a: .538, lambda a: .225+.27*(abs(a)/1.47)**1.7, lambda a, y: R_(y)+.013, C, b, R('y', 180), .014, 30, 8, .88, (CL, .009))
+    # the helmet: a dome, a crease round it, and a guard that flares over the neck in flat pieces
+    h = named('head', b, T(0, .582, .030)); lathe([(0, .124), (.028, .121), (.056, .108), (.078, .084), (.091, .050), (.094, .018), (.094, -.012), (0, -.012)], H, h, None, 28, 60); lathe([(.091, .022), (.102, .014), (.102, 0), (.093, -.008)], HG, h, None, 28, 50)
+    v = []; n = 10
+    for y, r in ((.002, .097), (-.032, .103), (-.072, .122), (-.081, .120), (-.036, .092)): v += [(math.sin(math.radians(180-128+256*i/n))*r*(1.05 if i % 2 == 0 else .98), y-.011*(i % 2), math.cos(math.radians(180-128+256*i/n))*r*(1.05 if i % 2 == 0 else .98)) for i in range(n+1)]
+    m = n+1; f = [(e*m+i, e*m+i+1, (e+1)*m+i+1, (e+1)*m+i) for e in range(4) for i in range(n)]; mesh(v, f, H, h, None, 24)
+    sheet(54, lambda a: .004, lambda a: -.045-.040*max(0, 1-abs(a)/.9), lambda a, y: .101, HG, h, None, .010, 14, 3, 1); ball(.078, LD, h, T(0, -.03, .004), 12)
+    a = named('arms', b)
+    for k, up, el, ha in ((1, (.160, .425, .0), (.228, .305, -.020), (.190, .232, .078)), (-1, (-.160, .425, .0), (-.232, .310, -.020), (-.200, .230, .075))):
+        ball(1, LE, a, T(up[0], up[1]+.014, up[2])@S(.072, .066, .082), 16); limb(up, el, .062, .052, LE, a, None, 12); d = np.array(ha, float)-np.array(el, float); d /= np.linalg.norm(d); e = np.array(el, float); limb(el, ha, .046, .046, GL, a, None, 12); cyl(.066, .072, .052, WH, a, T(*(e+d*.012))@Matrix_to(d), 14, .010); torus(.066, .008, LD, a, T(*(e+d*.010))@Matrix_to(d), 14, 5); ball(.056, GL, a, T(*ha), 12)
+    p = named('spear', a, T(-.205, .222, .080)); limb((0, 0, -.42), (0, 0, .46), .026, .023, SH, p, None, 10); ball(.039, ST, p, T(0, 0, -.45), 14); cyl(.032, .032, .055, ST, p, T(0, 0, -.415)@R('x', 90), 12); cyl(.030, .030, .060, ST, p, T(0, 0, .43)@R('x', 90), 12)
+    q = T(0, 0, .47)@R('x', 90); mesh([(-.085, .02, 0), (0, .0, .022), (.085, .02, 0), (0, .0, -.022), (0, .235, 0), (-.066, .085, .008), (.066, .085, .008), (-.066, .085, -.008), (.066, .085, -.008), (0, .09, .026), (0, .09, -.026)], [(0, 1, 9, 5), (1, 2, 6, 9), (5, 9, 4), (9, 6, 4), (2, 3, 10, 8), (3, 0, 7, 10), (8, 10, 4), (10, 7, 4), (0, 5, 7), (2, 8, 6), (5, 4, 7), (6, 8, 4), (0, 3, 2, 1)], SD, p, q)
+    for n_, k in (('l', 1), ('r', -1)): t = named('leg'+n_, root, T(k*.080, .130, 0)); boot(t, T(0, -.130, 0), B, SO, .058, .125, .12)
     return root
-def champion(): return knight(True)
+def Matrix_to(d):
+    """turns the y axis into the direction d"""
+    y = Vector(d).normalized(); x = y.orthogonal().normalized(); z = x.cross(y); return Matrix(((x[0], y[0], z[0], 0), (x[1], y[1], z[1], 0), (x[2], y[2], z[2], 0), (0, 0, 0, 1)))
+def sheet(amax, top, low, rad, m, par, M=None, th=.012, n=30, k=6, flat=.88, rim=None):
+    """a bent plate round the front of somebody: from top(a) down to low(a), rad(a, y) away from his middle"""
+    v = []; f = []; e = []
+    for i in range(n+1):
+        a = math.radians(-amax+2*amax*i/n)
+        for j in range(k+1): y = top(a)+(low(a)-top(a))*j/k; r = rad(a, y); v.append((math.sin(a)*r, y, math.cos(a)*r*flat))
+        e.append(v[-1])
+    f = [(i*(k+1)+j, (i+1)*(k+1)+j, (i+1)*(k+1)+j+1, i*(k+1)+j+1) for i in range(n) for j in range(k)]; o = mesh(v, f, m, par, M, 60); solid(o, th, 1)
+    if rim: tube([(x*1.02, y, z*1.02) for x, y, z in e], rim[1], rim[0], par, M, 6)
+def champion():
+    """the one who jumps out of the first barrel: a bucket of a helmet, a leather coat in folds with a bib, a light strip and a big white buckle; arms with elbows"""
+    root = named('root'); LE = mat('leather', '#b98370', .58, 0, .35); LD = mat('dark', '#4a251d', .7); BI = mat('bib', '#8a5646', .78, 0, .18); TR = mat('trim', '#86b4f2', .5); H = mat('helmet', '#c0c8ea', .30, .40, .6, coat=.3); HG = mat('guard', '#959dc6', .36, .40, .5); VI = mat('visor', '#dcdcf0', .30, .20, .6, coat=.4); V_ = mat('slit', '#33344a', .6); WH = mat('buckle', '#fff8ee', .45); C = mat('sleeve', '#2c62b8', .6); CI = mat('inner', '#a9cbe8', .55); GL = mat('glove', '#7a4837', .75); B = mat('boot', '#6a4236', .7); SH = mat('shoe', '#a87a69', .6); SO = mat('sole', '#efe6e0', .6); PV = mat('pauldron', '#dedcee', .30, .25, .6, coat=.4); PD = mat('edge', '#8f8fb2', .4, .3, .5)
+    b = named('body', root); prof = [(0, .150), (.150, .150), (.174, .160), (.178, .22), (.182, .30), (.210, .42), (.236, .50), (.238, .55), (.190, .600), (.10, .630), (0, .632)]
+    ys = [q[1] for q in prof[1:]]; rs = [q[0] for q in prof[1:]]; R_ = lambda y: float(np.interp(y, ys, rs))
+    lathe(prof, LE, b, S(1, 1, .86), 54, 60)
+    for d in (17, 34, 52, 72, 98, 128, 158, 188, 218, 248, 272, 290, 308, 326, 343):          # the folds of the coat
+        a = math.radians(d); tube([(math.sin(a)*(R_(y)-.0005), y, math.cos(a)*(R_(y)-.0005)*.86) for y in (.18, .24, .30, .36, .42, .47, .52, .56)], .0042, LD, b, None, 5)
+    lathe([(.154, .142), (.183, .148), (.188, .165), (.183, .186), (.165, .188)], TR, b, S(1, 1, .87), 44, 50)
+    sheet(4.6, lambda a: .46, lambda a: .185, lambda a, y: R_(y)+.007, TR, b, None, .008, 4, 12, .87)
+    for x, y, w, h_ in ((0, .030, .088, .018), (0, -.030, .088, .018), (-.036, 0, .018, .074), (.036, 0, .018, .074)): box(w, h_, .020, WH, b, T(x, .305+y, .170), .005, 2)
+    box(.052, .040, .008, V_, b, T(0, .305, .163), .002, 1)
+    sheet(62, lambda a: .622, lambda a: .428+.105*(abs(a)/1.08)**2.2, lambda a, y: R_(y)+.010, BI, b, None, .012, 34, 7, .87, (LD, .0085))
+    for y in (.508, .478): box(.050, .014, .012, WH, b, T(0, y, R_(y)*.87+.018)@R('x', -4), .003, 1)
+    # the plates that stand up beside his helmet
+    for k in (1, -1):
+        M = T(k*.150, .655, .010)@R('z', -k*18)@R('y', k*90); slab([(-.074, -.055), (.074, -.055), (.082, .030), (.058, .062), (-.058, .062), (-.082, .030)], .020, PV, b, M, .007, 2); slab([(-.060, -.050), (.060, -.050), (.066, .024), (.046, .046), (-.046, .046), (-.066, .024)], .008, PD, b, M@T(0, 0, .010 if k > 0 else -.010), .002, 1)
+    # helmet: a round-topped bucket, a band, a visor that ends in a point
+    h = named('head', b, T(0, .735, .012)); lathe([(0, .152), (.030, .149), (.062, .136), (.086, .112), (.098, .076), (.101, .035), (.102, -.030), (.098, -.075), (0, -.075)], H, h, S(1, 1, .98), 36, 60); lathe([(.098, .034), (.113, .026), (.118, .004), (.114, -.016), (.098, -.018)], HG, h, S(1, 1, .98), 36, 50)
+    sheet(74, lambda a: -.002, lambda a: -.052-.064*max(0, 1-abs(a)/1.05)**1.15, lambda a, y: .112+.010*math.exp(-(a/.10)**2)+.05*max(0, -.02-y)*(1-abs(a)), VI, h, None, .010, 34, 5, .98); sheet(66, lambda a: .0065, lambda a: -.004, lambda a, y: .1195, V_, h, None, .004, 26, 1, .98); ball(.086, V_, h, T(0, -.055, .004), 14)
+    for n_, k in (('l', 1), ('r', -1)):
+        a = named('arm'+n_, b, T(k*.222, .572, 0)); lathe([(0, .062), (.040, .057), (.072, .036), (.088, .002), (.090, -.022), (.080, -.024), (0, .0)], PV, a, T(k*.012, 0, 0)@R('z', -k*20)@S(1, 1, 1.06), 26, 50); torus(.087, .008, PD, a, T(k*.006, -.021, 0)@R('z', -k*20)@S(1, 1, 1.06), 26, 6)
+        limb((0, -.01, 0), (0, -.135, 0), .056, .058, C, a, None, 14); ball(1, CI, a, T(-k*.018, -.085, .022)@S(.050, .052, .046), 14)
+        f_ = named('fore'+n_, a, T(0, -.135, 0)); ball(.058, C, f_, None, 14); lathe([(.030, -.004), (.074, -.020), (.084, -.036), (.080, -.050), (.069, -.062), (.071, -.110), (.064, -.135), (.030, -.150)], GL, f_, None, 20, 60, wave=lambda a_, t, r: r*(1+.045*math.cos(a_*7+t*9))); torus(.069, .010, LD, f_, T(0, -.112, 0), 20, 6); ball(1, GL, f_, T(0, -.172, .004)@S(.080, .064, .072), 16); ball(1, GL, f_, T(-k*.030, -.150, .046)@S(.026, .030, .026), 10); [ball(.022, GL, f_, T(x, -.196, .040), 8) for x in (-.036, -.012, .012, .036)]
+    for n_, k in (('l', 1), ('r', -1)): t = named('leg'+n_, root, T(k*.076, .165, 0)); limb((0, .02, 0), (0, -.11, 0), .058, .052, B, t, None, 14); boot(t, T(0, -.165, .004)@S(1, .9, 1), SH, SO, .058, .135, .06)
+    return root
 def bent(outline, h, r, m, par, M=None, bev=0., cuts=6):
     """a flat shape (x, y), h thick, bent around an upright pillar of radius r(y) or r: belts, plates"""
     import bmesh as bm_; n = len(outline); b = bm_.new(); vs = [b.verts.new((x, y, 0)) for x, y in outline]; b.faces.new(vs); w = max(abs(x) for x, _ in outline)
@@ -121,8 +144,8 @@ def king():
     return root
 def ogre():
     """the horned giant, 3.7 high (the first one is drawn smaller): steel cap with cream horns, brown beard, a red mantle, a tattooed belly, a steel plate on his belt, baggy red trousers, steel boots with claws, a horned skull on his left shoulder"""
-    root = named('root'); K = mat('skin', '#dca796', .55, 0, .3); FI = mat('hand', '#a76452', .55, 0, .3); TT = mat('tattoo', '#7d6256', .8); RD = mat('mantle', '#cf1a1e', .55, 0, .35, sheen=.2); BD = mat('beard', '#6d4238', .8); CA = mat('cap', '#8f9fc4', .26, .55, .6, coat=.4); HO = mat('horn', '#efe4cf', .45, 0, .4, coat=.2); ST = mat('steel', '#a9acb8', .28, .7, .6, coat=.2); SD = mat('steeldark', '#5c5d69', .38, .6, .5); BO = mat('boss', '#26232a', .22, .4, .6, coat=.6); LE = mat('leather', '#5d3427', .7); RT = mat('trousers', '#a3141a', .70, 0, .3); CR = mat('cream', '#e6cdb2', .7); GY = mat('cloth', '#75707a', .75); BN = mat('bone', '#efeae4', .6); EY = mat('eye', '#fbe9d2', .4); PU = mat('pupil', '#2a1512', .4); BT = mat('boot', '#6e6a74', .4, .4, .5)
-    hy = 1.30; hip = named('hip', root, T(0, hy, 0)); ch = named('chest', hip); q = T(0, -hy, 0); soft('ogre_skin', K, ch, q, .10); soft('ogre_mantle', RD, ch, q, .09); z = skin_z('ogre_skin')
+    root = named('root'); K = mat('skin', '#dca796', .55, 0, .3); FI = mat('hand', '#cf9785', .55, 0, .3); WR = mat('wrap', '#8b7769', .85); CL = mat('claw', '#c3c8d4', .30, .6, .5); TT = mat('tattoo', '#7d6256', .8); RD = mat('mantle', '#cf1a1e', .55, 0, .35, sheen=.2); BD = mat('beard', '#6d4238', .8); CA = mat('cap', '#8f9fc4', .26, .55, .6, coat=.4); HO = mat('horn', '#efe4cf', .45, 0, .4, coat=.2); ST = mat('steel', '#a9acb8', .28, .7, .6, coat=.2); SD = mat('steeldark', '#5c5d69', .38, .6, .5); BO = mat('boss', '#26232a', .22, .4, .6, coat=.6); LE = mat('leather', '#5d3427', .7); RT = mat('trousers', '#a3141a', .70, 0, .3); CR = mat('cream', '#e6cdb2', .7); GY = mat('cloth', '#75707a', .75); BN = mat('bone', '#efeae4', .6); EY = mat('eye', '#fbe9d2', .4); PU = mat('pupil', '#2a1512', .4); BT = mat('boot', '#8d95a8', .32, .55, .5, coat=.2)
+    hy = 1.30; hip = named('hip', root, T(0, hy, 0)); ch = named('chest', hip); q = T(0, -hy, 0); soft('ogre_skin', K, ch, q, .10); soft('ogre_mantle', RD, ch, q, .16); z = skin_z('ogre_skin')
     for L in ([(0, 2.30), (.085, 2.215), (0, 2.13), (-.085, 2.215), (0, 2.30)], [(0, 2.02), (.095, 1.90), (0, 1.78), (-.095, 1.90), (0, 2.02)]): line(L, .021, TT, ch, z, q)
     for k in (1, -1):
         for L in ([(k*.16, 1.82), (k*.20, 1.95)], [(k*.20, 1.95), (k*.17, 2.06)], [(k*.20, 1.95), (k*.27, 2.02)], [(k*.33, 2.03), (k*.38, 2.11), (k*.44, 2.05)], [(k*.60, 2.06), (k*.50, 1.86), (k*.40, 1.80), (k*.35, 1.90)], [(k*.13, 1.72), (k*.22, 1.66), (k*.30, 1.73)]): line(L, .021, TT, ch, z, q)
@@ -136,27 +159,29 @@ def ogre():
     h = named('head', ch, T(0, 2.86-hy, .30)); hq = T(0, -2.86, -.30); soft('ogre_face', K, h, hq, .15); soft('ogre_beard', BD, h, hq, .13)
     for k in (1, -1): ball(1, EY, h, hq@T(k*.105, 3.045, .690)@R('y', k*18)@R('z', k*8)@S(.044, .020, .020), 10); ball(1, PU, h, hq@T(k*.098, 3.045, .707)@S(.016, .017, .010), 8); limb((k*.030, 3.078, .752), (k*.180, 3.125, .690), .026, .016, BD, h, hq, 8)
     HM = hq@T(0, 3.10, .485)@R('x', 10); lathe([(0, .285), (.055, .278), (.135, .245), (.210, .180), (.258, .095), (.275, 0), (.262, -.012), (.24, .0), (0, .10)], CA, h, HM, 32, 50); lathe([(.262, .045), (.286, .038), (.292, .005), (.282, -.018), (.262, -.012)], ST, h, HM, 32, 50); tube([(0, .292, -.10), (0, .300, 0), (0, .262, .135), (0, .170, .232), (0, .03, .292)], [.030, .036, .036, .034, .036], ST, h, HM, 8); slab([(-.040, .05), (.040, .05), (.050, -.09), (0, -.150), (-.050, -.09)], .035, CA, h, HM@T(0, 0, .295)@R('x', 6), .010, 1)
-    for k in (1, -1): tube([(k*.20, .09, .0), (k*.31, .06, .02), (k*.46, .02, .05), (k*.61, .035, .08), (k*.715, .13, .10), (k*.765, .28, .11), (k*.765, .42, .10), (k*.740, .50, .09)], [.105, .118, .118, .104, .082, .056, .028, .004], HO, h, HM, 12); torus(.112, .020, ST, h, HM@T(k*.265, .075, .01)@R('z', 82), 18, 6)
+    for k in (1, -1): tube([(k*.20, .11, .0), (k*.31, .115, .03), (k*.42, .10, .06), (k*.52, .075, .09), (k*.60, .085, .11), (k*.655, .135, .115), (k*.675, .19, .11)], [.112, .122, .114, .094, .066, .034, .005], HO, h, HM, 12); torus(.112, .020, ST, h, HM@T(k*.265, .075, .01)@R('z', 82), 18, 6)
     # arms: bare above, a red cloth and a cream band below the elbow, a spiked steel bracer, big fists
     for n_, k in (('l', 1), ('r', -1)):
-        a = named('arm'+n_, ch, T(k*.88, 2.66-hy, .0)@R('z', k*20)); soft('ogre_upper', K, a, None, .10); f_ = named('fore'+n_, a, T(0, -.64, 0)@R('z', -k*8)@R('x', -26)); soft('ogre_fore', K, f_, None, .11)
-        lathe([(.16, .06), (.250, .04), (.275, -.06), (.268, -.16), (.235, -.17), (.16, -.12)], RD, f_, None, 22, 50, wave=lambda a_, t, r: r*(1+.04*math.cos(a_*6)*t)); lathe([(.20, -.13), (.262, -.14), (.268, -.18), (.258, -.215), (.20, -.21)], CR, f_, None, 22, 50); lathe([(.20, -.20), (.268, -.205), (.276, -.25), (.250, -.40), (.222, -.52), (.236, -.55), (.236, -.60), (.17, -.61)], ST, f_, None, 24, 45); torus(.236, .018, SD, f_, T(0, -.575, 0), 22, 6)
-        for i, y in enumerate((-.27, -.40, -.52)): spike(.052, .15, ST, f_, T(k*(.255-.02*i), y, 0)@R('z', -k*78), 10)
-        slab([(-.06, 0), (0, .09), (.06, 0), (0, -.09)], .05, BO, f_, T(0, -.36, .245)@R('x', 8), .018, 1); hd = named('hand'+n_, f_, T(0, -.60, 0)); soft('fist', FI, hd, S(-k*1.45, 1.45, 1.45), .18)
+        a = named('arm'+n_, ch, T(k*.84, 2.64-hy, .0)@R('z', k*16)); soft('ogre_upper', K, a, None, .10); f_ = named('fore'+n_, a, T(0, -.64, 0)@R('z', -k*8)@R('x', -26)); soft('ogre_fore', K, f_, None, .11)
+        [torus(.206-.010*i, .034, WR, a, T(0, -.335-.062*i, .045-.008*i)@R('x', 6-5*i)@R('z', 4*(-1)**i)@S(1.06, 1, 1.02), 22, 8) for i in range(4)]
+        lathe([(.16, .02), (.262, .035), (.278, -.02), (.262, -.09), (.16, -.08)], RD, f_, None, 30, 50, wave=lambda a_, t, r: r*(1+.07*math.cos(a_*9)*(1-t))); lathe([(.20, -.055), (.272, -.06), (.282, -.10), (.262, -.30), (.232, -.47), (.246, -.50), (.246, -.555), (.17, -.56)], ST, f_, None, 26, 45); torus(.246, .020, SD, f_, T(0, -.525, 0), 22, 6); torus(.276, .017, SD, f_, T(0, -.095, 0), 24, 6); lathe([(.17, -.55), (.236, -.555), (.246, -.60), (.205, -.655), (.15, -.63)], RD, f_, None, 26, 50, wave=lambda a_, t, r: r*(1+.06*math.cos(a_*8)*t))
+        spike(.066, .20, HO, f_, T(k*.262, -.25, .02)@R('z', -k*74), 12)
+        torus(.058, .016, SD, f_, T(k*.02, -.27, .262)@R('x', 98), 16, 6); ball(1, BO, f_, T(k*.02, -.27, .252)@S(.055, .055, .022), 12); hd = named('hand'+n_, f_, T(0, -.60, 0)); soft('fist', FI, hd, S(-k*1.45, 1.45, 1.45), .18)
     # belt, plate, loincloth
     lathe([(.66, 1.40), (.735, 1.42), (.750, 1.49), (.735, 1.57), (.66, 1.59)], LE, hip, q@T(0, 0, .06)@S(1, 1, .90), 36, 45); rb = .74
     bent([(-.68, 1.60), (-.46, 1.62), (-.24, 1.70), (-.08, 1.86), (0, 1.93), (.08, 1.86), (.24, 1.70), (.46, 1.62), (.68, 1.60), (.50, 1.44), (.37, 1.26), (.20, 1.05), (0, .95), (-.20, 1.05), (-.37, 1.26), (-.50, 1.44)], .06, rb, ST, hip, q@T(0, 0, .09)@S(1, 1, .92), .016, 8); M = q@T(0, 1.375, .09+rb*.92+.05); lathe([(.325, -.03), (.335, .02), (.308, .065), (.262, .075), (.245, .052)], ST, hip, M@R('x', 90), 30, 45); lathe([(0, .160), (.092, .152), (.178, .118), (.232, .068), (.254, .02), (0, .02)], BO, hip, M@R('x', 90), 28, 60)
+    for k in (1, -1): bent([(k*.10, 1.94), (k*.28, 1.74), (k*.50, 1.66), (k*.74, 1.72), (k*.98, 1.93), (k*1.02, 1.80), (k*.74, 1.56), (k*.40, 1.54), (k*.10, 1.80)][::k], .05, rb, RD, hip, q@T(0, 0, .075)@S(1, 1, .92), .014, 8)
     for k in (1, -1): bent([(k*.50, 1.62), (k*.98, 1.86), (k*.92, 1.56), (k*.74, 1.28), (k*.46, 1.36)][::k], .05, rb, LE, hip, q@T(0, 0, .07)@S(1, 1, .92), .012, 8); [ball(.028, ST, hip, q@T(math.sin(x/rb)*(rb+.06), y, .07+math.cos(x/rb)*(rb+.06)*.92), 8) for x, y in ((k*.72, 1.56), (k*.86, 1.70), (k*.74, 1.38))]
     lc = named('cloth', hip, T(0, 1.14-hy, .74)); slab([(-.24, .06), (.24, .06), (.215, -.52), (.10, -.60), (0, -.56), (-.10, -.62), (-.215, -.50)], .045, GY, lc, None, .012, 1); [ball(.028, ST, lc, T(x, y, .028), 8) for x in (-.13, 0, .13) for y in (-.08, -.24, -.40)]
     # legs
     for n_, k in (('l', 1), ('r', -1)):
-        t = named('leg'+n_, hip, T(k*.375, 1.22-hy, .02)@R('z', k*5)); soft('ogre_thigh', RT, t, None, .09); c = named('shin'+n_, t, T(0, -.50, .02)@R('z', -k*5)); soft('ogre_shin', BT, c, None, .11); lathe([(.21, .03), (.275, .02), (.288, -.03), (.270, -.08), (.21, -.09)], CR, c, None, 22, 50); lathe([(.20, -.12), (.255, -.13), (.250, -.34), (.235, -.36), (.19, -.35)], ST, c, T(0, 0, .0), 22, 45); [spike(.060, .22, HO, c, T(x, -.615, .47-abs(x)*.35)@R('y', x*110)@R('x', 100), 8) for x in (-.13, 0, .13)]; spike(.055, .15, ST, c, T(0, -.10, .24)@R('x', 70), 8)
+        t = named('leg'+n_, hip, T(k*.375, 1.22-hy, .02)@R('z', k*5)); soft('ogre_thigh', RT, t, None, .09); c = named('shin'+n_, t, T(0, -.50, .02)@R('z', -k*5)); soft('ogre_shin', BT, c, None, .11); lathe([(.21, .03), (.275, .02), (.288, -.03), (.270, -.08), (.21, -.09)], CR, c, None, 22, 50); lathe([(.20, -.12), (.255, -.13), (.250, -.34), (.235, -.36), (.19, -.35)], ST, c, T(0, 0, .0), 22, 45); [spike(.060, .17, CL, c, T(x, -.615, .47-abs(x)*.35)@R('y', x*110)@R('x', 100), 8) for x in (-.13, 0, .13)]; spike(.055, .15, ST, c, T(0, -.10, .24)@R('x', 70), 8)
     # the skull on his left shoulder
-    sk = named('skull', ch, T(.74, 3.24-hy, .02)@R('y', 14)@R('x', 8)@S(1.12)); soft('skull', BN, sk, None, .11); [ball(1, PU, sk, T(x, -.045, .275)@S(.058, .050, .05), 10) for x in (-.122, .122)]; [box(.040, .07, .03, BN, sk, T(x, -.265, .50-abs(x)*.6), .008, 1) for x in (-.09, -.03, .03, .09)]
-    for k in (1, -1): tube([(k*.20, .06, -.02), (k*.33, .02, .0), (k*.47, .03, .03), (k*.57, .13, .05), (k*.60, .28, .05), (k*.57, .40, .04)], [.075, .080, .070, .052, .028, .004], HO, sk, None, 10)
+    sk = named('skull', ch, T(.80, 3.18-hy, -.02)@R('y', 14)@R('x', 8)@R('z', -10)@S(.86)); soft('skull', BN, sk, None, .11); [ball(1, PU, sk, T(x, -.045, .275)@S(.058, .050, .05), 10) for x in (-.122, .122)]; [box(.040, .07, .03, BN, sk, T(x, -.265, .50-abs(x)*.6), .008, 1) for x in (-.09, -.03, .03, .09)]
+    for k in (1, -1): tube([(k*.20, .06, -.02), (k*.31, .03, .0), (k*.43, .03, .03), (k*.52, .11, .05), (k*.55, .22, .05), (k*.53, .31, .04)], [.078, .082, .070, .052, .028, .004], HO, sk, None, 10)
     return root
 def stake():
     """one post of the gate and of the +1 boards: brown wood, a grey cap and a grey foot; .16 wide, 1.02 high"""
-    root = named('root'); W = mat('wood', '#a5744f', .65, 0, .3); G = mat('cap', '#8f878d', .6, 0, .3); box(.135, .86, .135, W, root, T(0, .47, 0), .012, 1); lathe([(.128, .06), (.124, .0), (.10, 0)], G, root, R('y', 45), 4, 30)
-    box(.185, .085, .185, G, root, T(0, .0425, 0), .014, 1); box(.178, .070, .178, G, root, T(0, .915, 0), .012, 1); box(.150, .055, .150, G, root, T(0, .970, 0), .014, 1); return root
+    root = named('root'); W = mat('wood', '#b57c55', .65, 0, .3); G = mat('cap', '#857a7c', .65, 0, .25); box(.150, .90, .140, W, root, T(0, .49, 0), .012, 1)
+    box(.178, .070, .172, G, root, T(0, .035, 0), .014, 1); box(.172, .062, .162, G, root, T(0, .955, 0), .012, 1); box(.146, .040, .138, G, root, T(0, 1.000, 0), .014, 1); return root
 MODELS = dict(stake=stake, archer=archer, knight=knight, champion=champion, king=king, ogre=ogre)

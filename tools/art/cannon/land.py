@@ -400,7 +400,7 @@ def keg(far=False):
     V = bpy.data.materials.new('void'); V.use_nodes = True; e = node(V, 'ShaderNodeEmission'); g = node(V, 'ShaderNodeNewGeometry'); q = node(V, 'ShaderNodeSeparateXYZ'); link(V, g.outputs['Position'], q.inputs[0]); m = node(V, 'ShaderNodeMapRange'); m.inputs[1].default_value = -34; m.inputs[2].default_value = 40; link(V, q.outputs[0], m.inputs[0])
     link(V, ramp(V, m.outputs[0], [(0, '#150e0b'), (.42, '#1c110c'), (1, '#24140f')]), e.inputs[0]); link(V, e.outputs[0], [n for n in V.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0]); ground(-900, 900, -900, 60, V, -26.); mesh([(-900, -30, -890), (900, -30, -890), (900, 400, -890), (-900, 400, -890)], [(0, 1, 2, 3)], V)
     # the square: slabs 1.03 by .82, laid like bricks, hardly two of the same grey; here and there a joint is filled
-    SL = [stone('slab%d' % i, c) for i, c in enumerate(('#c2bebb', '#c6c2bf', '#bcb8b5', '#c0bab6', '#b6b2b0', '#c4bfba', '#b1adab'))]; BED = mat('bed', '#8f8886', .95); LANE = [stone('lane%d' % i, c) for i, c in enumerate(('#c6bfcb', '#c2bbc8', '#beb7c5'))]
+    SL = [stone('slab%d' % i, c) for i, c in enumerate(('#c3bfbd', '#c5c1bf', '#bfbbb9', '#c2bdbb', '#bcb8b6', '#c4c0bd', '#b9b5b3'))]; BED = mat('bed', '#a39c9a', .95); LANE = [stone('lane%d' % i, c) for i, c in enumerate(('#c6bfcb', '#c2bbc8', '#beb7c5'))]
     def floor_(x0, x1, z0, z1, ms, shift=0., p=None):
         ground(x0, x1, z0, z1, BED, -.012); z = z1; j = 0
         while z > z0+.01:

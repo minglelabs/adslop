@@ -1,7 +1,7 @@
 """The two barrels, one picture each as seen from the bridge:  blender -b --factory-startup -P cask.py -- <folder of hero.py's staves> <out folder>     -> cask_king.png, cask_knight.png
 The game lays the picture over a barrel built of loose pieces of its staves (see casks() in site/shooter.html), so bulge(), CASKS and TILT must be the same there. y 0 is the floor under it."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-CASKS = dict(knight=(.755, 1.50, 20, 1.24, .16, 420), king=(1.375, 3.10, 26, 2.36, .30, 300))     # radius, height, staves, width of the painted figure, how high its lower edge is, points per unit
+CASKS = dict(knight=(.755, 1.50, 20, 1.24, .083, 420), king=(1.375, 3.10, 26, 2.55, .30, 300))     # radius, height, staves, width of the painted figure, how high its lower edge is, points per unit
 TILT = 14.
 def bulge(t): return 1-.6*(t-.55)**2
 if __name__ == '__main__':
