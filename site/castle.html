@@ -15,11 +15,10 @@ canvas{display:block}
 @keyframes pop{50%{transform:scale(1.12)}}
 #hp{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:8px;background:rgba(40,44,50,.82);color:#fff;border:3px solid rgba(255,255,255,.9);border-radius:14px;padding:5px 10px 5px 6px;pointer-events:none}
 #hp em{font-style:normal;font-size:17px;background:#2f4d7a;border-radius:9px;padding:4px 7px}
-#hp .bar{width:118px;height:18px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}
+#hp .bar{width:clamp(56px,calc(100vw - 255px),118px);height:18px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}
 #hp b{display:block;height:100%;width:100%;background:linear-gradient(#7ee05a,#3fae2c);transition:width .25s,background .25s}
 #hp b.mid{background:linear-gradient(#ffd34a,#e8a10c)}#hp b.low{background:linear-gradient(#ff7a6a,#e0352a)}
 #hp span{font-size:22px;min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:345px){#hp .bar{width:80px}}
 #hp.hit{animation:hit .35s}@keyframes hit{25%{transform:translateX(-5px);border-color:#ff5a4a}75%{transform:translateX(5px)}}
 #win{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:64px;font-weight:900;color:#ffd23a;-webkit-text-stroke:3px #7a3b00;text-shadow:0 6px 0 #7a3b00;pointer-events:none;transform:scale(0);opacity:0}
 #win.on{animation:winIn .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes winIn{to{transform:scale(1);opacity:1}}
