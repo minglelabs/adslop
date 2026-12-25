@@ -109,10 +109,10 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  {const g=new Cart(0,seeded(5)),to=[],b={x:120,y:339,vx:0,vy:-600,n:1,g:0};g.shots=[];g.balls=[];g.born=0;g.mult(b,555,false,to);const n=b.n+to.reduce((a,o)=>a+o.n,0);if(n!==555||to.length!==554)throw new Error('cart x555 made '+n+' rounds in '+(to.length+1)+' pieces')}
  for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Cart(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
   console.log('cart',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','bosses',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('cart level '+l+' broken')}}
-// wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel both scenes; one that taps every 4 s must lose
+// wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel all five boards (coil, island, hill, sea, desert); one that taps every 4 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Wool}=new Function(s+';return{Wool}')();
- for(const l of[0,1])for(const T of[.8,4]){const g=new Wool(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
+ const{newGame,BOARDS}=new Function(s+';return{newGame,BOARDS}')();
+ for(let l=0;l<BOARDS.length;l++)for(const T of[.8,4]){const g=newGame(l);let t=0,c=0;while(g.state==='play'&&t<300){if((c+=1/60)>=T){c=0;const h=g.hint();if(h>=0)g.tap(h)}g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('wool',l,'tap every',T,g.state,'t='+t.toFixed(0)+'s','taps',g.taps,'left',g.seg.length);if(g.state!==(T<1?'win':'lose'))throw new Error('wool level '+l+' broken')}}
 // net-the-tuna runs in its own page: a bot nets fish, grinds them, serves steaks, buys the big net, two helpers and the gate, collects the belt's cash, then fills the soup pot; like the ad there is no way to lose, so doing nothing just goes on
 {const s=require('fs').readFileSync('site/net.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
