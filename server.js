@@ -2,7 +2,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
-const MAPS=['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리'];   // of the cannon game
+const MAPS={shooter:['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리'],wool:['','','언덕길','바다']};   // of the cannon game, and the boards of the wool game with a slot of their own on the home page
 const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail','leave']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
 // every page of site/, and each game page once more with frame.js on top for the home page's feed (?feed=1)
@@ -21,7 +21,7 @@ function parse(body){
   const r={t:Date.now(),n:e.n,v:e.v};
   const k=OLD[e.k]||e.k;if(GAMES.has(k))r.k=k;
   if(Number.isInteger(e.l)&&e.l>=0&&e.l<1000)r.l=e.l;
-  if(Number.isInteger(e.m)&&e.m>0&&e.m<=MAPS.length)r.m=e.m;
+  if(MAPS[e.k]?.[e.m-1])r.m=e.m;
   if(typeof e.r==='string'&&/^[\w.-]{1,60}$/.test(e.r))r.r=e.r;
   return r}
 
@@ -35,7 +35,7 @@ function summarize(lines){
     if(e.n==='screenshot'||e.n==='link'||e.n==='submit')v.attach=true;
     if(e.n in fit)fit[e.n]++;
     const k=OLD[e.k]||e.k;if(!GAMES.has(k)||!['start','win','lose','leave'].includes(e.n))continue;
-    const g=games[e.m&&k==='shooter'?k+'.'+e.m:k]||=({start:0,win:0,lose:0,leave:0,sec:[]});g[e.n]++;if(e.n==='leave')g.sec.push(e.l||0)}
+    const g=games[e.m&&MAPS[k]?k+'.'+e.m:k]||=({start:0,win:0,lose:0,leave:0,sec:[]});g[e.n]++;if(e.n==='leave')g.sec.push(e.l||0)}
   const group=f=>{const o={};for(const v of V.values()){const k=f(v),g=o[k]||=({visitors:0,started:0,two:0,attach:0});g.visitors++;g.started+=v.starts>0;g.two+=v.starts>1;g.attach+=v.attach}return o};
   return{all:group(()=>'all').all||{visitors:0,started:0,two:0,attach:0},refs:group(v=>v.ref),days:group(v=>new Date(v.t+9*36e5).toISOString().slice(0,10)),games,fit}}
 
@@ -58,7 +58,7 @@ function statsPage(s,wanted){
 <h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[OLD[w.game]||w.game]:'없음')}`).join('')}</table></div>
 <h2>유입 경로별</h2><div><table>${head}${rows(s.refs)}</table></div>
 <h2>첫 방문일별 (한국 시간)</h2><div><table>${head}${rows(s.days)}</table></div>
-<h2>게임별</h2><p>"넘김"은 하던 판을 끝내지 않고 다른 게임으로 갔거나 닫은 횟수, "몇 초"는 그때까지 한 시간의 중간값입니다.</p><div><table><tr><th><th>시작<th>승리<th>패배<th>넘김<th>몇 초${Object.entries(s.games).sort((a,b)=>b[1].start-a[1].start).map(([k,g])=>{const[n,m]=k.split('.');return`<tr><th>${NAME[n]}${m?' · '+MAPS[m-1]:''}<td>${g.start}<td>${g.win}<td>${g.lose}<td>${g.leave}<td>${g.sec.length?g.sec.sort((a,b)=>a-b)[g.sec.length>>1]+'초':'-'}`}).join('')}</table></div></html>`}
+<h2>게임별</h2><p>"넘김"은 하던 판을 끝내지 않고 다른 게임으로 갔거나 닫은 횟수, "몇 초"는 그때까지 한 시간의 중간값입니다.</p><div><table><tr><th><th>시작<th>승리<th>패배<th>넘김<th>몇 초${Object.entries(s.games).sort((a,b)=>b[1].start-a[1].start).map(([k,g])=>{const[n,m]=k.split('.');return`<tr><th>${NAME[n]}${m?' · '+MAPS[n][m-1]:''}<td>${g.start}<td>${g.win}<td>${g.lose}<td>${g.leave}<td>${g.sec.length?g.sec.sort((a,b)=>a-b)[g.sec.length>>1]+'초':'-'}`}).join('')}</table></div></html>`}
 
 function allowed(req){
   if(!KEY)return false;
