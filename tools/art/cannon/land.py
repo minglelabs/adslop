@@ -11,7 +11,8 @@ CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0
            snow=dict(eye=(0, 17.54, 9.71), at=(0, 0, -3.99), tall=(-.48, .48, -.84, .92), wide=(-1.15, 1.15, -.58, .80)),
            siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)),
            fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)),
-           keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)))
+           keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)),
+           watch=dict(eye=(0, 15.03, 33.42), at=(0, 0, -7.87), tall=(-.20, .20, -.42, .30), wide=(-.19, .19, -.25, .24)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
@@ -19,6 +20,7 @@ def daylight(): world('#dfe8ff', .72, .5); sun((.62, -1, -.28), 3.1, 5, '#fff1dc
 def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
 def gorge(): world('#e8e6f0', .62, .4); sun((.43, -1, -.13), 1.55, 3.5, '#fffaf2')
 def desert(): world('#bcd4ff', .62, .4); sun((.70, -1, -.72), 3.07, 1.8, '#ffeec3')
+def dusk(): world('#b4c0fa', .42, .5); sun((-.37, -1, -1.12), 2.98, 1.0, '#fff6dc')
 def vault(): world('#d2d2f0', .36, .35); sun((-.42, -1, -.75), 3.35, 2.4, '#fff3e6')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
@@ -427,6 +429,56 @@ def keg(far=False):
     # the buttress outside the corner
     B = stone('dark', '#77707b', .02); box(.62, .17, .90, B, None, T(-4.36, .02, -6.44), .020, 2); W = stone('darker', '#4b4038', .02); fogged(W, '#1c110c', -.2, -2.6); box(.50, 3.4, .74, W, None, T(-4.36, -1.75, -6.44), .015, 2)
     for y in (-.22, -.62, -1.02): box(.53, .03, .77, B if y > -.3 else W, None, T(-4.36, y, -6.44), .006, 1)
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg); LIGHT = dict(snow=winter, siege=gorge, fork=desert, keg=vault)
+def rampart(xi, xo, z0, z1, h, ms, r, first, up=.15, side=1, courses=4, curb=True, L=.65, pitch=2.12, slant=.03):
+    """a wall along the road from z0 (far) to z1: a pale top in slabs, battlements (first = where the far end of one of them lies), a side in courses towards the road and a curb at its foot. xi = its face towards the road, xo = its other face, side = 1 if the road is on its left"""
+    T_, I, D, C_ = ms; w = abs(xo-xi); xm = (xi+xo)/2; l = z1-z0; box(w-.05, h-.07, l, D, None, T(xm, (h-.07)/2, (z0+z1)/2)); z = first-math.floor((first-z0)/pitch)*pitch-pitch
+    while z < z1:
+        for k in (0, 1):
+            a, b = max(z0, z+k*pitch/2), min(z1, z+(k+1)*pitch/2)
+            if b-a > .05: box(w, .10, b-a-.012, T_, None, T(xm, h-.05+(r.random()-.5)*.006, (a+b)/2), .012, 2)
+        if up and z >= z0 and z+L <= z1:
+            o = (xo-xi)/2; v = [(xm+sx*(o+.022*(1 if o > 0 else -1)), y+(slant*sx if y > h else 0), zz) for y in (h-.02, h+up) for sx in (-1, 1) for zz in (z, z+L)]; bevel(mesh(v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], T_), .022, 2)
+        z += pitch
+    c = (h-.10)/courses
+    for j in range(courses):
+        z = z0-r.random()*1.2
+        while z < z1:
+            d = r.uniform(1.15, 1.9); a, b = max(z, z0), min(z+d, z1)
+            if b-a > .05: box(.05, c-.013, b-a-.012, I, None, T(xi+side*.022+side*r.random()*.005, c*(j+.5), (a+b)/2), .007, 1)
+            z += d
+    if curb:
+        z = first-pitch*math.ceil((first-z0)/pitch)+.9
+        while z < z1:
+            a, b = max(z, z0), min(z+pitch, z1); k = r.random()*.012
+            if b-a > .05: box(.115+k, .070+k, b-a-.014, C_, None, T(xi-side*(.057+k/2), .035+k/2, (a+b)/2), .010, 2)
+            z += pitch
+def watch(far=False):
+    r = rng(21); FARZ, NEAR = -104., 20.
+    def stone(name, c, k=.03, rough=.82, v=.10):
+        m = mat(name, c, rough, 0, .25); g = round(188*(1-v)); h = round(188*(1+v)); q = ramp(m, noise(m, .75, 4, .55), [(.28, '#%02x%02x%02x' % (g, g, g)), (.5, '#bcbcbc'), (.74, '#%02x%02x%02x' % (h, h, h))]); link(m, mixc(m, c, q, .55, 'OVERLAY'), bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 2.4, 4, .55), k*.10), (noise(m, 30, 2, .5), k*.03)); return m
+    V = bpy.data.materials.new('void'); V.use_nodes = True; e = node(V, 'ShaderNodeEmission'); e.inputs[0].default_value = (0, 0, 0, 1); link(V, e.outputs[0], [n for n in V.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0]); ground(-900, 900, -900, 60, V, -9.); mesh([(-900, -30, -890), (900, -30, -890), (900, 400, -890), (-900, 400, -890)], [(0, 1, 2, 3)], V)
+    # the road: large smooth flags whose joints one hardly sees, a little darker towards the player
+    SL = [stone('flag%d' % i, c, .012, .82, .07) for i, c in enumerate(('#c7c5c7', '#c8c6c8', '#c5c3c6', '#c7c5c6', '#c5c3c6', '#c8c6c7'))]; [link(m, mixc(m, bsdf(m).inputs['Base Color'].links[0].from_socket, along(m, 'z', [(-14, '#ffffff'), (-2, '#fcfcfc'), (4, '#eeeeef'), (9, '#d9d9db'), (14, '#cacacd'), (20, '#bebec2')]), 1., 'MULTIPLY'), bsdf(m).inputs['Base Color']) for m in SL]
+    BED = mat('bed', '#a5a2a6', .95); ground(-3.48, 4.05, -7.95, NEAR, BED, -.004); ground(-3.48, 2.26, FARZ, -7.95, BED, -.004); z = NEAR; j = 0
+    while z > FARZ:
+        d = .53 if r.random() < .6 else 1.06; x = -3.52-(1.04*.5 if j % 2 else 0)-r.random()*.06; X1 = 4.02 if z > -7.8 else 2.24
+        while x < X1:
+            w = 1.04
+            while r.random() < .5: w += 1.04
+            a, b = max(x, -3.48), min(x+w, X1); g = .0016+.003*r.random()**3
+            if b-a > .03: box(b-a-g, .06, d-.0012-.003*r.random()**3, SL[int(r.integers(len(SL)))], None, T((a+b)/2, -.030+(r.random()-.5)*.0010, z-d/2), .002, 1)
+            x += w
+        z -= d; j += 1
+    TOP = capped(stone('top', '#9a9899', .02, .8, .06), '#7b7c7b'); INL = stone('inl', '#64635f', .03, .85, .12); INR = stone('inr', '#3a4a4f', .03, .85, .12); DK = mat('gap', '#2c2a2c', .95); CB = stone('curb', '#9e9d9a', .02, .8, .05); CR = stone('curb2', '#5d636b', .02, .8, .05); BK = stone('back', '#8b8b89', .03, .85, .12)
+    # the outer walls, the two low walls between the lanes (the right one is the edge of the world beyond the tower's nook), the back of the nook
+    rampart(-3.44, -3.62, FARZ, NEAR, .75, (TOP, INL, DK, CB), r, -4.42, side=-1); rampart(3.97, 4.16, -8.06, NEAR, .75, (TOP, INR, DK, CR), r, -4.80, side=1)
+    LOW = (TOP, INR, DK, CB); rampart(-2.04, -2.24, FARZ, -3.83, .40, LOW, r, -6.62, up=.085, side=-1, courses=3, curb=False, slant=.004); rampart(2.05, 2.21, -7.80, -3.83, .40, LOW, r, -99, up=0, side=1, courses=3, curb=False); rampart(2.09, 2.31, FARZ, -7.80, .44, LOW, r, -11.16, up=.12, side=1, courses=3, curb=False, slant=.015)
+    for s_ in (-1, 1):          # their ends towards the player, four courses, and the side that faces away from the middle
+        for j in range(4): box(.185 if j < 3 else .195, .094, .20, TOP, None, T(s_*2.13, .049+j*.1, -3.90), .010, 2)
+        for j in range(3):
+            z = FARZ if s_ < 0 else -7.8
+            while z < -4.05: d = r.uniform(.9, 1.6); a, b = z, min(z+d, -4.02); box(.05, .092, b-a-.012, INL if s_ < 0 else BK, None, T(s_*2.195, .05+j*.1, (a+b)/2), .006, 1); z += d
+    box(1.94, .10, .27, TOP, None, T(3.09, .525, -7.925), .014, 2); box(1.88, .48, .20, DK, None, T(3.09, .24, -7.93)); [box(w-.012, .222, .05, BK, None, T(x, .118+j*.235, -7.812), .008, 1) for j in (0, 1) for x, w in (((2.65, .90), (3.54, .88)) if j else ((2.41, .44), (3.07, .88), (3.74, .46)))]
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch); LIGHT = dict(snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)

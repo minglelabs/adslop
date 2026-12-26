@@ -162,3 +162,4 @@ def tower():
 MODELS = dict(small=small, gun6=gun6, pack=pack, drum=drum, big=big, standL=standL, standR=standR, horse=horse, tower=tower)
 from fork import MODELS as more; MODELS.update(more)          # the forked road has its models in a file of its own
 from keg import MODELS as more; MODELS.update(more)           # and so has the bridge with the two barrels
+from watch import MODELS as more; MODELS.update(more)         # and the watchtower road

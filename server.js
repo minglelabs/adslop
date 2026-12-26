@@ -2,7 +2,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const{match}=require('./match.js'),maker=require('./make.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
-const MAPS={shooter:['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리'],wool:['','','언덕길','바다']};   // of the cannon game, and the boards of the wool game with a slot of their own on the home page
+const MAPS={shooter:['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리','망루길'],wool:['','','언덕길','바다']};   // of the cannon game, and the boards of the wool game with a slot of their own on the home page
 const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail','leave']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
 // every page of site/, and each game page once more with frame.js on top for the home page's feed (?feed=1)
