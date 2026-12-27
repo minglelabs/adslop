@@ -79,7 +79,7 @@ def heights():
     H = H*keep; rid = lambda cy, cx, sd: 1-2*np.abs(pn(cy, cx, sd, 1)-.5); H = H+(rid(9, 20, 3)*1.1+rid(19, 41, 5)*.85+rid(38, 82, 8)*.50-1.2)*ss(1.0, 6, H)*.85; lim = np.maximum(0, road-6.4)*.80*(1+.35*(pn(12, 26, 6, 3)-.5)); H = np.where(H > lim-1.2, lim-1.2+1.2*(1-np.exp(-np.maximum(0, H-lim+1.2)/1.2)), H)      # nowhere does a slope rise from the road like a wall
     H = np.maximum(H, 0); L_ = zoom(H, .5, order=1); R_ = rain(L_, 240000, 40, 7, c*2); H = np.maximum(0, H+blur(zoom(R_-L_, 2, order=1), 1.0)*.75); H = H+.25*(blur(H, 1.0)-H)          # the rain works on a coarser ground: few broad gullies, no combed slopes
     H += (pn(7, 15, 4, 2)-.5)*.55*ss(5.6, 12, road)                                    # low waves in the sand
-    return np.maximum(H, 0)*ss(5.0, 6.6, road)
+    H = np.maximum(H, 0)*ss(5.0, 6.6, road); k = ss(2.1, 3.9, Z[:, 0])[:, None]; H[per:] = H[per:]*(1-k[per:])+H[:-per]*k[per:]; return H      # the last steps run into what comes before the repeated stretch: no seam where it is laid down again
 def lit(H, c, wind=0):
     """how much sun and how much sky every place gets"""
     h, w = H.shape; gz, gx = np.gradient(H, c); l = np.sqrt(1+gx*gx+gz*gz); s = SUN/np.linalg.norm(SUN); nl = np.clip((-gx*s[0]+s[1]-gz*s[2])/l, 0, 1); sh = np.zeros(H.shape)
@@ -96,7 +96,7 @@ def lit(H, c, wind=0):
     return nl, blur(sh, .8), ao, gx, gz
 def hills(out):
     H = heights(); c = SIZE/N; print('highest', H.max().round(1), flush=True); g = zoom(H, 256/N, order=1); save(out, 'skull_rise', np.repeat((g/TOP)[..., None], 3, 2), 100, lossless=True)
-    nl, sh, ao, gx, gz = lit(H, c); up = 2048/N; big = lambda a: zoom(a, up, order=1)[:2048, :2048]; steep = np.hypot(gx, gz); cur = H-blur(H, 2.2); cu2 = H-blur(H, 7)
+    per = round(PER/c); more = np.concatenate([H, H[N-per:N-per+N//4]]); nl, sh, ao, gx, gz = [a[:N] for a in lit(more, c)]; up = 2048/N; big = lambda a: zoom(a, up, order=1)[:2048, :2048]; steep = np.hypot(gx, gz); cur = H-blur(H, 2.2); cu2 = H-blur(H, 7)
     M = 2048; n1 = noise(M, M, 64, 64, 11, 4); n2 = noise(M, M, 260, 260, 12, 3); n3 = noise(M, M, 14, 14, 13, 4)
     # streaks: fine noise dragged downhill
     y, x = np.mgrid[0:M, 0:M].astype(np.float32); G = np.stack([big(blur(gz, 2)), big(blur(gx, 2))]); L = np.sqrt((G*G).sum(0))+1e-6; G = G/L; acc = np.zeros((M, M)); py, px = y.copy(), x.copy(); src = noise(M, M, 512, 512, 14, 2)
