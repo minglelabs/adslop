@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit, fork
 import types
-bn = types.SimpleNamespace(EYE=((.51, 1.53, 1.36), (.40, .37, .74), -.20), NOSE=((.125, .98, 1.62), (.118, .275, .46), .30))      # the holes as bones.py cuts them
+bn = types.SimpleNamespace(EYE=((.63, 1.44, 1.30), (.365, .355, .80), -.10), NOSE=((.118, .95, 1.62), (.105, .375, .52), .16))      # the holes as bones.py cuts them
 from fork import named
 def soft(name, m, par, M=None, keep=1.): return fork.soft(name, m, par, M, keep*min(1, kit.DETAIL)**2)          # what is good enough for a picture is three times too fine for the game
 def B(name, parent, x=0, y=0, z=0, M=None): b = named(name, parent); place(b, T(x, y, z)@(M or Matrix())); return b
@@ -18,8 +18,8 @@ def bones():
     root = named('root'); SK = mat('skull', '#ece6db', .58, 0, .4); BO = mat('bone', '#c8bba8', .62, 0, .35); LI = mat('limb', '#e2dcd0', .55, 0, .4); TO = mat('tooth', '#e9dcc0', .4, 0, .5); GU = mat('gum', '#4a3328', .8)
     hip = B('hip', root, 0, .30, 0); cage = B('cage', hip, 0, -.30, 0); soft('sk_cage', BO, cage, None, .20)
     for n, k in (('l', 1), ('r', -1)): soft('sk_clav', BO, B('clav'+n, cage, k*.20, 4.12, 1.14), S(k, 1, 1), .45)
-    neck = B('neck', cage, 0, 4.42, -.30); soft('sk_neck', BO, neck, T(0, 1.18, .30), .5); sk = B('skull', neck, 0, 1.18, .30); wide = S(1.12, 1, 1.05); sk = B('face', sk, M=wide); soft('sk_skull', SK, sk, None, .22)
-    ball(1, GU, sk, T(0, .22, .42)@S(.66, .62, .66), 20); teeth(sk, 12, .54, .50, .93, .33, .22, TO, -1, 74); jaw = B('jaw', sk, 0, .62, -.02); soft('sk_jaw', SK, jaw, None, .45); teeth(jaw, 11, .52, .48, .95, -.58, .22, TO, 1, 72)
+    neck = B('neck', cage, 0, 4.42, -.30); soft('sk_neck', BO, neck, T(0, 1.18, .12), .5); sk = B('skull', neck, 0, 2.05, .30); sk = B('face', sk); soft('sk_skull', SK, sk, None, .26)
+    ball(1, GU, sk, T(0, -.02, .30)@S(.80, .50, .82), 20); teeth(sk, 9, .54, .47, .93, .33, .32, TO, -1, 74, .196); jaw = B('jaw', sk, 0, .59, -.05); soft('sk_jaw', SK, jaw, None, .45); teeth(jaw, 9, .53, .46, .97, -.82, .27, TO, 1, 72, .190)
     for n, k in (('l', 1), ('r', -1)):
         a = B('arm'+n, cage, k*2.50, 4.50, .40, R('z', k*58)@R('x', -10)); soft('sk_hume', LI, a, None, .4); f = B('fore'+n, a, 0, -2.86, 0, R('z', -k*20)@R('x', -30)); soft('sk_fore', LI, f, None, .4); h = B('hand'+n, f, 0, -2.52, 0)
         c = B('claw'+n, h); soft('sk_claw', LI, c, S(k, 1, 1), .42); g = B('grip'+n, h, k*4); soft('sk_grip', LI, g, S(k, 1, 1), .42)       # the closed hand stands aside so that the two do not darken each other
@@ -27,9 +27,9 @@ def bones():
 def hollow(part, x, y, z):
     """how much light is left in the eyes and the nose of the skull (1 = all of it): export.py darkens those corners"""
     if part != 'face': return 1.
-    for (c, r, a), z0, dz in ((bn.EYE, 1.26, .55), (bn.NOSE, 1.52, .26)):
+    for (c, r, a), z0, dz in ((bn.EYE, 1.20, .55), (bn.NOSE, 1.46, .30)):
         u, v = abs(x)-c[0], y-c[1]; C, S_ = math.cos(a), math.sin(a); p, q = u*C+v*S_, -u*S_+v*C
-        if (p/r[0])**2+(q/r[1])**2 < 1.15: return 1-.90*max(0., min(1., (z0-z)/dz))
+        if abs(p/r[0])**3+abs(q/r[1])**3 < 1.2: return 1-(.80+.10*(q/r[1]))*max(0., min(1., (z0-z)/dz))
     return 1.
 def cleaver():
     """the skeleton's sword: a grey blade of stone like a bearded axe on a thick stick, the grip at 0, the stick along y, the edge towards +x; round it a rim of fire, the bone named rim, and red veins in the stone"""
@@ -89,7 +89,7 @@ def corsair():
     b = B('body', root); soft('pi_coat', CO, b, None, .16); torus(.113, .016, TR, b, T(0, .270, 0), 16, 6); box(.06, .05, .02, TR, b, T(0, .270, .118), .006, 1)
     h = B('head', b, 0, .43, .01); soft('pi_head', SK, h, None, .20); [ball(1, EY, h, T(k*.055, .084, .098)@S(.032, .034, .018), 8) for k in (1, -1)]
     for i in range(5): box(.020, .030, .014, SK, h, T((i-2)*.025, -.018, .118-.006*abs(i-2)), .003, 1)
-    ht = B('hat', h, 0, .160, -.012, R('x', -7)@S(1.16)); soft('pi_hat', HT, ht, None, .07); soft('pi_dome', HT, ht, T(0, .012, 0), .20)
+    CR = mat('crown', '#7f8fd6', .42, 0, .4, coat=.25); ht = B('hat', h, 0, .160, -.012, R('x', -7)@S(1.16)); soft('pi_hat', HT, ht, None, .07); soft('pi_dome', CR, ht, T(0, .012, 0), .20)
     edge = []
     for i in range(48): a = i/48*2*math.pi; r = .285+.050*math.cos(3*a)+.012*math.cos(a); edge.append((r*math.sin(a), .045+.085*(1-math.cos(3*a))*.5*1.35, r*math.cos(a)))
     tube(edge, .017, TR, ht, None, 6, closed=True)
@@ -104,9 +104,16 @@ def pal():
     root = named('root'); A = mat('blue', '#2f8bf2', .42, 0, .5, coat=.25); W = mat('white', '#ffffff', .25, 0, .5, coat=.5); K = mat('pupil', '#0a0a12', .2, 0, .6, coat=.8); H = mat('palm', '#7db9fa', .45, 0, .45, coat=.2)
     b = B('body', root); soft('pal_body', A, b, None, .3)
     for k in (1, -1):
-        ball(1, W, b, T(k*.083, .735, .160)@R('y', k*22)@S(.072, .078, .042), 18); ball(1, K, b, T(k*.076, .728, .197)@R('y', k*20)@S(.027, .031, .014), 12)
-        a = B('arml' if k > 0 else 'armr', b, k*.115, .490, 0); soft('pal_arm', A, a, None, .4); f = B('forel' if k > 0 else 'forer', a, 0, -.20, 0); soft('pal_fore', A, f, None, .4); h = B('handl' if k > 0 else 'handr', f, 0, -.175, 0); soft('pal_hand', H, h, S(k, 1, 1), .4)
-        l = B('legl' if k > 0 else 'legr', b, k*.066, .285, 0); soft('pal_leg', A, l, None, .4); s = B('shinl' if k > 0 else 'shinr', l, 0, -.120, 0); soft('pal_shin', A, s, None, .4)
+        ball(1, W, b, T(k*.062, .800, .122)@R('y', k*22)@S(.052, .057, .032), 18); ball(1, K, b, T(k*.057, .795, .150)@R('y', k*20)@S(.020, .023, .011), 12)
+        a = B('arml' if k > 0 else 'armr', b, k*.088, .590, 0); soft('pal_arm', A, a, None, .4); f = B('forel' if k > 0 else 'forer', a, 0, -.20, 0); soft('pal_fore', A, f, None, .4); h = B('handl' if k > 0 else 'handr', f, 0, -.175, 0); soft('pal_hand', H, h, S(k, 1, 1), .4)
+        l = B('legl' if k > 0 else 'legr', b, k*.056, .350, 0); soft('pal_leg', A, l, None, .4); s = B('shinl' if k > 0 else 'shinr', l, 0, -.150, 0); soft('pal_shin', A, s, None, .4)
+    return root
+def mini():
+    """the same little man for the crowd of the first road: about 900 triangles, a leg is one piece"""
+    root = named('root'); A = mat('blue', '#2f8bf2', .42, 0, .5, coat=.25); b = B('body', root); soft('pal_body', A, b, None, .020)
+    for k in (1, -1):
+        a = B('arml' if k > 0 else 'armr', b, k*.090, .580, 0); soft('pal_arm', A, a, None, .022); soft('pal_fore', A, a, T(0, -.19, .0)@R('x', -22), .022)
+        l = B('legl' if k > 0 else 'legr', b, k*.056, .350, 0); soft('pal_leg', A, l, None, .024); soft('pal_shin', A, l, T(0, -.150, 0), .024)
     return root
 def kong():
     """the big yellow one, 1.8 high on his fists: red bands around his wrists, a red star of a hood, red trousers"""
@@ -126,4 +133,4 @@ def plinth(w, d, h, slope, top, side, step):
 def slab5(): return plinth(2.02, 1.76, .40, .30, '#b08254', '#8d5c37', '#6d4226')
 def slab99(): return plinth(2.02, 1.70, .46, .26, '#d4d6de', '#b4b7c4', '#8d90a0')
 def slab599(): return plinth(2.06, 1.70, .92, .20, '#f0a81e', '#e2900f', '#a8620a')
-MODELS = dict(bones=bones, cleaver=cleaver, titan=titan, drake=drake, healer=healer, corsair=corsair, pal=pal, kong=kong, slab5=slab5, slab99=slab99, slab599=slab599)
+MODELS = dict(bones=bones, cleaver=cleaver, titan=titan, drake=drake, healer=healer, corsair=corsair, pal=pal, mini=mini, kong=kong, slab5=slab5, slab99=slab99, slab599=slab599)
