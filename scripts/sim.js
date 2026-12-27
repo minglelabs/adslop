@@ -102,6 +102,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Watch,BOT}=new Function(s+';return WATCH')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['no tower',g=>g.t<.9?0:g.n<14&&g.front()<-7.5?-2.6:0,'lose']]){const g=new Watch(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('watch',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'tower',g.k);if(g.state!==want)throw new Error('watch broken')}}
+// skeleton road map: the bot breaks the first box, gathers cannons, frees the pirate and the giant and comes back to the gates in time; a cannon left in the middle must lose, and so must one that stays on either side
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Skull,BOT}=new Function(s+';return SKULL')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['left',()=>-2.4,'lose'],['right',()=>2.2,'lose']]){const g=new Skull(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+  console.log('skull',name,g.state,'t='+t.toFixed(0)+'s','squad',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('skull broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
