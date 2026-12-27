@@ -24,21 +24,31 @@ SUN = np.array([-1.25, 1.12, -.95])                                      # where
 def roof(X, Z, a, b, ha, hb, slope, o=None):
     """a ridge from a to b, its height falling from ha to hb, its sides falling off with this slope"""
     dx, dz = b[0]-a[0], b[1]-a[1]; k = np.clip(((X-a[0])*dx+(Z-a[1])*dz)/(dx*dx+dz*dz+1e-9), 0, 1); return ha+(hb-ha)*k**.8-slope*np.hypot(X-a[0]-dx*k, Z-a[1]-dz*k)
-def massif(X, Z, x, z, h, r, seed, arms=5, slope=1.0):
-    """a peak with ridges running down from it, and smaller ridges running down from those"""
+def massif(X, Z, x, z, h, r, seed, arms=4, slope=.92):
+    """a peak with a few long ridges running down from it, each with steps and knolls of its own, and shorter spurs beside them; between them broad plain faces"""
     q = np.random.default_rng(seed); H = np.full(X.shape, -99.); a0 = q.uniform(0, 6.28)
     for i in range(arms):
-        a = a0+i*6.283/arms+q.uniform(-.35, .35); l = r*q.uniform(.75, 1.15); p = (x, z); hp = h; n = 3
+        a = a0+i*6.283/arms+q.uniform(-.55, .55); l = r*q.uniform(.60, 1.35); p = (x, z); hp = h; n = 4
         for s in range(n):
-            a += q.uniform(-.45, .45); e = (p[0]+np.cos(a)*l/n, p[1]+np.sin(a)*l/n); he = h*(1-(s+1)/n)**1.15*q.uniform(.85, 1.1); H = np.maximum(H, roof(X, Z, p, e, hp, he, slope*q.uniform(.9, 1.15)))
-            if s < 2:
-                for sd in (-1, 1): b = a+sd*q.uniform(.75, 1.15); m = l*q.uniform(.22, .40); H = np.maximum(H, roof(X, Z, e, (e[0]+np.cos(b)*m, e[1]+np.sin(b)*m), he, he*.15, slope*1.1))
+            a += q.uniform(-.55, .55); k = q.uniform(.7, 1.3); e = (p[0]+np.cos(a)*l*k/n, p[1]+np.sin(a)*l*k/n); he = h*(1-(s+1)/n)**1.05*q.uniform(.80, 1.18); H = np.maximum(H, roof(X, Z, p, e, hp, he, slope*q.uniform(.8, 1.2)))
+            if s < 3 and q.random() < .75: b = a+q.choice((-1, 1))*q.uniform(.7, 1.3); m = l*q.uniform(.22, .50); H = np.maximum(H, roof(X, Z, e, (e[0]+np.cos(b)*m, e[1]+np.sin(b)*m), he, he*.12, slope*q.uniform(.9, 1.2)))
             p, hp = e, he
     return H
-# x, z, height, reach: the ones the ad's camera sees behind the skeleton's right shoulder, then the ones it passes in flight and the lower hills on the right
-PEAKS = [(-33, -58, 15.5, 21, 3), (-25, -79, 18.5, 20, 7), (-58, -72, 22, 27, 11), (-30, -30, 9.5, 17, 5), (-19.5, -14, 5.4, 11, 21), (-52, -34, 14, 22, 9), (-48, -6, 15, 22, 13), (-74, -20, 20, 28, 17), (-82, -56, 23, 30, 19), (-21, -46, 4.6, 9, 23), (-92, -88, 22, 28, 29),
-         (30, -26, 8.5, 17, 31), (47, -52, 14, 22, 37), (27, -66, 8, 16, 41), (62, -20, 16, 24, 43), (72, -78, 20, 28, 47), (44, -88, 13, 20, 53), (88, -44, 21, 28, 59)]
-FAR = [(-62, -128, 20, 27, 61), (-90, -150, 25, 32, 67), (-48, -168, 21, 28, 71), (-20, -192, 23, 30, 73), (12, -186, 20, 27, 79), (30, -128, 13, 21, 83), (46, -160, 22, 30, 89), (74, -130, 22, 30, 97), (84, -178, 26, 34, 101), (-78, -196, 27, 34, 103), (-38, -122, 9, 15, 107), (14, -150, 7, 13, 109)]
+def horn(X, Z, x, z, h, r, seed, side=1.12):
+    """a pointed mountain: straight ridges run down from the top, plain faces between them, and every ridge throws off a pair of smaller ones"""
+    q = np.random.default_rng(seed); H = np.full(X.shape, -99.); n = q.integers(5, 7); a0 = q.uniform(0, 6.28)
+    for i in range(n):
+        a = a0+(i+q.uniform(-.26, .26))*6.283/n; l = r*q.uniform(.78, 1.30); m = q.uniform(.34, .58); hm = h*(1-m)*q.uniform(.86, 1.02); p = (x+np.cos(a)*l*m, z+np.sin(a)*l*m); b = a+q.uniform(-.22, .22); e = (p[0]+np.cos(b)*l*(1-m), p[1]+np.sin(b)*l*(1-m))
+        H = np.maximum(H, line(X, Z, (x, z), p, h, hm, side)); H = np.maximum(H, line(X, Z, p, e, hm, 0, side))
+        for k in (.35, .72):
+            c = b+q.choice((-1, 1))*q.uniform(.55, .95); u = (x+(p[0]-x)*k*1.5, z+(p[1]-z)*k*1.5); hu = h-(h-hm)*k*1.5 if k*1.5 < 1 else hm*.86; t = l*q.uniform(.26, .46); H = np.maximum(H, line(X, Z, u, (u[0]+np.cos(c)*t, u[1]+np.sin(c)*t), hu*.97, hu*.97-t*h/r*1.05, side))
+    return H
+def line(X, Z, a, b, ha, hb, side):
+    dx, dz = b[0]-a[0], b[1]-a[1]; k = np.clip(((X-a[0])*dx+(Z-a[1])*dz)/(dx*dx+dz*dz+1e-9), 0, 1); return ha+(hb-ha)*k-side*np.hypot(X-a[0]-dx*k, Z-a[1]-dz*k)
+# x, z, height, reach: the first ones make the skyline that the ad shows behind the skeleton's right shoulder (their directions are measured from its picture), then the ones the camera passes in flight and the lower hills on the right
+PEAKS = [(-21.5, -62, 17.5, 17, 3), (-28.5, -44, 13.6, 15, 7), (-64, -78, 23.4, 24, 11), (-37, -80, 14, 15, 5), (-38, -33, 13, 15, 21), (-19.5, -13, 5.0, 8, 25), (-54, -36, 15, 18, 9), (-49, -6, 15, 18, 13), (-76, -20, 20, 24, 17), (-84, -54, 23, 26, 19), (-94, -88, 22, 24, 29), (-27, -20, 8.5, 12, 33), (-23, -31, 10.0, 13, 35), (-16.5, -23, 5.6, 8.5, 45), (-15.5, -40, 6.4, 9, 49), (-30, -8, 8.5, 12, 51), (-19, -2, 5.0, 8, 55),
+         (31, -26, 8.0, 14, 31), (47, -52, 13, 18, 37), (27, -66, 7.5, 13, 41), (62, -20, 16, 20, 43), (72, -78, 20, 24, 47), (44, -88, 14, 17, 53), (88, -44, 21, 24, 59)]
+FAR = [(-62, -128, 20, 23, 61), (-90, -150, 25, 28, 67), (-60, -176, 22, 24, 71), (1.5, -157, 20.5, 19, 73), (-14, -196, 23, 24, 79), (16, -127, 15.5, 15, 83), (32, -106, 15, 16, 89), (46, -160, 22, 24, 97), (74, -130, 22, 25, 101), (84, -178, 25, 28, 103), (-80, -198, 25, 28, 107), (30, -190, 20, 22, 109)]
 def way(z):
     """the middle of the red road behind the skeleton: straight, then away to the left"""
     d = np.maximum(0, -82-z); return -d*d/250.
@@ -58,16 +68,16 @@ def heights():
     c = SIZE/N; x = X0+(np.arange(N)+.5)*c; z = Z0+(np.arange(N)+.5)*c; X, Z = np.meshgrid(x, z); per = round(PER/c)
     # noise that repeats with the hills: made for one stretch of PER and laid down again
     def pn(cy, cx, seed, o): a = noise(per, N, cy, cx, seed, o); k = (np.round((Z[:, 0]-ZT)/c-.5).astype(int)) % per; return a[k]
-    wx, wz = (pn(5, 11, 1, 3)-.5)*9, (pn(5, 11, 2, 3)-.5)*9; A, B = X+wx, Z+wz; H = np.full(X.shape, -9.)
+    wx, wz = (pn(9, 19, 1, 4)-.5)*4.2, (pn(9, 19, 2, 4)-.5)*4.2; A, B = X+wx, Z+wz; H = np.full(X.shape, -9.)
     for px, pz, h, r, s in PEAKS:
-        for q in (-2, -1, 0, 1): zz = pz+q*PER; H = np.maximum(H, massif(A, B, px, zz, h, r, s)) if zz > Z0-40 else H
+        for q in (-2, -1, 0, 1): zz = pz+q*PER; H = np.maximum(H, horn(A, B, px, zz, h, r, s)) if zz > Z0-40 else H
     near = H; E = np.full(X.shape, -9.)
-    for px, pz, h, r, s in FAR: E = np.maximum(E, massif(A, B, px, pz, h, r, s))
+    for px, pz, h, r, s in FAR: E = np.maximum(E, horn(A, B, px, pz, h, r, s))
     k = ss(-94, -104, Z); H = near*(1-k)+np.maximum(E, near-9)*k
     road = np.abs(X-way(Z)); keep = ss(6.2, 15, road); H = np.where(H > 0, H*keep, H)
     H = 1.25*np.log1p(np.exp(np.clip(H/1.25, -30, 30)))-.02                       # the foot runs out softly into the sand
-    H = H*keep; H = H*(1+.10*(pn(16, 34, 3, 3)-.5)*ss(1, 5, H)); lim = np.maximum(0, road-6.4)*.80*(1+.35*(pn(12, 26, 6, 3)-.5)); H = np.where(H > lim-1.2, lim-1.2+1.2*(1-np.exp(-np.maximum(0, H-lim+1.2)/1.2)), H)      # nowhere does a slope rise from the road like a wall
-    H = rain(np.maximum(H, 0), 520000, 46, 7, c); H = H+.18*(blur(H, 1.2)-H)
+    H = H*keep; rid = lambda cy, cx, sd: 1-2*np.abs(pn(cy, cx, sd, 1)-.5); H = H+(rid(9, 20, 3)*1.1+rid(19, 41, 5)*.85+rid(38, 82, 8)*.50-1.2)*ss(1.0, 6, H)*.85; lim = np.maximum(0, road-6.4)*.80*(1+.35*(pn(12, 26, 6, 3)-.5)); H = np.where(H > lim-1.2, lim-1.2+1.2*(1-np.exp(-np.maximum(0, H-lim+1.2)/1.2)), H)      # nowhere does a slope rise from the road like a wall
+    H = np.maximum(H, 0); L_ = zoom(H, .5, order=1); R_ = rain(L_, 240000, 40, 7, c*2); H = np.maximum(0, H+blur(zoom(R_-L_, 2, order=1), 1.0)*.75); H = H+.25*(blur(H, 1.0)-H)          # the rain works on a coarser ground: few broad gullies, no combed slopes
     H += (pn(7, 15, 4, 2)-.5)*.55*ss(5.6, 12, road)                                    # low waves in the sand
     return np.maximum(H, 0)*ss(5.0, 6.6, road)
 def lit(H, c, wind=0):
@@ -92,52 +102,49 @@ def hills(out):
     y, x = np.mgrid[0:M, 0:M].astype(np.float32); G = np.stack([big(blur(gz, 2)), big(blur(gx, 2))]); L = np.sqrt((G*G).sum(0))+1e-6; G = G/L; acc = np.zeros((M, M)); py, px = y.copy(), x.copy(); src = noise(M, M, 512, 512, 14, 2)
     for i in range(12): acc += src[py.astype(int) % M, px.astype(int) % M]; py -= G[0]*1.6; px -= G[1]*1.6
     streak = (acc/12-.5)*3.2; st = big(steep); rock = ss(.30, .72, st+(n1-.5)*.30+(n3-.5)*.25); cv = big(cur); c2 = big(cu2)
-    sand = mixc(hexc('#e6bd88'), hexc('#d3a46f'), n3*.9+(n2-.5)*.25); stone = mixc(hexc('#a07850'), hexc('#7c5a3a'), n1*.8+streak*.35+.1); alb = lin(mixc(sand, stone, rock)); alb = alb*(1+(streak*.16*rock+(n2-.5)*.10)[..., None])
+    blown = ss(.50, .74, n3*.62+n1*.38+(noise(M, M, 30, 30, 15, 4)-.5)*.35); sand = mixc(hexc('#dcb68c'), hexc('#c99f72'), n3*.9+(n2-.5)*.25); stone = mixc(hexc('#ad8c6c'), hexc('#83674c'), n1*.7+streak*.10+.2); rock = np.clip(rock*(1-blown*.62*ss(1.35, .55, st)), 0, 1); alb = lin(mixc(sand, stone, rock)); alb = alb*(1+(streak*.05*rock+(n2-.5)*.12+(n1-.5)*.22*rock)[..., None])
     sunl = big(nl*sh); aob = np.clip(big(ao), 0, 1)
-    col = alb*(sunl[..., None]*np.array([1.18, 1.00, .76])*1.02+(aob**1.5)[..., None]*np.array([.40, .42, .47])*.92)
-    col *= (1+np.clip(cv*2.6, -.45, .75)*ss(.15, .6, st)+np.clip(c2*.22, -.25, .30))[..., None]                       # edges catch the light, gullies hold the dark
+    col = alb*(sunl[..., None]*np.array([1.10, .97, .82])*.98+(aob**1.15)[..., None]*np.array([.52, .485, .445])*1.0)
+    col *= (1+np.clip(cv*1.5, -.28, .55)*ss(.15, .6, st)+np.clip(c2*.20, -.22, .30))[..., None]                       # edges catch the light, gullies hold the dark
+    dust = blur(noise(M, M, 9, 9, 16, 4), 3); hb = big(H); col = mixc(col, lin(hexc('#d9b88f'))*(.72+.5*sunl[..., None]), ss(.46, .74, dust)*ss(9, 1.5, hb)*ss(.10, .5, st)*.55)      # sand in the air hangs about the feet of the hills
     save(out, 'skull_hills', np.clip(col, 0, 1)**(1/2.2), 74)
 # ---- one piece of the first road
 def road(out):
     W, L = 10.24, 24.; w, h = 832, 1952; x = (np.arange(w)+.5)/w*W-W/2; z = (np.arange(h)+.5)/h*L; X, Z = np.meshgrid(x, z); n = lambda cx, s, o: noise(h, w, round(cx*L/W), cx, s, o)
     a, b, c, d = n(3, 1, 5), n(9, 2, 4), n(120, 3, 2), n(2, 4, 4); edge = np.abs(X)
-    base = mixc(hexc('#8d8086'), hexc('#7d7078'), b*1.1); base *= (1+(c-.5)*.10+(a-.5)*.12)[..., None]
+    base = mixc(hexc('#b3a099'), hexc('#a08c86'), b*1.1); base *= (1+(c-.5)*.09+(a-.5)*.10)[..., None]
     lane = .5+.5*np.cos(X*1.40); base *= (1-.05*lane)[..., None]                                                         # the wheels of long ago
-    dust = ss(.52, .74, a*.62+b*.30+ss(2.4, 4.4, edge)*.20+(d-.5)*.25); base = mixc(base, hexc('#b98f63')*(.94+.16*c)[..., None], dust*.74)
-    crack = np.abs(n(5, 6, 4)-.5); base *= (1-.20*ss(.010, .0, crack)*ss(.45, .6, b))[..., None]
-    p = 6.; q = (Z % p); dash = ss(.115, .092, edge)*ss(0, .05, q-1.4)*ss(4.45, 4.40, q); worn = ss(.30, .52, b*.6+c*.5); base = mixc(base, hexc('#ddd6d2'), dash*(.40+.55*worn))
-    side = ss(4.42, 4.56, edge+(b-.5)*.16); sand = mixc(hexc('#dcb381'), hexc('#c99a68'), a*.8+(c-.5)*.3); base = mixc(base, hexc('#a3825f')*(.95+.1*c)[..., None], ss(4.28, 4.42, edge+(b-.5)*.2)*(1-side)*.8); base = mixc(base, sand, side); save(out, 'skull_road', base, 74)
+    dust = ss(.52, .74, a*.62+b*.30+ss(2.4, 4.4, edge)*.20+(d-.5)*.25); base = mixc(base, hexc('#c39d74')*(.94+.16*c)[..., None], dust*.60)
+    crack = np.abs(n(5, 6, 4)-.5); base *= (1-.09*ss(.010, .0, crack)*ss(.45, .6, b))[..., None]
+    p = 6.; q = (Z % p); dash = ss(.072, .056, edge)*ss(0, .05, q-1.4)*ss(4.45, 4.40, q); worn = ss(.30, .52, b*.6+c*.5); base = mixc(base, hexc('#f1ebe6'), dash*(.45+.55*worn))
+    side = ss(4.42, 4.56, edge+(b-.5)*.16); sand = mixc(hexc('#cfaa7e'), hexc('#bb9264'), a*.8+(c-.5)*.3); base = mixc(base, hexc('#a3825f')*(.95+.1*c)[..., None], ss(4.28, 4.42, edge+(b-.5)*.2)*(1-side)*.8); base = mixc(base, sand, side); save(out, 'skull_road', base, 74)
 # ---- the sky: half a turn from left (-90) to right (90), from 30 degrees above the horizon (top) to 4 below it. The game's cameras never look higher
 def sky(out):
     w, h, S = 2560, 484, 2560/180.; el = 30-(np.arange(h)+.5)/S; az = (np.arange(w)+.5)/S-90; E = np.repeat(el[:, None], w, 1); Az = np.repeat(az[None], h, 0); r = np.random.default_rng(12)
-    C = mixc(hexc('#a9d3e0'), hexc('#3fa2cc'), ss(3, 17, E)); C = mixc(C, hexc('#2f93c4'), ss(16, 30, E)*.8)
-    veil = noise(h, w, 4, 14, 31, 5); C = mixc(C, hexc('#eef4f6'), ss(.46, .74, veil)*.55)
-    def puff(cx, cy, q, lit_, lo, hi, a):
-        """one round tuft of cloud, bright where the sun falls on it"""
-        x0, x1 = max(0, int((cx-q*1.05+90)*S)), min(w, int((cx+q*1.05+90)*S)+1); y0, y1 = max(0, int((30-cy-q)*S)), min(h, int((30-cy+q)*S)+1)
-        if x1 <= x0 or y1 <= y0: return
-        X, Y = (Az[y0:y1, x0:x1]-cx)/q, (E[y0:y1, x0:x1]-cy)/q; d = np.hypot(X, Y); n = fine[y0:y1, x0:x1]-.5; m = ss(1.0, .70, d+n*.62)*a; up = np.clip(.52+.46*(Y*.86-X*.42)+n*.55+lit_, 0, 1); C[y0:y1, x0:x1] = mixc(C[y0:y1, x0:x1], mixc(lo, hi, ss(.08, .82, up)), m)
-    fine = noise(h, w, 22, 116, 33, 5, .62)
-    def heap(cx, cy, W, H, n, haze):
-        """a heap of tufts on a flat foot: big ones below and in the middle, small ones on top and at the ends"""
-        lo, hi = mixc(hexc('#93a9c0'), hexc('#c9d3d6'), np.array(haze)), mixc(hexc('#ffffff'), hexc('#f4efe6'), np.array(haze)); L = []
-        for _ in range(n):
-            u = r.uniform(-1, 1); top = (1-abs(u)**1.7)*(.55+.45*np.cos(u*5+cx)); v = r.uniform(0, 1)**.8*max(.08, top); q = H*(.20+.24*(1-v))*r.uniform(.75, 1.2)*(1-.45*abs(u)); L.append((cx+u*W, cy+v*H, q, v))
-        for x, y, q, v in sorted(L, key=lambda t: -t[1]): puff(x, y, q, (v-.55)*.46, lo, hi, .93)
-        for _ in range(int(n*.5)): puff(cx+r.uniform(-1, 1)*W, cy+r.uniform(-.10, .06)*H, H*r.uniform(.10, .2), -.36, lo, hi, .5)                      # the foot lies in its own shade
-    for i in range(16): heap(-96+i*12.6+r.uniform(-4, 4), r.uniform(1.6, 3.2), r.uniform(4, 9), r.uniform(1.2, 2.6), 26, .62)                                       # low and far away, half lost in the haze
-    for i in range(11): heap(-98+i*19+r.uniform(-5, 5), r.uniform(6.2, 8.6), r.uniform(7, 12), r.uniform(3.2, 5), 46, .26)
-    # the big ones: over the left peaks, behind the skull and on the right, with blue between them
-    for cx, cy, W, H, n in ((-84, 15, 15, 8, 90), (-57, 15.5, 11, 8, 80), (-28, 13.5, 11, 9.5, 95), (-13, 19, 10, 7, 70), (10, 14.5, 9, 8, 80), (27, 19, 11, 8, 80), (52, 13, 15, 10, 100), (80, 16, 14, 10, 90), (-41, 24, 9, 5, 46), (-2, 27, 14, 5, 60), (40, 27, 12, 5, 50)): heap(cx, cy, W, H, n, .04)
-    C = mixc(C, hexc('#dcd3c4'), ss(5.5, -1.5, E)*.86); save(out, 'skull_sky', C, 80)
+    C = mixc(hexc('#cdd3d6'), hexc('#a4c3da'), ss(2, 10, E)); C = mixc(C, hexc('#5fb0d4'), ss(8.5, 14.5, E)); C = mixc(C, hexc('#3b93c4'), ss(14, 26, E)*.9)
+    v = 1/np.tan(np.radians(np.maximum(E, 0)+7)); X = Az/57.3*v; n = lambda a, b, sd, o: map_coordinates(noise(1024, 1024, 8, 8, sd, o, .52), [(v*b*128+400*sd) % 1024, (X*a*128+300*sd) % 1024], order=1, mode='grid-wrap')
+    veil = ss(.46, .72, n(1.1, 2.4, 42, 5)*.8+n(.4, .8, 43, 3)*.35); C = mixc(C, hexc('#dfe3e6'), veil*ss(16, 7, E)*.55)
+    # heaps: balls lying on one another, white where they look to the upper left, blue-grey below. The two windows in the ad's sky stay open
+    A = np.zeros((h, w)); B = np.zeros((h, w)); hole = lambda a, e: max(np.exp(-((a+33)/7.5)**2-((e-13.4)/2.6)**2), np.exp(-((a-2)/6.5)**2-((e-14.5)/3.0)**2)); gz = noise(h, w, 34, 180, 51, 4)
+    spots = [(a+r.uniform(-4, 4), e+r.uniform(-1.6, 1.6), r.uniform(.8, 1.25)) for e in (26, 21.5, 17.2, 13.0, 9.6, 7.2) for a in np.arange(-96, 100, 13 if e > 9 else 10)+r.uniform(0, 8)]
+    for a, e, k in spots:
+        if hole(a, e) > .34 or r.random() < .16: continue
+        sc = k*(.55+.45*min(1, e/16.)); wd, hg = 7.6*sc, 2.7*sc
+        for m in range(46):
+            t = r.uniform(-1, 1); u = r.random()**1.4*(1-abs(t)**1.7); ra = sc*(1.55-.75*abs(t))*r.uniform(.45, 1.1)*(1-.35*u); cx, cy = a+t*wd, e-hg*.45+u*hg*1.25; px, py, pr = (cx+90)*S, (30-cy)*S, ra*S
+            y0, y1, x0, x1 = int(max(0, py-pr-3)), int(min(h, py+pr*.8+3)), int(max(0, px-pr*1.25-3)), int(min(w, px+pr*1.25+3))
+            if y1 <= y0 or x1 <= x0: continue
+            yy, xx = np.mgrid[y0:y1, x0:x1]; qx, qy = (xx-px)/pr/1.2, (yy-py)/pr; d = np.hypot(qx, qy)+(gz[y0:y1, x0:x1]-.5)*.55; al = ss(1.0, .80, d); sh = np.clip(.60-.34*qx*.8-.52*qy+.10*(1-d), 0, 1)*.72+.28*np.clip(.35+u*1.1, 0, 1); A[y0:y1, x0:x1] = A[y0:y1, x0:x1]*(1-al)+al; B[y0:y1, x0:x1] = B[y0:y1, x0:x1]*(1-al)+sh*al
+    B = np.where(A > .01, B/np.maximum(A, .01), .6); B = blur(B, 1.6); A = blur(A, .9); cl = mixc(hexc('#9db4c8'), hexc('#c9d6e0'), ss(.18, .50, B)); cl = mixc(cl, hexc('#fbfcfc'), ss(.46, .82, B)); C = mixc(C, cl, A*(.55+.45*ss(5, 11, E))*ss(3.5, 8, E))
+    C = mixc(C, hexc('#d6cbb9'), ss(6.0, -1.0, E)*.80); save(out, 'skull_sky', C, 80)
 # ---- the ground of the second road. near: x -12..12, z -16..14; far: x -64..64, z -112..16
 def gates(out):
     for name, w, h, x0, x1, z0, z1, q in (('near', 1536, 1920, -12, 12, -16, 14, 76), ('far', 512, 512, -64, 64, -112, 16, 80)):
         x = x0+(np.arange(w)+.5)/w*(x1-x0); z = z0+(np.arange(h)+.5)/h*(z1-z0); X, Z = np.meshgrid(x, z); k = (x1-x0)/24.; n = lambda c, s, o: noise(h, w, max(1, round(c*(z1-z0)/(x1-x0))), c, s, o); a, b, c, f = n(5, 21, 5), n(14, 22, 4), n(260 if name == 'near' else 200, 23, 1), n(3, 24, 3)
-        sand = mixc(hexc('#e4b98a'), hexc('#d5a473'), a*.9+(b-.5)*.4); sand *= (1+(c-.5)*.05)[..., None]; e = np.abs(X); wave = .5+.5*np.sin(X*.9+Z*.55+(a-.5)*9); sand *= (1+(wave-.5)*.05)[..., None]
-        way_ = mixc(hexc('#a2928f'), hexc('#8f7f80'), b*.9+(a-.5)*.5); way_ *= (1+(c-.5)*.06)[..., None]; lo = ss(3.9, 3.0, e+(b-.5)*1.6); way_ = mixc(way_, hexc('#c9a27a'), (1-lo)*ss(.40, .66, a*.6+f*.4)*.85+ss(.60, .80, b*.6+a*.5)*.22)
+        sand = mixc(hexc('#e6bf93'), hexc('#d9ad7e'), a*.9+(b-.5)*.4); sand *= (1+(c-.5)*.05)[..., None]; e = np.abs(X); wave = .5+.5*np.sin(X*.9+Z*.55+(a-.5)*9); sand *= (1+(wave-.5)*.05)[..., None]
+        way_ = mixc(hexc('#a8948d'), hexc('#957f79'), b*.9+(a-.5)*.5); way_ *= (1+(c-.5)*.06)[..., None]; lo = ss(3.9, 3.0, e+(b-.5)*1.6); way_ = mixc(way_, hexc('#c9a27a'), (1-lo)*ss(.40, .66, a*.6+f*.4)*.85+ss(.60, .80, b*.6+a*.5)*.22)
         if name == 'near':
-            ln = ss(.062, .046, np.abs(e-1.5)); worn = ss(.18, .36, b*.6+c*.35); way_ = mixc(way_, hexc('#efe6df'), ln*(.55+.42*worn)*ss(-5.9, -5.5, Z))
+            ln = ss(.034, .024, np.abs(e-1.5)); worn = ss(.18, .36, b*.6+c*.35); way_ = mixc(way_, hexc('#efe6df'), ln*(.55+.42*worn)*ss(-5.9, -5.5, Z))
         g = mixc(way_, hexc('#8d6a4c'), ss(3.62, 3.74, e+(b-.5)*.08)*.55); col = mixc(g, sand, ss(3.72, 3.92, e+(b-.5)*.25)); save(out, 'gates_'+name, col, q)
 # ---- marks on the road: red = how dark, green = how it glows, blue = how late it shows (0 at once). Left: a net of cracks around the skeleton; right: the crater under the sword
 def marks(out):

@@ -3,6 +3,8 @@ the big yellow one, the three slabs. Lengths are the game's; everything stands o
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit, fork
+import types
+bn = types.SimpleNamespace(EYE=((.51, 1.53, 1.36), (.40, .37, .74), -.20), NOSE=((.125, .98, 1.62), (.118, .275, .46), .30))      # the holes as bones.py cuts them
 from fork import named
 def soft(name, m, par, M=None, keep=1.): return fork.soft(name, m, par, M, keep*min(1, kit.DETAIL)**2)          # what is good enough for a picture is three times too fine for the game
 def B(name, parent, x=0, y=0, z=0, M=None): b = named(name, parent); place(b, T(x, y, z)@(M or Matrix())); return b
@@ -13,26 +15,32 @@ def teeth(par, n, rx, rz, z0, y, h, m, up=1, spread=62, w=.150):
         lathe([(0, 0), (.80, .05), (1, .35), (.96, .80), (.70, .97), (0, 1)], m, par, T(x, y, z)@R('y', math.degrees(a)*.9)@S(w*k*.5, h*(1-.12*abs(2*i/(n-1)-1))*up, .078), 10, 60, 'tooth')
 def bones():
     """the skeleton, sitting in the road up to its waist, about 9.4 high. Its left side is the picture's right. clawl/clawr = open hands, gripl/gripr = closed ones, put aside by 4: the game moves them back and shows one of the two"""
-    root = named('root'); SK = mat('skull', '#ece6db', .58, 0, .4); BO = mat('bone', '#c8bba8', .62, 0, .35); LI = mat('limb', '#e2dcd0', .55, 0, .4); TO = mat('tooth', '#e9dcc0', .4, 0, .5); GU = mat('gum', '#6d5a4c', .7)
+    root = named('root'); SK = mat('skull', '#ece6db', .58, 0, .4); BO = mat('bone', '#c8bba8', .62, 0, .35); LI = mat('limb', '#e2dcd0', .55, 0, .4); TO = mat('tooth', '#e9dcc0', .4, 0, .5); GU = mat('gum', '#4a3328', .8)
     hip = B('hip', root, 0, .30, 0); cage = B('cage', hip, 0, -.30, 0); soft('sk_cage', BO, cage, None, .20)
+    for n, k in (('l', 1), ('r', -1)): soft('sk_clav', BO, B('clav'+n, cage, k*.20, 4.12, 1.14), S(k, 1, 1), .45)
     neck = B('neck', cage, 0, 4.42, -.30); soft('sk_neck', BO, neck, T(0, 1.18, .30), .5); sk = B('skull', neck, 0, 1.18, .30); wide = S(1.12, 1, 1.05); sk = B('face', sk, M=wide); soft('sk_skull', SK, sk, None, .22)
-    teeth(sk, 12, .52, .50, .96, .32, .20, TO, -1, 74); jaw = B('jaw', sk, 0, .62, -.02); soft('sk_jaw', SK, jaw, None, .45); teeth(jaw, 11, .50, .48, .95, -.60, .20, TO, 1, 72)
+    ball(1, GU, sk, T(0, .22, .42)@S(.66, .62, .66), 20); teeth(sk, 12, .54, .50, .93, .33, .22, TO, -1, 74); jaw = B('jaw', sk, 0, .62, -.02); soft('sk_jaw', SK, jaw, None, .45); teeth(jaw, 11, .52, .48, .95, -.58, .22, TO, 1, 72)
     for n, k in (('l', 1), ('r', -1)):
-        a = B('arm'+n, cage, k*2.16, 4.44, .22, R('z', k*58)@R('x', -10)); soft('sk_hume', LI, a, None, .4); f = B('fore'+n, a, 0, -2.86, 0, R('z', -k*20)@R('x', -30)); soft('sk_fore', LI, f, None, .4); h = B('hand'+n, f, 0, -2.52, 0)
+        a = B('arm'+n, cage, k*2.50, 4.50, .40, R('z', k*58)@R('x', -10)); soft('sk_hume', LI, a, None, .4); f = B('fore'+n, a, 0, -2.86, 0, R('z', -k*20)@R('x', -30)); soft('sk_fore', LI, f, None, .4); h = B('hand'+n, f, 0, -2.52, 0)
         c = B('claw'+n, h); soft('sk_claw', LI, c, S(k, 1, 1), .42); g = B('grip'+n, h, k*4); soft('sk_grip', LI, g, S(k, 1, 1), .42)       # the closed hand stands aside so that the two do not darken each other
     return root
+def hollow(part, x, y, z):
+    """how much light is left in the eyes and the nose of the skull (1 = all of it): export.py darkens those corners"""
+    if part != 'face': return 1.
+    for (c, r, a), z0, dz in ((bn.EYE, 1.26, .55), (bn.NOSE, 1.52, .26)):
+        u, v = abs(x)-c[0], y-c[1]; C, S_ = math.cos(a), math.sin(a); p, q = u*C+v*S_, -u*S_+v*C
+        if (p/r[0])**2+(q/r[1])**2 < 1.15: return 1-.90*max(0., min(1., (z0-z)/dz))
+    return 1.
 def cleaver():
-    """a slab of cooling lava on a thick stick, 3.6 long: the grip at 0, the blade up along y, its edge towards +x"""
-    root = named('root'); RK = mat('rock', '#4b4a52', .85, .1, .3); LV = mat('lava', '#ff8a1c', 2., 0, 0); WD = mat('wood', '#5a3a26', .75, 0, .3); WD2 = mat('band', '#3c2618', .8)
-    lathe([(0, -.62), (.12, -.62), (.150, -.56), (.140, -.2), (.128, .5), (.150, 1.2), (.165, 1.62), (0, 1.62)], WD, root, None, 12, 30); [lathe([(.10, -.05), (.168, -.05), (.176, 0), (.168, .05), (.10, .05)], WD2, root, T(0, y, 0), 12, 30) for y in (-.50, .62, 1.30)]
-    out = [(-.18, 1.42), (.05, 1.30), (.42, 1.36), (.86, 1.24), (1.02, 1.62), (.92, 2.05), (1.06, 2.5), (.82, 2.95), (.60, 3.42), (.28, 3.14), (.04, 3.26), (-.16, 2.84), (-.10, 2.3), (-.26, 1.9)]; r = rng(5); n = len(out); c = np.mean(out, 0)
-    # two plates of rock around a glowing core, cracks of light running over them, splinters standing up from them
-    rim = [tuple(c+(np.array(q)-c)*1.05) for q in out]; slab(rim, .10, LV, root, None, .02, 1); up = lambda o: (lambda b: (b.from_mesh(o.data), bmesh.ops.recalc_face_normals(b, faces=b.faces), b.to_mesh(o.data), b.free()))(bmesh.new())
+    """the skeleton's sword: a grey blade of stone like a bearded axe on a thick stick, the grip at 0, the stick along y, the edge towards +x; round it a rim of fire, the bone named rim, and red veins in the stone"""
+    root = named('root'); RK = mat('rock', '#7f828e', .62, .1, .3); LV = mat('lava', '#ff8a1c', 2., 0, 0); VE = mat('vein', '#d8564c', .8, 0, 0); WD = mat('wood', '#5e4236', .78, 0, .25)
+    lathe([(0, -1.02), (.19, -1.02), (.235, -.92), (.225, -.2), (.235, 1.0), (.245, 2.0), (.235, 2.75), (.19, 3.10), (0, 3.18)], WD, root, None, 16, 30)
+    up = B('blade', root, 0, 1.05, 0); soft('sk_blade', RK, up, None, .5); r_ = B('rim', up); soft('sk_rim', LV, r_, None, .5); r = rng(5)
     for s in (1, -1):
-        mid = [tuple(c+(np.array(q)-c)*.72+r.uniform(-.05, .05, 2)) for q in out]; v = [(x, y, 0) for x, y in out]+[(x, y, s*.085) for x, y in mid]+[(c[0], c[1], s*(.125))]; f = [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)]+[(n+i, n+(i+1) % n, 2*n) for i in range(n)]; up(mesh(v, f, RK, root, T(0, 0, s*.04)))
-        crack = lambda pts, w: tube([(x, y, s*(.128 if k else .100)) for k, (x, y) in enumerate(pts)], [w]*(len(pts)-1)+[w*.2], LV, root, None, 5, .5)
-        for a in range(n): p0 = np.array(out[a]); p1 = c+(p0-c)*r.uniform(.20, .55)+r.uniform(-.12, .12, 2); crack([p0+(p1-p0)*t+(r.uniform(-.075, .075, 2) if 0 < t < 1 else 0) for t in (0, .28, .52, .78, 1)], .024)
-        for i in range(9): a = r.uniform(0, 2*math.pi); q = c+np.array([math.cos(a)*.42, math.sin(a)*.95])*r.uniform(.2, .8); k = r.uniform(.07, .14); w = [q+k*np.array([math.cos(b), math.sin(b)*1.4])*r.uniform(.7, 1.2) for b in (0, 1.5, 3.0, 4.6)]; up(mesh([(x, y, s*.10) for x, y in w]+[(q[0], q[1], s*(.17+.04*r.random()))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 1, 2, 3)], RK, root))
+        for x, y, a, l in ((-.10, 2.30, 40, .62), (.30, 2.35, 100, .50), (.55, 1.75, 62, .72), (.95, 1.55, 118, .46), (.62, 1.12, 30, .44), (1.02, .80, 74, .40), (.16, 1.95, 150, .36)):
+            q = [np.array([x, y])]; b = math.radians(a)
+            for i in range(4): b += r.uniform(-.7, .7); q.append(q[-1]+l/4*np.array([math.cos(b), math.sin(b)]))
+            tube([(u, v, s*(.215-.165*max(0, min(1, (u+.1)/1.4))**1.1)) for u, v in q], [.030, .044, .036, .026, .008], VE, up, None, 6, .5)
     return root
 def titan():
     """the giant, 2.4 high, in his own colours: blue, a crest of pale hair, torn golden trousers. The statue on the slab is the same one in gold (the game paints him), with round bolts all over him: the bones named stud... The red one of the road has more hair: the game makes the bone 'mane' bigger"""

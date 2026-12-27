@@ -10,8 +10,9 @@ def rays(n):
     g = (1+5**.5)/2; o = []
     for i in range(n): y = (i+.5)/n; r = math.sqrt(1-y*y); a = 2*math.pi*i/g; o.append((r*math.cos(a), y, r*math.sin(a)))
     return np.array(o)
-def export(name, root, out, floor=True, reach=.9, n=40, flips=()):
-    """root: the top bone. Every bone keeps its own piece; how open each corner is to the sky is measured in the pose the model stands in"""
+def export(name, root, out, floor=True, reach=.9, n=40, flips=(), lift=.006, even=0, dark=None):
+    """root: the top bone. Every bone keeps its own piece; how open each corner is to the sky is measured in the pose the model stands in, from a point this far (lift) above the surface.
+    even = how many times that is evened out between neighbours; dark(bone, x, y, z) = what else takes light away from a corner (game axes, 1 = nothing)"""
     dg = bpy.context.evaluated_depsgraph_get(); dg.update(); bones = []; index = {}
     def walk_(o):
         if o.type == 'EMPTY':
@@ -39,7 +40,7 @@ def export(name, root, out, floor=True, reach=.9, n=40, flips=()):
                 if key not in seen:
                     wn = (wq[bi]@q).normalized(); ck = (round(w[0], 3), round(w[1], 3), round(w[2], 3), round(wn[0], 1), round(wn[1], 1), round(wn[2], 1)); a = cache.get(ck)
                     if a is None:
-                        u = wn.orthogonal().normalized(); s_ = wn.cross(u); o_ = w+wn*.006; hit = 0.
+                        u = wn.orthogonal().normalized(); s_ = wn.cross(u); o_ = w+wn*lift; hit = 0.
                         for x, y, z in dirs:
                             d = u*x+wn*y+s_*z; r = tree.ray_cast(o_, d, reach)
                             if r[0] is not None: hit += (1-(r[3]/reach)**1.0)*y
@@ -47,7 +48,18 @@ def export(name, root, out, floor=True, reach=.9, n=40, flips=()):
                     seen[key] = len(verts); verts.append((v[0], v[2], -v[1], q[0], q[2], -q[1], a, k))
                 idx.append(seen[key])
         pieces.append([i0, len(idx)-i0])
-    V_ = np.array(verts); st = np.zeros(len(V_), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('a', 'u1'), ('m', 'u1'), ('x', 'u1')])); st['p'] = np.round(V_[:, :3]/big*32767); st['n'] = np.round(V_[:, 3:6]*127); st['a'] = np.round(V_[:, 6]*255); st['m'] = V_[:, 7]
+    V_ = np.array(verts)
+    if even:                                                       # corners at the same place count as one
+        key = np.round(V_[:, :3]/big*4000).astype(int); key = np.unique(np.c_[key, V_[:, 7].astype(int), np.repeat(np.arange(len(pieces)), [0 if not p[1] else len(np.unique(idx[p[0]:p[0]+p[1]])) for p in pieces])], axis=0, return_inverse=True)[1].ravel(); m_ = key.max()+1; T3 = key[np.array(idx).reshape(-1, 3)]
+        for _ in range(even):
+            a_ = np.bincount(key, V_[:, 6], m_)/np.bincount(key, None, m_); s_ = a_*2; w_ = np.full(m_, 2.)
+            for i in range(3):
+                for k in (1, 2): s_ += np.bincount(T3[:, i], a_[T3[:, (i+k) % 3]], m_); w_ += np.bincount(T3[:, i], None, m_)
+            V_[:, 6] = (s_/w_)[key]
+    if dark:
+        for bi, p in enumerate(pieces):
+            for v in np.unique(idx[p[0]:p[0]+p[1]]): V_[v, 6] *= dark(bones[bi][0], *V_[v, :3])
+    st = np.zeros(len(V_), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('a', 'u1'), ('m', 'u1'), ('x', 'u1')])); st['p'] = np.round(V_[:, :3]/big*32767); st['n'] = np.round(V_[:, 3:6]*127); st['a'] = np.round(V_[:, 6]*255); st['m'] = V_[:, 7]
     raw = st.tobytes(); I = np.array(idx, '<u2' if len(V_) < 65536 else '<u4'); os.makedirs(out, exist_ok=True); open('%s/%s.bin' % (out, name), 'wb').write(raw+I.tobytes())
     j = '%s/models.json' % out; d = json.load(open(j)) if os.path.exists(j) else {}; d[name] = dict(n=len(V_), i=len(I), big=round(big, 5), bones=bones, parts=pieces, mats={m: look_of(bpy.data.materials[m]) for m in mats}); json.dump(d, open(j, 'w'), separators=(',', ':')); print('MODEL', name, len(V_), 'corners', len(I)//3, 'triangles', len(raw)+I.nbytes, 'bytes', len(bones), 'bones')
 if __name__ == '__main__':
@@ -56,4 +68,4 @@ if __name__ == '__main__':
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         kit.DETAIL = dict(giant=.62, pack=.62, drum=.5, big=.5, horse=.55, tower=.6, archer=.55, knight=.5, champion=.8, king=.7, ogre=.7, stake=1, snub=.62, marksman=.62, perch=1, keep=.8, ballista=.62, spire=.75, jamb=1, sill=1, shaft=1, colossus=.56, bones=.56, cleaver=.7, titan=.46, drake=.42, healer=.58, corsair=.36, pal=.46, kong=.44).get(nm, .8)
         if nm == 'giant': import giant as g_; q = g_.Giant(); q.pose(g_.rest()); root = q.root; [setattr(b, 'name', n) for n, b in [('root', q.root), ('hip', q.hip), ('chest', q.chest), ('head', q.head), ('lance', q.lance)]+list(q.b.items())]; bpy.context.view_layer.update(); export(nm, root, out)
-        else: import props; root = props.MODELS[nm](); bpy.context.view_layer.update(); export(nm, root, out, n=48, reach=dict(bones=2.6, corsair=.45).get(nm, .9))
+        else: import props; root = props.MODELS[nm](); bpy.context.view_layer.update(); export(nm, root, out, n=48, reach=dict(bones=2.6, corsair=.45).get(nm, .9), **(dict(lift=.05, even=2, dark=props.hollow) if nm == 'bones' else {}))
