@@ -145,14 +145,21 @@ def gates(out):
         way_ = mixc(hexc('#a8948d'), hexc('#957f79'), b*.9+(a-.5)*.5); way_ *= (1+(c-.5)*.06)[..., None]; lo = ss(3.9, 3.0, e+(b-.5)*1.6); way_ = mixc(way_, hexc('#c9a27a'), (1-lo)*ss(.40, .66, a*.6+f*.4)*.85+ss(.60, .80, b*.6+a*.5)*.22)
         if name == 'near':
             ln = ss(.034, .024, np.abs(e-1.5)); worn = ss(.18, .36, b*.6+c*.35); way_ = mixc(way_, hexc('#efe6df'), ln*(.55+.42*worn)*ss(-5.9, -5.5, Z))
+        if name == 'near': drift = ss(.42, .72, a*.55+n(9, 31, 4)*.65-.30*ss(3.6, 1.7, X))*ss(1.5, 2.6, X)*ss(3.0, 5.5, Z+(f-.5)*3); way_ = mixc(way_, hexc('#d9b087'), np.clip(drift, 0, 1)*.88)
         g = mixc(way_, hexc('#8d6a4c'), ss(3.62, 3.74, e+(b-.5)*.08)*.55); col = mixc(g, sand, ss(3.72, 3.92, e+(b-.5)*.25)); save(out, 'gates_'+name, col, q)
 # ---- marks on the road: red = how dark, green = how it glows, blue = how late it shows (0 at once). Left: a net of cracks around the skeleton; right: the crater under the sword
 def marks(out):
     m = 768; y, x = (np.mgrid[0:m, 0:m]+.5)/m*2-1; r = np.random.default_rng(8); wob = (noise(m, m, 22, 22, 4, 3)-.5)*.05; wo2 = (noise(m, m, 22, 22, 5, 3)-.5)*.05; g = 8; P = np.array([((i+r.uniform(.12, .88))/g*2.4-1.2, (j+r.uniform(.12, .88))/g*2.4-1.2) for i in range(g) for j in range(g)])
     D = np.sort(np.stack([np.hypot(x+wob-a, y+wo2-b) for a, b in P]), 0); e = (D[1]-D[0]); R = np.hypot(x, y); w = .050*(1.15-R)+.010; dark = ss(w, w*.55, e)*ss(1.0, .78, R+(noise(m, m, 6, 6, 6, 2)-.5)*.5); glow = ss(w*.50, w*.05, e)*ss(.95, .5, R+(noise(m, m, 6, 6, 9, 2)-.5)*.4); A = np.stack([dark, glow, np.clip(R, 0, 1)], 2)
-    a = np.arctan2(y, x); q = 0; gl = 0
-    for i in range(26): b = r.uniform(-np.pi, np.pi); l = r.uniform(.45, .98); d = np.abs((a-b+(noise(m, m, 9, 9, 30+i, 2)-.5)*.5+np.pi) % (2*np.pi)-np.pi)*R; t = .030*(1-R/l)+.002; q = np.maximum(q, ss(t, t*.4, d)*(R < l)); gl = np.maximum(gl, ss(t*.45, 0, d)*(R < l*.8))
-    n = noise(m, m, 12, 12, 40, 4); scorch = ss(.62, .10, R+(n-.5)*.35)*.72; B = np.stack([np.maximum(q, scorch), np.maximum(gl*ss(.8, .2, R), ss(.20, .02, R+(n-.5)*.16)), np.clip(R, 0, 1)], 2); save(out, 'skull_marks', np.concatenate([A, B], 1), 82)
+    # the hole of the blow: wide cracks from the middle, two broken rings of plates between them, a dark pit with fire at the bottom, the ground around it scorched red-brown
+    n = noise(m, m, 12, 12, 40, 4); n2 = noise(m, m, 26, 26, 41, 3); q = 0; gl = 0; a = np.sort((np.arange(15)+r.uniform(-.32, .32, 15))/15*2*np.pi); X, Y = x+(n-.5)*.07+(n2-.5)*.03, y+(noise(m, m, 12, 12, 42, 4)-.5)*.07+(noise(m, m, 26, 26, 43, 3)-.5)*.03
+    seg = lambda p, u: (lambda k: np.hypot(X-p[0]-(u[0]-p[0])*k, Y-p[1]-(u[1]-p[1])*k))(np.clip(((X-p[0])*(u[0]-p[0])+(Y-p[1])*(u[1]-p[1]))/((u[0]-p[0])**2+(u[1]-p[1])**2), 0, 1)); at = lambda b, l: (np.cos(b)*l, np.sin(b)*l)
+    L = r.uniform(.55, .95, 15); I = r.uniform(.24, .33, 15); O = r.uniform(.44, .60, 15)
+    for i in range(15):
+        k = (i+1) % 15; w = np.clip(.030*(1.05-R/L[i]), .003, 1); d = seg(at(a[i], .03), at(a[i]+r.uniform(-.12, .12), L[i])); q = np.maximum(q, ss(w, w*.45, d)); gl = np.maximum(gl, ss(w*.5, 0, d)*ss(.52, .10, R))
+        for A_, c in ((I, .017), (O, .011)):
+            if r.random() < (.95 if A_ is I else .62): d = seg(at(a[i], A_[i]), at(a[k], A_[k])); q = np.maximum(q, ss(c, c*.4, d))
+    pit = ss(.46, .16, R+(n-.5)*.22)*.90; stain = ss(1., .42, R+(n-.5)*.5)*.46; B = np.stack([np.maximum(np.maximum(q, pit), stain), np.maximum(np.maximum(gl*.75, ss(.17, .03, R+(n2-.5)*.14)), .24*ss(.36, .52, R)*(q < .3)), np.clip(R, 0, 1)*.8], 2); save(out, 'skull_marks', np.concatenate([A, B], 1), 82)
 if __name__ == '__main__':
     out, *what = sys.argv[1:]
     for f in what or ('hills', 'road', 'sky', 'gates', 'marks'): globals()[f](out)

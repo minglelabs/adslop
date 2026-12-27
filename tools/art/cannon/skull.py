@@ -85,20 +85,29 @@ def healer():
     return root
 def corsair():
     """the skull pirate with his gatling gun, .78 high. He looks up the road, away from the player: the game turns him"""
-    root = named('root'); HT = mat('hat', '#3d3f9e', .30, 0, .5, coat=.55); TR = mat('trim', '#f0c43a', .35, .3, .5, coat=.3); SK = mat('skull', '#f1ede4', .5, 0, .4); EY = mat('eye', '#1f7a3c', .5); CO = mat('coat', '#6b4226', .62, 0, .35); PA = mat('pants', '#2f8a3a', .6); BO = mat('boot', '#7a4bb0', .5, 0, .4, coat=.2); GN = mat('gun', '#35d043', .25, .1, .6, coat=.7); BK = mat('barrel', '#1b1c22', .35, .4, .5, coat=.3)
+    root = named('root'); HT = mat('hat', '#3d3f9e', .30, 0, .5, coat=.55); TR = mat('trim', '#f0c43a', .35, .3, .5, coat=.3); SK = mat('skull', '#f1ede4', .5, 0, .4); EY = mat('eye', '#1f7a3c', .5); CO = mat('coat', '#2f7d45', .62, 0, .35); PA = mat('pants', '#2a6b3c', .6); BO = mat('boot', '#4d7cc9', .5, 0, .4, coat=.2); GN = mat('gun', '#35d043', .25, .1, .6, coat=.7); BK = mat('barrel', '#1b1c22', .35, .4, .5, coat=.3)
     b = B('body', root); soft('pi_coat', CO, b, None, .16); torus(.113, .016, TR, b, T(0, .270, 0), 16, 6); box(.06, .05, .02, TR, b, T(0, .270, .118), .006, 1)
     h = B('head', b, 0, .43, .01); soft('pi_head', SK, h, None, .20); [ball(1, EY, h, T(k*.055, .084, .098)@S(.032, .034, .018), 8) for k in (1, -1)]
     for i in range(5): box(.020, .030, .014, SK, h, T((i-2)*.025, -.018, .118-.006*abs(i-2)), .003, 1)
-    CR = mat('crown', '#7f8fd6', .42, 0, .4, coat=.25); ht = B('hat', h, 0, .160, -.012, R('x', -7)@S(1.16)); soft('pi_hat', HT, ht, None, .07); soft('pi_dome', CR, ht, T(0, .012, 0), .20)
+    CR = mat('crown', '#7f8fd6', .42, 0, .4, coat=.25); ht = B('hat', h, 0, .160, -.012, R('x', -7)@S(1.16)); soft('pi_hat', HT, ht, S(.84, .92, .84), .07); soft('pi_dome', CR, ht, T(0, .012, 0), .20)
     edge = []
-    for i in range(48): a = i/48*2*math.pi; r = .285+.050*math.cos(3*a)+.012*math.cos(a); edge.append((r*math.sin(a), .045+.085*(1-math.cos(3*a))*.5*1.35, r*math.cos(a)))
-    tube(edge, .017, TR, ht, None, 6, closed=True)
+    for i in range(48): a = i/48*2*math.pi; r = .285+.050*math.cos(3*a)+.012*math.cos(a); edge.append((.84*r*math.sin(a), .92*(.045+.085*(1-math.cos(3*a))*.5*1.35), .84*r*math.cos(a)))
+    tube(edge, .013, TR, ht, None, 6, closed=True)
     for k in (1, -1):
         a = B('arml' if k > 0 else 'armr', b, k*.140, .365, .02); soft('pi_arm', CO, a, S(k, 1, 1), .22)
         l = B('legl' if k > 0 else 'legr', b, k*.070, .200, 0); soft('pi_leg', PA, l, None, .3); s = B('bootl' if k > 0 else 'bootr', l, 0, -.135, .0); soft('pi_boot', BO, s, None, .34)
     g = B('gun', b, 0, .225, .16, R('x', 82)); lathe([(0, -.13), (.062, -.13), (.082, -.10), (.086, .06), (.078, .13), (.060, .15), (0, .15)], GN, g, None, 14, 50); lathe([(.060, .13), (.088, .135), (.088, .165), (.06, .17)], BK, g, None, 14, 40); spin = B('spin', g)
     for i in range(6): a = i*math.pi/3; cyl(.0215, .0215, .24, BK, spin, T(.050*math.cos(a), .15, .050*math.sin(a)), 7)
     lathe([(.040, .33), (.078, .33), (.078, .355), (.04, .355)], BK, spin, None, 12, 40); limb((-.10, .02, .05), (.10, .02, .05), .016, .016, BK, g, None, 6); return root
+def mate():
+    """the pirates who come in by the hundred: the same man with a quarter of the corners and nothing that is not seen from behind"""
+    root = named('root'); HT = mat('hat', '#3d3f9e', .30, 0, .5, coat=.55); TR = mat('trim', '#f0c43a', .35, .3, .5, coat=.3); CR = mat('crown', '#7f8fd6', .42, 0, .4, coat=.25); CO = mat('coat', '#2f7d45', .62, 0, .35); PA = mat('pants', '#2a6b3c', .6); BO = mat('boot', '#4d7cc9', .5, 0, .4, coat=.2); GN = mat('gun', '#35d043', .25, .1, .6, coat=.7)
+    b = B('body', root); soft('pi_coat', CO, b, None, .025); h = B('head', b, 0, .43, .01); ht = B('hat', h, 0, .160, -.012, R('x', -7)@S(1.16)); soft('pi_hat', HT, ht, S(.84, .92, .84), .010); soft('pi_dome', CR, ht, T(0, .012, 0), .022)
+    edge = []
+    for i in range(18): a = i/18*2*math.pi; r = .285+.050*math.cos(3*a)+.012*math.cos(a); edge.append((.84*r*math.sin(a), .92*(.045+.085*(1-math.cos(3*a))*.5*1.35), .84*r*math.cos(a)))
+    tube(edge, .013, TR, ht, None, 3, closed=True)
+    for k in (1, -1): l = B('legl' if k > 0 else 'legr', b, k*.070, .200, 0); soft('pi_leg', PA, l, None, .025); soft('pi_boot', BO, l, T(0, -.135, 0), .035)
+    lathe([(0, -.13), (.082, -.10), (.078, .15), (.05, .16), (.05, .33), (0, .34)], GN, b, T(0, .225, .16)@R('x', 82), 7, 50); return root
 def pal():
     """the little man who pushes the gate in the first picture, 1 high"""
     root = named('root'); A = mat('blue', '#2f8bf2', .42, 0, .5, coat=.25); W = mat('white', '#ffffff', .25, 0, .5, coat=.5); K = mat('pupil', '#0a0a12', .2, 0, .6, coat=.8); H = mat('palm', '#7db9fa', .45, 0, .45, coat=.2)
@@ -133,4 +142,4 @@ def plinth(w, d, h, slope, top, side, step):
 def slab5(): return plinth(2.02, 1.76, .40, .30, '#b08254', '#8d5c37', '#6d4226')
 def slab99(): return plinth(2.02, 1.70, .46, .26, '#d4d6de', '#b4b7c4', '#8d90a0')
 def slab599(): return plinth(2.06, 1.70, .92, .20, '#f0a81e', '#e2900f', '#a8620a')
-MODELS = dict(bones=bones, cleaver=cleaver, titan=titan, drake=drake, healer=healer, corsair=corsair, pal=pal, mini=mini, kong=kong, slab5=slab5, slab99=slab99, slab599=slab599)
+MODELS = dict(bones=bones, cleaver=cleaver, titan=titan, drake=drake, healer=healer, corsair=corsair, pal=pal, mini=mini, mate=mate, kong=kong, slab5=slab5, slab99=slab99, slab599=slab599)
