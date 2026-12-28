@@ -165,3 +165,4 @@ from keg import MODELS as more; MODELS.update(more)           # and so has the b
 from watch import MODELS as more; MODELS.update(more)         # and the watchtower road
 from skull import MODELS as more, hollow; MODELS.update(more)         # and the road of the skeleton
 from rift import MODELS as more; MODELS.update(more)          # and the broken road
+from burg import MODELS as more; MODELS.update(more)          # and the castle wall
