@@ -164,3 +164,4 @@ from fork import MODELS as more; MODELS.update(more)          # the forked road 
 from keg import MODELS as more; MODELS.update(more)           # and so has the bridge with the two barrels
 from watch import MODELS as more; MODELS.update(more)         # and the watchtower road
 from skull import MODELS as more, hollow; MODELS.update(more)         # and the road of the skeleton
+from rift import MODELS as more; MODELS.update(more)          # and the broken road
