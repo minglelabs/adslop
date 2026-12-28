@@ -25,6 +25,27 @@ def bell():
         box(.058, .15, .07, G, root, T(k*.218, .215, .135), .015, 2); limb((k*.212, .134, .275), (k*.17, .17, .10), .03, .03, D, root, None, 8); limb((k*.235, .134, -.215), (k*.17, .17, -.05), .03, .03, D, root, None, 8)
         limb((k*.192, .235, .165), (k*.185, .225, -.16), .040, .040, A, root, None, 10)
     return root
+def toy():
+    """the cannon of the bridge with the pillars: smooth tyres, the ball high up at the back, a level barrel, and a mouth like the thick end of a light bulb, which swells before a shot (its own joint, horn)"""
+    root = named('root'); A, L, K, H, D, G, IN = paints(); g = named('gun', root); place(g, T(0, .487, .215)@R('x', -87)); h = named('horn', g); place(h, T(0, .30, 0))      # y = along the barrel, away from the player
+    lathe([(0, -.176), (.060, -.166), (.118, -.131), (.156, -.082), (.175, -.020), (.174, .032), (.158, .080), (.150, .110)], A, g, None, 30, 60, 'ball'); lathe([(.146, .085), (.163, .105), (.166, .20), (.166, .30), (.160, .335)], L, g, None, 30, 50, 'ring')
+    lathe([(.150, .005), (.168, .022), (.200, .075), (.236, .150), (.258, .230), (.264, .300), (.256, .365), (.236, .410), (.214, .424), (.200, .418)], A, h, None, 34, 60, 'bell'); lathe([(.202, .419), (.195, .36), (.160, .26), (.12, .18), (0, .16)], IN, h, None, 24, 50, 'throat')
+    limb((.118, .50, .235), (.128, .800, .225), .017, .014, D, root, None, 8)
+    for k in (1, -1):
+        for z in (-.245, .305):
+            M = T(k*.217, .142, z)@R('x', 90 if z > 0 else -90)
+            lathe([(.050, -.052), (.096, -.066), (.124, -.056), (.140, -.030), (.144, 0), (.140, .030), (.124, .056), (.096, .066), (.068, .060)], K, root, M, 26, 60, 'tyre'); lathe([(0, .040), (.022, .042), (.026, .056), (.056, .060), (.070, .066), (.072, .052)], H, root, M, 20, 40, 'hub'); cyl(.021, .021, .010, D, root, M@T(0, .046, 0), 10)
+        limb((k*.205, .150, .225), (k*.190, .185, -.170), .040, .040, G, root, None, 10); limb((k*.217, .142, -.235), (k*.150, .240, -.030), .028, .028, G, root, None, 8); limb((k*.205, .150, .230), (k*.120, .300, .150), .034, .034, G, root, None, 8)
+    box(.250, .110, .420, A, root, T(0, .225, .02), .040, 3); limb((0, .230, .16), (0, .38, .20), .075, .085, A, root, None, 14)
+    return root
+def bud():
+    """the same cannon for the rows that come with a +99: some 600 triangles instead of 6000"""
+    root = named('root'); A, L, K, H, D, G, IN = paints(); g = named('gun', root); place(g, T(0, .487, .215)@R('x', -87)); h = named('horn', g); place(h, T(0, .30, 0))
+    lathe([(0, -.176), (.095, -.150), (.155, -.085), (.176, 0), (.150, .110)], A, g, None, 14, 80, 'ball'); lathe([(.150, .085), (.166, .16), (.160, .335)], L, g, None, 14, 80, 'ring')
+    lathe([(.150, .005), (.205, .080), (.258, .220), (.256, .355), (.205, .424)], A, h, None, 15, 80, 'bell'); lathe([(.205, .423), (.14, .22), (0, .18)], IN, h, None, 12, 70, 'throat'); limb((.118, .50, .235), (.128, .80, .225), .019, .017, D, root, None, 4)
+    for k in (1, -1):
+        for z in (-.245, .305): M = T(k*.217, .142, z)@R('x', 90 if z > 0 else -90); lathe([(0, -.060), (.118, -.062), (.144, -.02), (.140, .035), (.110, .064), (.070, .062)], K, root, M, 12, 60, 'tyre'); lathe([(.070, .060), (.048, .066), (0, .050)], H, root, M, 9, 50, 'hub')
+    return root
 def trio():
     """the better cannon: one fat barrel with a pale stripe, two short thin ones at its shoulders, all in one blue body; tan mouths, a thick pale ring and a tan plunger behind, a red bar around the back and six small wheels"""
     root = named('root'); A, L, K, H, D, G, IN = paints(); RED = mat('red', '#e0232c', .35, 0, .5, coat=.4); TAN = mat('tan', '#cda588', .55, 0, .4); g = named('gun', root); place(g, T(0, .345, .14)@R('x', -64))
@@ -94,4 +115,4 @@ def brute():
         a = named('arm'+n, ch); place(a, T(k*.50, .545, -.01)@R('z', k*50)@R('x', -10)); soft('big_sleeve', Y, a, None, .24); f_ = named('fore'+n, a); place(f_, T(0, -.47, 0)@R('z', -k*30)@R('x', -16)); soft('big_forearm', Rr, f_, None, .26); h = named('hand'+n, f_); place(h, T(0, -.45, .0)@R('z', -k*16)); soft('big_hand', Y, h, S(-k, 1, 1), .40)
         t = named('leg'+n, hip); place(t, T(k*.18, -.20, 0)); soft('big_thigh', Rr, t, None, .3); c = named('shin'+n, t); place(c, T(0, -.20, 0)); soft('big_shin', Rr, c, None, .35)
     return root
-MODELS = dict(bell=bell, trio=trio, crate=crate, jet=jet, fence=fence, post=post, brute=brute)
+MODELS = dict(bell=bell, toy=toy, bud=bud, trio=trio, crate=crate, jet=jet, fence=fence, post=post, brute=brute)
