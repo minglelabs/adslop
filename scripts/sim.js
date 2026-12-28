@@ -112,6 +112,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Pier,BOT}=new Function(s+';return PIER')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>-.1,'lose'],['left',()=>-2.1,'lose'],['right',()=>1.8,'lose']]){const g=new Pier(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('pier',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('pier broken')}}
+// broken road map: after the bridge, the skeleton and the flight the bot breaks the bomb, gathers cannons, opens the pot and the box and fells both gorillas; a cannon that never moves, or stays at the boards, must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Rift,BOT}=new Function(s+';return RIFT')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-1.9,'lose'],['right',()=>2.2,'lose']]){const g=new Rift(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+  console.log('rift',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('rift broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
