@@ -12,7 +12,8 @@ CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0
            siege=dict(eye=(0, 18.8, 6.66), at=(0, 0, -3.34), tall=(-.39, .39, -.83, .60), wide=(-.95, .95, -.60, .48)),
            fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)),
            keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)),
-           watch=dict(eye=(0, 15.03, 33.42), at=(0, 0, -7.87), tall=(-.20, .20, -.42, .30), wide=(-.19, .19, -.25, .24)))
+           watch=dict(eye=(0, 15.03, 33.42), at=(0, 0, -7.87), tall=(-.20, .20, -.42, .30), wide=(-.19, .19, -.25, .24)),
+           burg=dict(eye=(0, 22.75, 19.98), at=(0, 0, -5.464), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .305)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
@@ -21,6 +22,7 @@ def winter(): world('#ced1e4', 1., .4); sun((.62, -1, -.62), 1.5, 4, '#fffce1')
 def gorge(): world('#e8e6f0', .62, .4); sun((.43, -1, -.13), 1.55, 3.5, '#fffaf2')
 def desert(): world('#bcd4ff', .62, .4); sun((.70, -1, -.72), 3.07, 1.8, '#ffeec3')
 def dusk(): world('#b4c0fa', .42, .5); sun((-.37, -1, -1.12), 2.98, 1.0, '#fff6dc')
+def frost(): world('#b9cce6', 1., .4); sun((.62, -1, -.25), 1.95, 2.2, '#ffe5bb')
 def vault(): world('#d2d2f0', .36, .35); sun((-.42, -1, -.75), 3.35, 2.4, '#fff3e6')
 # ---- surfaces
 def noise(m, scale, detail=3, rough=.5, coord=None):
@@ -479,6 +481,88 @@ def watch(far=False):
             z = FARZ if s_ < 0 else -7.8
             while z < -4.05: d = r.uniform(.9, 1.6); a, b = z, min(z+d, -4.02); box(.05, .092, b-a-.012, INL if s_ < 0 else BK, None, T(s_*2.195, .05+j*.1, (a+b)/2), .006, 1); z += d
     box(1.94, .10, .27, TOP, None, T(3.09, .525, -7.925), .014, 2); box(1.88, .48, .20, DK, None, T(3.09, .24, -7.93)); [box(w-.012, .222, .05, BK, None, T(x, .118+j*.235, -7.812), .008, 1) for j in (0, 1) for x, w in (((2.65, .90), (3.54, .88)) if j else ((2.41, .44), (3.07, .88), (3.74, .46)))]
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch); LIGHT = dict(snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
+def paving(rect, k, r):
+    """the ground of the castle wall, painted in light as it falls on it (linear colours, k points per unit, x to the right and z down the page): square stones in rows on the square and in the field, small ones in the chutes, snow swept against the walls"""
+    from burg import EDGE, LOW
+    x0, x1, z0, z1 = rect; w, h = int((x1-x0)*k), int((z1-z0)*k); X = x0+(np.arange(w)+.5)/k; Z = z0+(np.arange(h)+.5)/k; col = lambda c: np.array(lin(c)[:3], np.float32); out = np.ones((h, w), np.float32)
+    def stone(a, b, c, d, tone, joint, light, wob):
+        """one stone from a to b and from c to d: its edges a little crooked, a dark joint round it and a light line along the inside"""
+        i0, i1, j0, j1 = max(0, int((c-z0-.03)*k)), min(h, int((d-z0+.03)*k)+1), max(0, int((a-x0-.03)*k)), min(w, int((b-x0+.03)*k)+1)
+        if i1 <= i0 or j1 <= j0: return
+        x = X[None, j0:j1]; z = Z[i0:i1, None]; q = (r.random(4)*2-1)*wob; m = (z-(c+d)/2)/(d-c); n = (x-(a+b)/2)/(b-a); L, R_, U, D = x-(a+q[0]*m), (b+q[1]*m)-x, z-(c+q[2]*n), (d+q[3]*n)-z; e = np.minimum(np.minimum(L, R_), np.minimum(U, D)); t = np.minimum(L, U)
+        v = tone*(1-joint*np.exp(-(np.maximum(e, 0)/.011)**2))*(1+light*np.exp(-((t-.026)/.011)**2)); inside = e > -.004; out[i0:i1, j0:j1] = np.where(inside, v, out[i0:i1, j0:j1])
+    z = -.955+.932*math.floor((z0+.955)/.932)
+    while z < z1:                                                      # the big ones: a whole row deep, or two of half the depth
+        x = x0-r.random()
+        while x < x1:
+            if r.random() < .46: b = x+r.uniform(.56, .70); stone(x, b, z, z+.932, 1+r.normal()*.020, .15, .055, .035); x = b
+            else:
+                for _ in range(int(r.integers(1, 3))): b = x+r.uniform(.47, .60); m = z+.466+r.uniform(-.03, .03); stone(x, b, z, m, 1+r.normal()*.024, .13, .055, .03); stone(x, b, m, z+.932, 1+r.normal()*.024, .13, .055, .03); x = b
+        z += .932
+    n1 = noise2(h, w, (12, 10), 3, 3).astype(np.float32)-.5; n2 = noise2(h, w, (90, 75), 5, 2).astype(np.float32)-.5; XX, ZZ = X[None, :], Z[:, None]
+    tone = out*(1+.10*n1); step = lambda a, b, v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a), 0, 1))
+    # brightest in front of the chutes, a shade darker towards the player, the sides and the far field
+    dim = np.where(ZZ > EDGE, 1.03-.10*step(0, 5.5, ZZ)-.085*step(1.6, 4.6, abs(XX)), .97-.10*step(10.5, 14, -ZZ)-.10*step(14, 26, -ZZ)); A = (tone*dim)[..., None]*col('#c6c4d2')
+    small = np.ones_like(out); keep = out; out = small; z = EDGE
+    while z > -9.9:                                                    # the small ones
+        x = -3.6-r.random()*.7
+        while x < 4.5: b = x+r.uniform(.56, .80); stone(x, b, z-.372, z, 1+r.normal()*.026, .17, .03, .05); x = b
+        z -= .372
+    a, b = LOW[0][0], LOW[3][1]; road = (XX > a)*(XX < b)*(ZZ < EDGE)*(1-step(9.0, 9.7, -ZZ+.25*n2)); C = (out*(1+.12*n1+.05*n2))[..., None]*col('#a4a3b5'); A = A+(C-A)*road[..., None]
+    # snow at the foot of the low walls: wider on their right side, where the wall keeps the sun away
+    S = np.zeros_like(tone); f = 1+.9*n1
+    for l, q in LOW: d = XX-q; S = np.maximum(S, np.where(d > 0, np.clip(1-d/(.60*f+.16*n2), 0, 1)**1.15, 0)*.95); d = l-XX; S = np.maximum(S, np.where(d > 0, np.clip(1-d/(.47*f+.16*n2), 0, 1)**1.25, 0)*.9)
+    S = S*road; out_ = (XX < a)+(XX > b); d = ZZ-EDGE; S = np.maximum(S, np.where(d > 0, np.clip(1-d/(1.1+1.4*n1), 0, 1)**2*.30, 0)*out_); S = np.maximum(S, np.where((d > 0) & (d < .12+.10*n2), .9, 0)*out_)
+    # drifts far out on both sides, for wide screens; behind the wall a little
+    S = np.maximum(S, step(8.2, 12.6, abs(XX)+4.2*n1+1.2*n2-.18*np.maximum(ZZ, 0))*.96*(ZZ > EDGE)); S = np.maximum(S, np.clip(1-(-9.6-ZZ)/(1.6+2*n1), 0, 1)**1.6*.5*(ZZ < -9.6)*((XX < -.7)+(XX > .8))); S = np.clip(S, 0, 1)[..., None]
+    A = A+(col('#e9edfa')*(1+.05*n1[..., None])-A)*S; seam = np.exp(-((ZZ-EDGE)/.012)**2)*(XX > a)*(XX < b); return (A*(1-.22*seam[..., None])).astype(np.float32)
+def burg(far=False):
+    """a square before a castle wall: three chutes between low walls run over a dark pit to two gates and to the open mouth between them; behind the wall the wide field. Snow lies on every wall. Lengths as in the eleventh map of site/shooter.html"""
+    from burg import EDGE, LOW, cushion
+    r = rng(5); AREA = (-27, 27, -34, 9); ZF, ZB, PZ0, PZ1 = -8.72, -9.62, -8.47, -2.06; F = mat('floor', '#c6c4d2', .95, 0, .08); link(F, laid(F, 'paving', paving(AREA, 100, r), AREA), bsdf(F).inputs['Base Color']); bumpy(F, (noise(F, 30, 2, .5), .003))
+    ground(-60, 60, EDGE, 40, F, 0); ground(LOW[0][0]-.01, LOW[3][1]+.01, -9.9, EDGE, F, 0); ground(-60, 60, -90, -9.0, F, -.001)
+    SN = mat('snow', '#e8ecfa', .95, 0, .08); bumpy(SN, (noise(SN, 5, 3, .5), .010), (noise(SN, 26, 2, .5), .002))
+    def stone(name, c, k=.10): m = mat(name, c, .9, 0, .15); q = ramp(m, noise(m, 2.1, 4, .6), [(.3, '#%02x%02x%02x' % tuple(int(255*max(0, 1-k*1.2)) for _ in range(3))), (.7, '#ffffff')]); link(m, mixc(m, c, q, 1., 'MULTIPLY'), bsdf(m).inputs['Base Color']); bumpy(m, (noise(m, 7, 4, .55), .010), (noise(m, 34, 2, .5), .003)); return m
+    BR = [stone('brick%d' % i, c) for i, c in enumerate(('#9a9cba', '#a1a3c0', '#9395b2', '#8d90aa'))]; LO = [stone('low%d' % i, c) for i, c in enumerate(('#8a8ca3', '#83869c'))]; JO = stone('joint', '#8083a0'); PI = stone('pillar', '#9d9fbe', .06); CO = stone('cornice', '#a7a9c7', .06)
+    def block(x0, x1, y0, y1, z0, z1, m, bev=.018): box(x1-x0, y1-y0, z1-z0, m, None, T((x0+x1)/2, (y0+y1)/2, (z0+z1)/2)@R('y', (r.random()-.5)*.5), bev, 2)
+    def snow(x0, x1, y, z0, z1, h, k, **q): cushion(x1-x0, z1-z0, h, SN, None, T((x0+x1)/2, y, (z0+z1)/2), seed=k, **q)
+    # the pit: its far side goes down into the dark
+    D = bpy.data.materials.new('deep'); D.use_nodes = True; e = node(D, 'ShaderNodeEmission'); c = along(D, 'y', [(-9, '#2b2d3c'), (-5.5, '#292b39'), (-3.9, '#282736'), (-2.6, '#313242'), (-1.9, '#3c3d4f'), (-1.0, '#4b4d61'), (-.45, '#595b72'), (-.12, '#6d7089'), (0, '#7a7d96')])
+    link(D, mixc(D, c, ramp(D, noise(D, .8, 4, .6), [(.3, '#e2e2e6'), (.7, '#ffffff')]), 1., 'MULTIPLY'), e.inputs[0]); link(D, e.outputs[0], [n for n in D.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0]); [mesh([(a, -9, PZ0-.03), (b, -9, PZ0-.03), (b, .0, PZ0-.03), (a, .0, PZ0-.03)], [(0, 1, 2, 3)], D) for a, b in ((-60, LOW[0][0]), (LOW[3][1], 60))]
+    # the low walls: blocks of about a unit, each under snow of its own; two courses show at their front ends
+    for a, b in LOW:
+        z = EDGE; box(b-a-.03, .30, EDGE-ZF, BR[0], None, T((a+b)/2, .135, (EDGE+ZF)/2-.02), .01, 1)
+        while z > ZF+.02:
+            q = max(ZF-.04, z-r.uniform(.86, .98)); q = ZF-.04 if q-ZF < .3 else q; k = int(r.integers(1 << 20)); block(a+.008, b-.008, 0, .145, q+.008, z-.008, BR[k % 3]); block(a, b, .15, .29, q+.008, z-.004, BR[(k+1) % 3]); snow(a+.004, b-.004, .275+r.uniform(-.006, .008), q+.012, z-.006, .115, k, r=.045, over=.012, drip=(.012, .022), wave=.24, soft=.055, lump=.006, step=.045); z = q
+        snow(a-.02, b+.02, -.01, EDGE-.05, EDGE+.075, .05, 7, r=.03, over=.01, drip=(0, 0), soft=.04, step=.05)
+    # the wall along the front of the pit, and the ledge at its far side
+    for a, b in ((-26, LOW[0][0]), (LOW[3][1], 26)):
+        for y0, y1, L in ((0, .145, 1.25), (.15, .295, 1.05)):
+            x = b if a < 0 else a; s = -1 if a < 0 else 1
+            while a <= x <= b and abs(x) < 25.9: q = x+s*L*r.uniform(.75, 1.2); block(min(x, q)+.007, max(x, q)-.007, y0, y1, PZ1+.02, EDGE-(.012 if y0 else 0), BR[int(r.integers(3))]); x = q
+        x = b if a < 0 else a
+        while a <= x <= b and abs(x) < 25.9: q = x+s*r.uniform(1.0, 1.7); k = int(r.integers(1 << 20)); snow(min(x, q)+.005, max(x, q)-.005, .28+r.uniform(-.008, .012), PZ1, EDGE-.006, .115, k, r=.05, over=.014, drip=(.012, .026), wave=.30, soft=.06, lump=.007, step=.05); x = q
+        box(b-a, .4, .08, BR[3], None, T((a+b)/2, -.2, ZF+.04)); x = b if a < 0 else a
+        while a <= x <= b and abs(x) < 25.9: q = x+s*r.uniform(1.4, 2.6); k = int(r.integers(1 << 20)); snow(min(x, q)-.01, max(x, q)+.01, -.03, ZF-.02, PZ0-.02, .10+r.uniform(-.01, .02), k, r=.05, over=.02, drip=(.03, .06), wave=.42, soft=.08, lump=.01, step=.05); x = q
+    D2 = bpy.data.materials.new('deep2'); D2.use_nodes = True; e = node(D2, 'ShaderNodeEmission'); link(D2, along(D2, 'y', [(-9, '#2d2f3f'), (-5.5, '#2d2f3f'), (-3.9, '#2e2e3f'), (-1.9, '#494b60'), (-1.0, '#5c5f76'), (-.30, '#74778f'), (0, '#8a8da8')]), e.inputs[0]); link(D2, e.outputs[0], [n for n in D2.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0])
+    for k in range(1, 7):
+        for x in (-3.36-3.35*k, 4.18+3.35*k): mesh([(x-.24, -9, PZ0+.04), (x+.24, -9, PZ0+.04), (x+.24, -.02, PZ0+.04), (x-.24, -.02, PZ0+.04)], [(0, 1, 2, 3)], D2); snow(x-.27, x+.27, -.05, PZ0-.10, PZ0+.10, .16, k*7+(x > 0), r=.05, over=.02, drip=(.03, .04), wave=.2, soft=.08, lump=.01, step=.05)
+    for k in range(34):
+        s = -1 if r.random() < .5 else 1; x = s*(10.2+13*r.random()**1.3); z = -1.2+9.5*r.random(); q = r.uniform(.7, 1.9); w = q*r.uniform(1., 1.7); snow(x-w/2, x+w/2, -.04, z-q/2, z+q/2, r.uniform(.12, .30), k, r=q*.42, over=0., drip=(0, 0), soft=.30, lump=.03, step=.12)
+    # the pillars at the ends of the low walls and further out, and what stands between them: bricks outside, over the gates only a beam (the game hangs the boards under it)
+    mids = [(a+b)/2+(.01 if a < 0 else -.005) for a, b in LOW]; pil = sorted(mids+[mids[0]-3.35*k for k in range(1, 7)]+[mids[3]+3.35*k for k in range(1, 7)])
+    for x in pil: k = int(r.integers(1 << 20)); block(x-.19, x+.19, 0, 1.17, ZB, ZF, PI, .015); block(x-.23, x+.23, 1.17, 1.50, -9.0, ZF+.03, CO, .02); snow(x-.235, x+.235, 1.49, -8.985, ZF+.035, .19, k, r=.07, over=.018, drip=(.03, .045), wave=.2, soft=.09, lump=.012, step=.04)
+    for a, b in zip(pil, pil[1:]):
+        if mids[1]-.01 < a < mids[1]+.01: continue
+        gate = abs(a-mids[0]) < .01 or abs(a-mids[2]) < .01; k = int(r.integers(1 << 20))
+        if gate: block(a+.18, b-.18, 1.05, 1.32, -9.25, -8.95, CO, .012); snow(a+.17, b-.17, 1.30, -9.26, -8.93, .13, k, r=.05, over=.02, drip=(.02, .045), wave=.55, soft=.08, lump=.010, step=.05); continue
+        for j in range(4):
+            x = a+.1-r.random()*.8; y0, y1 = j*.293+.004, (j+1)*.293-.004
+            while x < b-.15: q = x+r.uniform(.62, 1.05); l, h = max(x, a+.15), min(q, b-.15); l < h-.05 and block(l+.005, h-.005, y0, y1, ZB, ZF-.02-r.random()*.02, (LO if j == 0 else BR)[int(r.integers(2 if j == 0 else 3))], .016); x = q
+        x = a+.15
+        while x < b-.2:
+            q = min(b-.15, x+r.uniform(.9, 1.7)); q = b-.15 if b-.15-q < .5 else q; up = r.choice([0, 0, .09, -.07]); block(x+.004, q-.004, 1.175, 1.45+up, -9.02, ZF-.01, BR[int(r.integers(3))], .02); snow(x+.002, q-.002, 1.44+up, -9.03, ZF+.005, .14, int(r.integers(1 << 20)), r=.06, over=.02, drip=(.03, .05), wave=.34, soft=.085, lump=.012, step=.05); x = q
+        box(b-a, 1.3, .3, JO, None, T((a+b)/2, .65, ZF-.048-.15))
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg); LIGHT = dict(burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)
