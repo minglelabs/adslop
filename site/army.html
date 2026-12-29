@@ -90,9 +90,9 @@ const CHARGE=1.8,ROW=.3,COLS=14,AMP_Z=-3.3,FAR=-92;
 // a wooden fence closes the left part of the army lane on the gate line (as in the ad): the army pours out through the opening from OPEN to MID[1]
 const OPEN=-1.05;
 const LEVELS=[
- {kind:'night',gate:300,army:1260,march:.45,hp:2,boss:42000,bossSp:1.4,big:10,flow:8.5,amps:[3,10]},
- {kind:'day',start:1,pairs:[[['-',2],['+',4]],[['x',7],['-',5]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60},
- {kind:'night',gate:420,army:1540,march:.45,hp:14,boss:285000,bossSp:1.5,big:11,flow:8.9,amps:[5,100,3]}];
+ {kind:'night',gate:300,army:1260,march:.45,hp:2.45,boss:50000,bossSp:1.4,big:10,flow:8.5,amps:[3,10]},
+ {kind:'day',start:1,pairs:[[['-',2],['+',4]],[['x',7],['-',5]],[['-',10],['x',2]],[['+',20],['/',3]]],crowd:60,haste:2.5},   // haste: how much faster the squad runs with every second
+ {kind:'night',gate:420,army:1540,march:.45,hp:19,boss:400000,bossSp:1.5,big:11,flow:8.9,amps:[5,100,3]}];
 const RATE=.75,SHOT_SP=24,RANGE=17,SHOTS=900; // SHOTS: arrows in the air at most; past that, split arrows are fewer and heavier
 // where archer i stands around the squad's middle
 function formation(n,i){const a=i*2.39996,r=.16*Math.sqrt(i);return[Math.cos(a)*r,Math.sin(a)*r*.75]}
@@ -188,7 +188,7 @@ class Army{
  day(dt){const p=this.p,ev=this.ev;
   if(this.fight>0){this.fight+=dt;const k=Math.max(1,Math.ceil(Math.min(p.n,this.crowd)*dt*2.2));const m=Math.min(k,p.n,this.crowd);p.n-=m;this.crowd-=m;ev.push({k:'clash',x:p.x,z:-1});
    if(this.crowd<=0&&p.n>0){this.state='win';ev.push({k:'win'})}else if(p.n<=0)this.lose();return}
-  const st=this.speed*dt;this.dist+=st;
+  this.speed+=this.L.haste*dt;const st=this.speed*dt;this.dist+=st;
   for(const g of this.pairs){g.z+=st;if(!g.done&&g.z>=0){g.done=true;const R=p.x>=0,[op,v]=R?g.r:g.l;const n0=p.n;p.n=apply(op,v,p.n);ev.push({k:'gate',g,side:R?'r':'l',op,v,good:p.n>=n0});if(p.n<=0)return this.lose()}}
   this.crowdZ+=st;if(this.crowdZ>=-1.2){this.crowdZ=-1.2;this.fight=.01;ev.push({k:'fight'})}}
  // next gate pair the squad will pass (used by the bot and the camera)

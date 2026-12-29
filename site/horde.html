@@ -89,11 +89,11 @@ const SLOTS=[];{const add=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math
  add([-9.5,8],[-3.6,3.9]);add([-3.6,3.9],[1.1,4.2]);add([CORR_X,.3],[CORR_X,-8.4])}
 const SPEED=5.2,RANGE=5.4,FIRE=.3,PAY_R=1.9,MAXN=440,D=.64,HALL_HP=50;
 // how fast the horde walks after each tower; it also creeps up while you dawdle
-const WALK=[.42,.54,.62,.7,.85],T_RANGE=6.6;
+const WALK=[.46,.59,.68,.77,.935],T_RANGE=6.6;
 const LVL=[null,{fire:2.4,r:1.75,boss:9},{fire:1.35,r:2.5,boss:26}];
 // after the giant: [seconds, x, z, radius] of the last volleys, then when the field is clear, the coins fly, they are spent, and it is won
 const PURGE=[[2,-.6,-1.6,5],[2.2,3.6,-3.4,4.4],[4.1,9.6,-8.5,6.2],[4.2,8,4,5.6],[4.35,-7.5,9.5,5.6],[4.5,.4,8,5.6],[6.1,-12,16,8],[6.25,0,17.5,8.6],[6.4,11.5,15.5,8.6]],END={clear:6.8,gather:7.7,spend:9.3,win:10.9},LOOT=195,SPEND=220;
-const BOSS={hp:640,sp:.42,r:1.25,dmg:5,swing:1.7,wait:8},COIN_T=.07,COIN_H=.25;
+const BOSS={hp:710,sp:.42,r:1.25,dmg:5,swing:1.7,wait:8},COIN_T=.07,COIN_H=.25;
 class Horde{
  constructor(){this.ev=[];this.state='play';this.t=0;this.id=1;this.coins=5;this.got=0;this.kills=0;this.hp=HALL_HP;this.lvl=1;this.jx=this.jz=0;
   this.p={x:START.x,z:START.z,face:2.4,move:false,cd:.5,aim:null,slow:1};

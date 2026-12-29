@@ -61,7 +61,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const W=650,H=813;
 const B={x:113,y:447,c:12,r:8,t:35.5},SUB=4,CELL=B.t/SUB,GW=B.c*SUB,GH=B.r*SUB,CA=CELL*CELL,OPEN=3*SUB;
 const ROOM={l:246,r:482,t:269,b:433},RH=ROOM.b-ROOM.t,KW=46,PW=106,GAP=420,TICK=1/30;
-const LEVELS=[{v:16,seed:11},{v:21,seed:23},{v:25,seed:9}];
+const LEVELS=[{v:20.5,seed:11},{v:23.5,seed:23},{v:25.5,seed:9}];
 const PTS=[[210,-1390],[210,-420],[211,-180],[214,-60],[228,5],[268,42],[330,52],[390,53],[440,64],[468,96],[470,140],[446,174],[396,188],[320,190],[240,190],[196,205],[172,240],[166,300],[166,447]];
 const PATH=(()=>{const o=[];for(let i=0;i<PTS.length-1;i++){const p0=PTS[Math.max(0,i-1)],p1=PTS[i],p2=PTS[i+1],p3=PTS[Math.min(PTS.length-1,i+2)];
   for(let k=0;k<16;k++){const t=k/16,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
