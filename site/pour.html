@@ -76,9 +76,9 @@ const RED=1e5,BLACK=1e8,DRAIN=.16,KV=33;
 // a drop every DROP seconds empties the cup after 70 seconds. The last chief of any level has fallen or reached the gunner by then, so 100 is always enough
 const LV=[
  // boss: [second it walks into the picture, hit points, king?]. A king is twice as fast and far tougher. gap: seconds between zombies
- {need:10,net:35,big:555,sp:60,hp:14,grow:.6,gap:.18,v:20,balls:100,boss:[[5,1100],[9,3e3],[12,12e3],[15,1.5e6],[18,4e6],[22,1.2e7,1],[26,7e6],[29,1e7],[32,1.4e7],[37,3.6e7,1]]},
+ {need:10,net:35,big:555,sp:60,hp:18,grow:.8,gap:.16,v:21,balls:100,boss:[[4.5,1300],[8,4.5e3],[11,2e4],[13.5,3e6],[16.5,9e6],[20,2.2e7,1],[24,1.6e7],[27,2e7],[30,2.4e7],[34,5.4e7,1]]},
  {need:10,net:35,big:555,sp:80,huge:1111,sp2:105,hp:20,grow:.7,gap:.16,v:21,balls:100,boss:[[4,1300],[7.5,5e3],[10.5,2e4],[13,2e6],[16,6e6],[19,1.5e7,1],[23,1.1e7],[26,1.4e7],[29,1.6e7],[33,3.6e7,1],[38,1.5e7],[41,1.8e7],[46,4.8e7,1]]},
- {need:10,net:35,big:555,sp:100,huge:1111,sp2:130,hp:24,grow:.8,gap:.14,v:22,balls:100,boss:[[3.5,1500],[7,6e3],[10,3e4],[12.5,4e6],[15,8e6],[18,1.7e7,1],[22,1.3e7],[25,1.5e7],[28,1.8e7],[32,3.6e7,1],[37,1.8e7],[40,2e7],[43,2e7],[47,4e7,1],[51.5,4.8e7,1]]}];
+ {need:10,net:35,big:555,sp:100,huge:1111,sp2:130,hp:24,grow:.8,gap:.14,v:22,balls:100,boss:[[3.5,1430],[7,5.6e3],[10,2.7e4],[12.5,3.4e6],[15,6.8e6],[18,1.47e7,1],[22,1.15e7],[25,1.31e7],[28,1.57e7],[32,3.15e7,1],[37,1.57e7],[40,1.77e7],[43,1.77e7],[47,3.55e7,1],[51.5,4.2e7,1]]}];
 const floorY=x=>x<MOUTH[0]?MY-(MOUTH[0]-x)*.36:x>MOUTH[1]?MY-(x-MOUTH[1])*.36:1e9;
 class Pour{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
@@ -408,9 +408,12 @@ function events(){for(const e of game.ev){
  game.ev.length=0}
 function showEnd(win){endShown=true;const e=$('end');e.className=win?'win':'lose';$('endH').textContent=tr(win?'win':'lose');$('endP').textContent=tr(win?'winP':'loseP',{n:level+1});$('endB').textContent=tr(win?(level<LV.length-1?'next':'again'):'retry');e.style.display='flex';parent.postMessage({adslop:win?'win':'lose',l:level},'*')}
 let last=0;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;FD=dt;
  if(intro&&intro.t>=0){intro.t+=dt;if(!intro.hit&&intro.t>HITAT){intro.hit=true;bigF=1;noise(.2,.4,300);[784,1175,1568].forEach((f,i)=>sfx(f,.18,'triangle',.09,1,i*.05))}if(intro.t>=INTRO){intro=null;playing=true}}
- if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*60,XMIN,X1-14)}game.update(dt)}
+ if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*60,XMIN,X1-14)}advance(game,dt)}
  cupA+=((game.left>0&&game.state!=='lose'&&(playing||(intro&&intro.t>PULL))?1:0)-cupA)*Math.min(1,dt*9);kick=Math.max(0,kick-dt*5);
  events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='dot')p.vy+=300*dt}
  for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>nums[i].life)nums.splice(i,1);

@@ -67,7 +67,7 @@ const W=650,H=813,CX=325.5,CY=409.4;        // the ad's frame, and the point the
 const DEEP=.957;                            // the stones lie a little behind the front of the wall, so they are drawn this much smaller around that point
 const B={x:114.2,y:448.2,c:12,r:8,t:35.25},NT=B.c*B.r,MOUTH=3;
 const ROOM={l:246,r:481,t:267.2,b:432.4},RH=ROOM.b-ROOM.t,KW=46,TICK=1/60;
-const LEVELS=[{v:15.5,seed:11},{v:17,seed:23},{v:15.5,seed:9}];
+const LEVELS=[{v:16.5,seed:11},{v:15.2,seed:23},{v:15,seed:9}];
 const deep=(x,y)=>[CX+(x-CX)*DEEP,CY+(y-CY)*DEEP],px=a=>a.map(p=>[p[0]/2.2154,p[1]/2.2154]);
 // the edge of the hollow, traced on the ad (its frame at 1440 pixels), once around: up the left side, down the right side, the king's room, back to the mouth
 const HOLE=px([[243,993],[243,620],[247,570],[253,530],[265,490],[285,455],[313,420],[350,387],[400,353],[450,329],[500,309],[550,293],[600,280],[650,268],[700,258],[750,250.5],[800,247],[843,245.5],[851,242],[853,236],[850,229],[842,226],[800,222],[750,217],[700,210.5],[650,201],[600,187],[550,168.5],[500,148],[450,124],[400,93],[350,49],[305,0],[281,-45],[270,-100],[267,-170],[267,-3100],
@@ -430,12 +430,15 @@ function rrp(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r)
 
 /* main loop */
 let last=0,T0=0;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!ready)return;T0+=dt;
  if(intro>=0&&playing){if(!FILM)intro=-1;else{const t=film.currentTime;intro=Math.max(intro,.001);while(icue<CUES.length&&CUES[icue][0]<=t){const[ct,k]=CUES[icue++];if(t-ct<.35)SND[k]()}if(film.ended||t>FILM.len-.05)endFilm()}}
  if(arrive>0&&intro<0){arrive=Math.max(0,arrive-dt/.62);if(!arrive&&oy>140*sc){SND.thud();shake=.12}}
  if(intro<0){
   if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=.9;const m=game.best();if(m)trySwap(m.a,m.b)}
-  game.update(dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
+  advance(game,dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
   onEvents();
   if(game.state==='play'){if(game.out>drops&&R()<.55)SND.rattle();drops=game.out;
    if(game.push>2&&(creakT-=dt)<=0){creakT=.28;SND.creak()}if((hissT-=dt)<=0){hissT=4+R()*3;SND.hiss()}}}

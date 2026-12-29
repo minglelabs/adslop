@@ -70,7 +70,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const XM=2.9,RX0=.35,RX1=3.75,CX=-2.4,CR=2.1,MOUTH=-16.5,FAR=-40,   // how far the squad slides; the ramp's edges; cylinder middle and radius; where the wide deck ends; top of the ramp
  Z0=74,ZGUN=27,ZSMALL=12,ZPLUS=5,ZBIG=-14.25,                          // start, rifle, short cylinder and the -2 gate, the +0 gate, tall cylinder
- MAXN=10,DENS=8,BIG=800,BOSS_AT=36,                              // hits for +1 on a gate; biggest squad; zombies per unit of ramp; hits to free the wolf; when the boss comes by himself
+ MAXN=10,DENS=8,BIG=800,BOSS_AT=39,                              // hits for +1 on a gate; biggest squad; zombies per unit of ramp; hits to free the wolf; when the boss comes by himself
  GATES=[[-10,1,2.6],[-18,15,2.6],[-20,11,3.1],[-24,9,3.3],[-28,9,3.3],[-30,9,3.3]],   // value, seconds after the one before, speed
  FORM=[[0.0,0.0],[-0.98,0.19],[0.98,0.19],[-0.49,1.0],[0.49,1.0],[0.0,-0.9],[-1.45,1.1],[1.45,1.1],[-0.98,-0.78],[0.98,-0.78],[0.0,1.9],[-0.98,1.94]];   // where each soldier stands in the squad
 class Bridge{
@@ -128,7 +128,7 @@ class Bridge{
   if(this.phase!=='stand')return;
   /* the horde walks down the ramp; every shot that reaches it pushes its front back */
   if(this.wolf){this.wolfT+=dt;this.fz=this.fz>-19?Math.max(-19,this.fz-9*dt):Math.min(-19,this.fz+1.5*dt)}
-  else{this.fz=Math.min(-1.2,this.fz+(1.2+Math.min(.8,.02*this.ct))*dt);
+  else{this.fz=Math.min(-1.2,this.fz+(1.08+Math.min(.8,.02*this.ct))*dt);
    if(this.fz>=-1.2){if((this.bite-=dt)<=0){this.bite=.35;this.n--;this.ev.push({k:'ghost',n:1,bite:1});if(this.n<=0)return this.lose('horde')}}else this.bite=.2}
   /* the boss: the squad alone can hardly stop him, the wolf can */
   if(!b&&(this.ct>=BOSS_AT||this.wolfT>=1)){this.boss={z:-39,hp:888,on:false};this.ev.push({k:'boss'});return}
@@ -517,9 +517,12 @@ function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.op
 /* ---- one step: move the game on, play what happened, put everything in its place ---- */
 let last=0,clock=0,camAB=0,camBC=0,camX=0,shake=0,readySent=false,slamDone=false,recoil=0,slashT=0,chipT=0,sqT=0,hitT=0,stepT=0,swing=0,heat=0,roar=0,bladeYaw=Math.PI/2;
 let zid=0;const ZS=.38,ZC=9,kc=new THREE.Color(),CHIP=[0x35e13a,0xf2d21e,0xff8a1e];   // rows of the horde and zombies per row; the colours of the chips over the first crowds
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function step(dt){const g=game;clock+=dt;
  if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')||keys.has('D')?1:0)-(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')?1:0);if(d)g.tx=clamp(g.tx+d*9*dt,-XM,XM)}
-  g.update(dt)}
+  advance(g,dt)}
  slashT-=dt;chipT-=dt;sqT-=dt;hitT-=dt;
  const top=setBig(g.big/BIG),stand=g.phase==='stand';
  for(const e of g.ev){
