@@ -127,6 +127,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Hedge,BOT}=new Function(s+';return HEDGE')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.54,'lose'],['right',()=>2.54,'lose']]){const g=new Hedge(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('hedge',name,g.state,'t='+t.toFixed(0)+'s','open (left, middle, right)',g.open.map(o=>+!!o).join(''),'giants down',g.downs);if(g.state!==want)throw new Error('hedge broken')}}
+// golden wall map: the bot opens the left bar for more cannons, sends its men through x100, wears down the 700 bar for +99 and keeps out of the gorilla's rings; a cannon that never moves or keeps to one side must lose, and so must the ad's own play
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Gold,BOT,adPlay,adHush}=new Function(s+';return GOLD')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.6,'lose'],['right',()=>2.4,'lose'],['ad',g=>{g.hush=adHush(g.t);return adPlay(g.t)},'lose']]){const g=new Gold(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('gold',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'bars',g.bar.join('/'),'gorillas',g.boss.map(b=>Math.max(0,b.hp)).join('/'));if(g.state!==want)throw new Error('gold broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
