@@ -13,7 +13,8 @@ CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0
            fork=dict(eye=(0, 9.54, 8.17), at=(0, 0, -6.41), tall=(-.56, .56, -.66, .46), wide=(-1.26, 1.26, -.46, .46)),
            keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)),
            watch=dict(eye=(0, 15.03, 33.42), at=(0, 0, -7.87), tall=(-.20, .20, -.42, .30), wide=(-.19, .19, -.25, .24)),
-           burg=dict(eye=(0, 22.75, 19.98), at=(0, 0, -5.464), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .305)))
+           burg=dict(eye=(0, 22.75, 19.98), at=(0, 0, -5.464), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .305)),
+           hedge=dict(eye=(0, 16.53, 20.65), at=(0, 0, -3.77), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .285)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
@@ -563,6 +564,35 @@ def burg(far=False):
         while x < b-.2:
             q = min(b-.15, x+r.uniform(.9, 1.7)); q = b-.15 if b-.15-q < .5 else q; up = r.choice([0, 0, .09, -.07]); block(x+.004, q-.004, 1.175, 1.45+up, -9.02, ZF-.01, BR[int(r.integers(3))], .02); snow(x+.002, q-.002, 1.44+up, -9.03, ZF+.005, .14, int(r.integers(1 << 20)), r=.06, over=.02, drip=(.03, .05), wave=.34, soft=.085, lump=.012, step=.05); x = q
         box(b-a, 1.3, .3, JO, None, T((a+b)/2, .65, ZF-.048-.15))
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg); LIGHT = dict(burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
+def hedge(far=False):
+    """a garden: pale paving between stone railings, two fences that part it into three lanes, the pond on both sides and the dark garden behind it. The hedges themselves are not in the picture, the game draws them bite by bite. Lengths as in the twelfth map of site/shooter.html"""
+    import hedge as G
+    r = rng(8); AREA = (-10.6, 10.6, -46, 9.6); F = mat('floor', '#c6c4d2', .9, 0, .12); v, up = G.paving(AREA, 92, joint=.075, light=.05); h, w = v.shape; n1 = noise2(h, w, (30, 12), 3, 3).astype(np.float32)-.5; n2 = noise2(h, w, (260, 100), 5, 2).astype(np.float32)-.5; v = v*(1+.10*n1+.05*n2); link(F, laid(F, 'paving', v[..., None]*np.float32(lin('#bbb9c0')[:3]), AREA), bsdf(F).inputs['Base Color']); bumpy(F, (laid(F, 'joints', up, AREA), .0035), (noise(F, 34, 2, .5), .002))
+    S, T_, L, W = G.SIDE, G.TURN, G.LEAN, G.WIDE; zw = T_-(W-S)/L; rim = [(S, 9.6), (S, T_), (W, zw), (W, -46)]; inner = [(x+.02, z) for x, z in rim]
+    mesh([(k*x, 0, z) for k in (-1, 1) for x, z in inner], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)], F, None, None, None, 'floor')
+    ST = [G.stone('stone%d' % i, c) for i, c in enumerate(('#959399', '#8d8b92', '#9b999d'))]; EDGE = G.stone('edge', '#77757a')
+    for k in (-1, 1):
+        G.railing([(k*x, z) for x, z in rim], .49, .165, ST, r, first=.155, cap=.225, post=.165); G.railing([(k*G.FENCE, -1.24), (k*G.FENCE, -5.56)], .50, .135, ST, r, pitch=1.44, first=0, cap=.21, post=.15)
+        for a, b in zip(rim, rim[1:]): mesh([(k*(a[0]+.10), -.02, a[1]), (k*(b[0]+.10), -.02, b[1]), (k*(b[0]+.10), -2.4, b[1]), (k*(a[0]+.10), -2.4, a[1])], [(0, 1, 2, 3)], EDGE)
+    # the pond, and the garden on its far side: a clipped hedge along the bank, paths and lawns, all in the dark
+    PO = mat('pond', '#1b2f33', .16, 0, .30); bumpy(PO, (noise(PO, 1.7, 3, .5), .010)); ground(-60, 60, -6.6, 40, PO, -.62); PA = mat('path', '#2b2a30', .9, 0, .1); q = ramp(PA, noise(PA, .9, 4, .6), [(.3, '#25242a'), (.7, '#323138')]); link(PA, q, bsdf(PA).inputs['Base Color']); ground(-70, 70, -90, -6.5, PA, -.08); CU = G.stone('curb', '#3a393f'); GR = G.foliage('grass', '#16210a', '#26380f', '#3a4d16', .8, .05); SO = mat('soil', '#18220b', .95, 0, .02); LE = G.foliage('dark', '#141f0c', '#22350f', '#394f1b', .7, .1); DK = mat('dark core', '#0d1508', .95, 0, .02); LI = mat('lily', '#4c6a2c', .55, 0, .3); LI2 = mat('lily2', '#3a5626', .55, 0, .3); BL = mat('blossom', '#c9a9b4', .6, 0, .2)
+    def bed(x0, x1, z0, z1, y, h_, m, n, size):
+        b = (x0, x1, y, y+h_, z0, z1); box(x1-x0-.04, h_-.05, z1-z0-.04, SO if m is GR else DK, None, T((x0+x1)/2, y+(h_-.05)/2, (z0+z1)/2)); p, o = G.skin_of(n, r, b, 1., 'tflr' if h_ > .2 else 't'); d, u = G.dress(p, o, r, .9 if m is GR else .5, .5); G.leaves(p, d, u, r.uniform(*size, n), np.clip(r.normal(.45, .25, n), 0, 1), m, 'bed')
+    for k in (-1, 1):
+        x0 = 3.72; bed(min(k*x0, k*24), max(k*x0, k*24), -7.25, -6.55, -.62, .92, LE, 26000, (.05, .11))
+        for i in range(4):
+            for j in range(4):
+                z1 = -8.6-j*7.4; z0 = z1-5.6; a = 5.6+(max(0, T_-z0)*L if j < 2 else max(0, W-S)+.2)+i*7.6; b = a+6.0
+                if a > 34: continue
+                x_ = sorted((k*a, k*b)); bed(x_[0], x_[1], z0, z1, -.08, .10, GR, 7000, (.05, .10))
+                for q0, q1, y0, y1 in ((x_[0]-.12, x_[1]+.12, z1, z1+.12), (x_[0]-.12, x_[1]+.12, z0-.12, z0), (x_[0]-.12, x_[0], z0, z1), (x_[1], x_[1]+.12, z0, z1)): box(q1-q0, .14, y1-y0, CU, None, T((q0+q1)/2, -.01, (y0+y1)/2), .015, 2)
+                bed(x_[0]+.5, x_[1]-.5, z1-1.0, z1-.5, .0, .42, LE, 5000, (.05, .10)); c = ((x_[0]+x_[1])/2, z0+2.3); n = 2600; t, u = r.random(n)*6.283, r.random(n)**.8; R0 = .75; p = np.stack([c[0]+np.cos(t)*R0*(1-u), 2.0*u, c[1]+np.sin(t)*R0*(1-u)], 1); o = np.stack([np.cos(t), np.full(n, .4), np.sin(t)], 1); o /= np.linalg.norm(o, axis=1)[:, None]; cyl(R0*.96, .02, 1.95, DK, None, T(c[0], 0, c[1]), 20); d, u_ = G.dress(p, o, r, .5, .5); G.leaves(p, d, u_, r.uniform(.06, .11, n), np.clip(r.normal(.45, .25, n), 0, 1), LE, 'cone')
+        for i in range(46):
+            u = r.random(); x = k*(4.0+18*r.random()**1.25); z = -6.2+(1.8 if u < .62 else 12.)*r.random()**1.5; s = r.uniform(.09, .24)
+            if u >= .62 and abs(x) < 6.5: continue
+            for _ in range(int(r.integers(1, 4))): G.lily(x+r.normal()*.30, z+r.normal()*.22, s*r.uniform(.6, 1.1), LI if r.random() < .6 else LI2, r, -.62)
+            if r.random() < .22: a = np.linspace(0, 6.283, 9)[:-1]; p = np.stack([np.full(8, x), np.full(8, -.59), np.full(8, z)], 1); G.leaves(p, np.stack([np.cos(a), np.full(8, .7), np.sin(a)], 1), np.stack([-np.cos(a), np.full(8, .5), -np.sin(a)], 1), .10, np.full(8, .9), BL, 'blossom')
+def noon(): world('#cdd8f2', .78, .4); sun((.54, -1, -.45), 2.78, 4, '#fff3df')
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg, hedge=hedge); LIGHT = dict(hedge=noon, burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)
