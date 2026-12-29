@@ -144,6 +144,12 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  {const g=new Cart(0,seeded(5)),to=[],b={x:120,y:339,vx:0,vy:-600,n:1,g:0};g.shots=[];g.balls=[];g.born=0;g.mult(b,555,false,to);const n=b.n+to.reduce((a,o)=>a+o.n,0);if(n!==555||to.length!==554)throw new Error('cart x555 made '+n+' rounds in '+(to.length+1)+' pieces')}
  for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Cart(l,seeded(k));while(g.state==='play'&&g.t<200){if(play){const x=BOT(g);if(x!=null)g.tx=x}g.update(1/60);g.ev.length=0}
   console.log('cart',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','bosses',g.down+'/'+g.L.boss.length);won+=g.state==='win'}if(play?won<2:won)throw new Error('cart level '+l+' broken')}}
+// caveman gears runs in its own page: on every level a player who moves the most useful gear every 1.1 s must win at least two runs of three and a board nobody touches must always lose; two equal gears must become one with their sum, and a place without a peg must take nothing
+{const s=require('fs').readFileSync('site/gear.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Gears,best,PX,PY}=new Function(s+';return{Gears,best,PX,PY}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ {const g=new Gears(1,seeded(5));g.grid[1][1]={k:'num',n:1};g.link();g.grab(PX[1],PY[1]);g.release(PX[2],PY[1]);if(g.grid[2][1].n!==2||g.grid[1][1])throw new Error('gear merge broken');g.grab(PX[2],PY[1]);if(g.release(PX[0],PY[0])||g.grid[2][1].n!==2)throw new Error('gear gap takes a gear')}
+ for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Gears(l,seeded(k));let next=.6;while(g.state==='play'&&g.t<200){if(play&&g.t>=next){const m=best(g);if(m){g.grab(m.x,m.y);g.release(PX[m.c],PY[m.r])}next=g.t+(m?1.1:.2)}g.tick();g.ev.length=0}
+  console.log('gear',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','beaten',g.kills,'flags',g.flag.map(v=>Math.max(0,v)).join('/'));won+=g.state==='win'}if(play?won<2:won)throw new Error('gear level '+l+' broken')}}
 // wool runs in its own page: a bot that taps the hinted block every 0.8 s must unravel all five boards (coil, island, hill, sea, desert); one that taps every 4 s must lose
 {const s=require('fs').readFileSync('site/wool.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{newGame,BOARDS}=new Function(s+';return{newGame,BOARDS}')();
