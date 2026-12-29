@@ -31,7 +31,7 @@ const CLOCK=seed=>{try{window.parent.document}catch{return}   // the empty sandb
 
 export async function open({w,h,dpr=1,url,seed=1,patch,film=95}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'promo-')),p=spawn(CHROME,['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--no-default-browser-check','--hide-scrollbars','--mute-audio','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--force-color-profile=srgb','about:blank'],{stdio:'ignore'}),f=path.join(dir,'DevToolsActivePort');
- for(let i=0;i<150&&!fs.existsSync(f);i++)await sleep(100);await sleep(100);
+ for(let i=0;i<450&&!fs.existsSync(f);i++)await sleep(100);await sleep(100);
  const port=fs.readFileSync(f,'utf8').split('\n')[0],tab=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
  let id=0;const wait=new Map(),cmd=(method,params={})=>new Promise((y,n)=>{wait.set(++id,[y,n]);ws.send(JSON.stringify({id,method,params}))});
  ws.onmessage=async m=>{const d=JSON.parse(m.data),q=wait.get(d.id);if(q){wait.delete(d.id);d.error?q[1](Error(d.error.message)):q[0](d.result);return}
