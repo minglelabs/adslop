@@ -18,10 +18,10 @@ async function open(w,h,dpr,touch){const dir=fs.mkdtempSync(path.join(os.tmpdir(
 
 for(const[shape,[w,h,dpr,q]]of Object.entries(SHAPES)){const p=await open(w,h,dpr,shape!=='wide');
  for(const v of pick){await p.cmd('Page.navigate',{url:`${SITE}/?lang=en&me=1&g=${v}`});await sleep(500);
-  if(!await p.until("slots[0].ready&&slots[0].el.classList.contains('live')",25000)){console.log(v,shape,'did not open');continue}
+  if(!await p.until("slots[0].ready",25000)){console.log(v,shape,'did not open');continue}
   // the game alone on the screen as if it were being played, started over by itself, stopped after MS, its words hidden
-  await p.js(`(async()=>{const st=document.createElement('style');st.textContent='#top,#steps,.hit{display:none!important}.slot:not(.at){visibility:hidden}#home *{transition:none!important}.at .stage{transform:translateY(var(--up))!important;border-radius:0!important}';document.head.append(st);
-   const w=slots[0].frame.contentWindow,g=w.adslop;g.demo();await new Promise(r=>setTimeout(r,${MS}));g.pause();
+  await p.js(`(async()=>{const st=document.createElement('style');st.textContent='#top,#steps,.hit{display:none!important}.slot:not(.at){visibility:hidden}#home *{transition:none!important}';document.head.append(st);
+   slots[0].el.classList.add('live');const w=slots[0].frame.contentWindow,g=w.adslop;g.demo();await new Promise(r=>setTimeout(r,${MS}));g.pause();
    for(const e of w.document.body.querySelectorAll('*'))if(!e.children.length&&!/SCRIPT|STYLE/.test(e.tagName)&&/\\p{L}/u.test(e.textContent))e.style.visibility='hidden';
    await new Promise(r=>setTimeout(r,120))})()`);
   const r=await p.cmd('Page.captureScreenshot',{format:'webp',quality:q,clip:{x:0,y:0,width:w,height:h-STRIP,scale:1}});fs.writeFileSync(new URL(`${v}_${shape}.webp`,OUT),Buffer.from(r.data,'base64'));console.log(v,shape)}

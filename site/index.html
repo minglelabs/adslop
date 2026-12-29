@@ -21,26 +21,31 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #1769d2;outline-offset:3px}
 [hidden]{display:none!important}
-/* The feed. Every game is as large as the screen less the strip and is only scaled down, never resized: a game must not notice that it is held or let go.
-   Nothing playing: the games scroll and the next ones peep in at the top and the bottom. Playing (.locked): the game fills the screen and nothing scrolls.
-   --sh, --pitch and --pad (height of a game, distance between two, space at both ends) are set by size() */
+/* The feed. Every game fills the screen down to the strip, playing or not (the owner's wish), and is never resized: a game must not notice that it is held or let go.
+   Nothing playing: the games scroll, and the strip names the next one, whose top shimmers through it. Playing (.locked): nothing scrolls and the strip is the way out.
+   --sh (the height of a game) and --strip are set by size() */
 #home{position:fixed;inset:0;overflow:hidden;background:var(--night);color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #home[hidden]{display:block!important;visibility:hidden}body.night{background:var(--night)}
-#feed{position:absolute;inset:0;overflow:hidden scroll;padding:var(--pad) 0;scroll-snap-type:y mandatory;overscroll-behavior:none;scrollbar-width:none;outline:0}
+#feed{position:absolute;inset:0;overflow:hidden scroll;padding:0 0 var(--strip);scroll-snap-type:y mandatory;overscroll-behavior:none;scrollbar-width:none;outline:0}
 #feed::-webkit-scrollbar{display:none}
-.slot{position:relative;height:var(--pitch);scroll-snap-align:center;scroll-snap-stop:always}
-.stage{position:absolute;left:0;top:calc(50% - var(--sh)/2);width:100%;height:var(--sh);overflow:hidden;border-radius:28px;background:#232a3a;transform:scale(.78);transition:transform .34s cubic-bezier(.2,.75,.2,1),border-radius .34s}
+.slot{position:relative;height:var(--sh);scroll-snap-align:start;scroll-snap-stop:always}
+.stage{position:absolute;inset:0;overflow:hidden;background:#232a3a}
 .stage iframe,.stage img{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .stage iframe,.stage img{pointer-events:none}   /* the picture lies over the game even when it has faded: it must never take a touch */
 .stage img{object-fit:cover;transition:opacity .25s}.stage img:not([src]){opacity:0}
-.live .stage img{opacity:0}
+.live .stage img,.live .stage video{opacity:0}
+/* an ad: as large as it can be without losing more than a sliver of its picture (fitFilm), over a blurred copy of itself that fills the rest */
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transition:opacity .25s}
+.film:not(.live) .stage iframe{opacity:0}@media(min-aspect-ratio:1/1){.cap{text-align:center}}
+.film .stage img{filter:blur(26px) brightness(.62);transform:scale(1.15)}
+.slot:not(.held):not(.ask) .pill{top:auto;bottom:20px;transform:translateX(-50%)}.slot:not(.ask) .cap{padding-bottom:88px}   /* the start button must not lie over the ad */
 .stage::after{content:'';position:absolute;inset:0;background:var(--night);opacity:.35;pointer-events:none;transition:opacity .25s}
 .at .stage::after{opacity:0}.at.held .stage::after{opacity:.28}
 .spin{display:none;position:absolute;left:calc(50% - 26px);top:calc(50% - 26px);width:52px;height:52px;border-radius:50%;border:6px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .9s linear infinite}
 .wait .spin{display:block}@keyframes spin{to{transform:rotate(1turn)}}
-.hit{position:absolute;left:11%;width:78%;top:8.5px;bottom:8.5px;padding:0;border:0;border-radius:22px;overflow:hidden;background:none;color:#fff;text-align:start;transition:opacity .2s;touch-action:pan-y}
+.hit{position:absolute;inset:0;width:100%;padding:0;border:0;overflow:hidden;background:none;color:#fff;text-align:start;transition:opacity .2s;touch-action:pan-y}
 .cap,.pill{opacity:0;transition:opacity .2s}.at .cap,.at .pill{opacity:1}.at.held .cap,.at.over .cap,.at.over .pill{opacity:0}
-.cap{position:absolute;inset:auto 0 0;padding:72px 18px 18px;background:linear-gradient(rgba(12,14,20,0),rgba(12,14,20,.86) 64%)}
+.cap{position:absolute;inset:auto 0 0;padding:84px 20px 20px;background:linear-gradient(rgba(12,14,20,0),rgba(12,14,20,.86) 64%)}
 .cap b{display:block;font-weight:800;font-size:clamp(22px,6.4vw,34px);line-height:1.24;letter-spacing:-.02em;text-wrap:balance}
 .cap em{display:block;margin-top:7px;font-style:normal;font-size:15px;line-height:1.4;color:#d5dae5}
 .pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:13px 24px 12px;border-radius:14px;background:#f7cf52;border-bottom:4px solid #c89a2c;color:var(--night);font-weight:800;font-size:20px;line-height:1.2}
@@ -52,16 +57,20 @@ button{cursor:pointer}
 #top small{position:absolute;inset:calc(51px + env(safe-area-inset-top)) 12px auto;font-weight:500;font-size:11px;line-height:1.3;color:#aab3c5}
 #top button,#lang{height:40px;border:0;border-radius:10px;padding:0 12px;background:#2c3446;color:#fff;font:700 14px/1.2 var(--body)}
 #none{flex:none;max-width:calc(100% - 146px)}#lang{flex:0 1 auto;min-width:62px;max-width:104px;padding:0 8px;text-overflow:ellipsis}@media(max-width:374px){#top button,#lang{font-size:13px}#top button{padding:0 9px}}#lang option{color:#13232f;background:#fff}
-#steps{position:absolute;right:0;top:50%;width:11%;margin-top:-46px;display:grid;transition:opacity .2s}
-#steps button{height:46px;border:0;padding:0;background:none;color:#fff;display:grid;place-items:center}#steps button:disabled{opacity:.25}
-#strip{position:absolute;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);border:0;border-top:2px solid #464e62;background:var(--night);color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;gap:14px;transform:translateY(100%);visibility:hidden;transition:transform .34s cubic-bezier(.2,.75,.2,1),visibility .34s}
-.locked #strip{transform:none;visibility:visible}
+#steps{position:absolute;right:16px;top:50%;margin-top:-52px;display:grid;gap:8px;transition:opacity .2s}@media(pointer:coarse){#steps{display:none}}   /* a finger swipes; the arrows are for a mouse */
+#steps button{width:48px;height:48px;border:0;border-radius:50%;padding:0;background:rgba(20,23,32,.62);color:#fff;display:grid;place-items:center}#steps button:disabled{opacity:.35}
+#strip{position:absolute;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);border:0;border-top:2px solid rgba(255,255,255,.22);background:rgba(20,23,32,.74);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;transition:background .2s}
+#strip svg{flex:none}#strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#strip .out,.locked #strip .nx{display:none}.locked #strip .out{display:inline}
+.locked #strip{pointer-events:auto;background:var(--night);border-color:#464e62;font-size:20px}.last #strip{visibility:hidden}   /* let go, a touch falls through to the next game below it: a swipe scrolls, a tap goes there */
+#home:not(.locked) #strip svg{animation:hop 1.8s ease-in-out infinite}@keyframes hop{0%,55%,100%{translate:0 0}75%{translate:0 -6px}}@media(pointer:fine){#home:not(.locked) #strip svg{rotate:180deg}}
+/* (what is in the slots moves, not the slots: the scroll would snap to them on the way) until the visitor has swiped once, the feed lifts a little to show that there is more below */
+.nudge .slot>*{animation:nudge 1.3s cubic-bezier(.4,0,.3,1)}@keyframes nudge{0%,100%{transform:none}40%,55%{transform:translateY(-84px)}}
 .locked #feed{overflow:hidden}.locked .at{z-index:1}
-.locked .at .stage{transform:translateY(var(--up));border-radius:0}.locked .at iframe{pointer-events:auto}
+.locked .at iframe{pointer-events:auto}
 .locked .hit,.locked #top,.locked #steps{opacity:0;visibility:hidden}
-@media(max-height:620px) and (max-width:374px){.pill{top:36%}.cap em{font-size:13.5px}}   /* the smallest phones: the words need the lower half */
+@media(max-height:620px) and (max-width:374px){.cap em{font-size:13.5px}}   /* the smallest phones: the words need the lower half */
 @media(max-height:520px){.cap em,#top small{display:none}.cap{padding-top:40px}.pill{padding:9px 18px 8px;font-size:17px}}
-@media(prefers-reduced-motion:reduce){#home *{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#home *{transition:none!important;animation:none!important}}
 #find{max-width:600px;margin:0 auto;padding:12px 18px 48px;display:grid;gap:18px}
 .backlink{justify-self:start;border:0;background:none;font-weight:800;min-height:44px;padding:0 8px 0 0}
 #frame{border:0;width:100%;height:100%;background:var(--ink)}
@@ -107,7 +116,7 @@ html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overf
   <div id="feed" tabindex="-1"></div>
   <header id="top"><div>AdSlop</div><small id="privacyShort" hidden data-tr="privacyShort"></small><button id="none" data-tr="lost"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="ar">العربية</option><option value="arz">العربية المصرية</option></select></header>
   <nav id="steps"><button id="up"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg></button><button id="down"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3 12 11.6 21 3"/></svg></button></nav>
-  <button id="strip"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg><span data-tr="others"></span></button>
+  <button id="strip"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg><span class="out" data-tr="others"></span><span class="nx" id="nx"></span></button>
 </main>
 <main id="find" hidden>
   <button class="backlink" id="findback" data-tr="backList"></button>
@@ -335,7 +344,7 @@ $('words').placeholder=tr('wordsHint');$('words').setAttribute('aria-label',tr('
 $('lang').value=LANG;$('lang').onchange=e=>{try{localStorage.setItem('adslop-lang',e.target.value)}catch{}const u=new URL(location);u.searchParams.set('lang',e.target.value);location.replace(u)};
 
 /* The feed: one slot per ad, a game in each. Two states and nothing between them, as the owner asked:
-   let go: a swipe, the wheel, the arrows always lead to the next or the last game, whatever is under the finger. The game in the middle plays by itself; a tap hands it to the player.
+   let go: a swipe, the wheel, the arrows always lead to the next or the last game, whatever is under the finger. The slot in the middle runs the ad itself (the point of the whole page: people find the ad they saw), or, where this server lacks the video, the game playing by itself. A tap starts the game.
    locked: the game has the whole screen and nothing done in it moves the feed. Only the strip below it (or the phone's back button, or Esc) lets go: the game stands still and a tap goes on with it.
    A round that is over lets go by itself. The games are held, handed over and wound up through frame.js. */
 // v: its pictures in /assets/feed and its texts. The cherry castle first and the ice village second (the owner's wish); games that look alike are kept apart
@@ -348,28 +357,41 @@ const slotOf=(k,mode)=>slots.find(s=>s.k===k&&s.mode===(mode||(k==='shooter'?'ca
 {const g=q.get('g'),v=slots.findIndex(s=>g===s.v),i=!g?0:v>=0?v:slots.findIndex(s=>g===s.mode||g===s.k);if(i>0)slots.unshift(...slots.splice(i,1))}
 slots.push({v:'ask',name:tr('lost')});
 // the first moment of each game in three shapes, shown until the game itself is there: a tall phone, a phone with the browser's bars, a wide window
+// the slots whose ad video this server has (data/ads/feed; server.js fills the list in). The ad is what the feed shows; a slot without one shows its game playing by itself
+const FILMS=new Set([]/*films*/);
 const feed=$('feed'),picture=(v,shape)=>`/assets/feed/${v}_${shape}.webp?v=1`;
-let at=0,goal=0,flew=0,pitch=1,shape='tall',locked=false,own=false,timer=0,dragged=false;
+let view='home',at=0,goal=0,flew=0,pitch=1,shape='tall',locked=false,own=false,timer=0,dragged=false;
 let mine=null,demo=null;   // the slot whose game the player has started (standing still while the feed is let go) and the one that plays by itself. No other game is loaded
-for(const s of slots){const e=s.el=document.createElement('section');e.className=s.k?'slot':'slot ask';
- e.innerHTML=s.k?`<div class="stage"><img alt="" draggable="false"><i class="spin"></i></div><button class="hit"><span class="cap"><b>${s.ad}</b><em>${s.hint}</em></span><span class="pill"><i>${tr('tap')}</i><i><svg width="17" height="20" viewBox="0 0 17 20" aria-hidden="true"><path d="M1 1.2v17.6L16 10z" fill="currentColor"/></svg>${tr('resume')}</i></span></button>`
+for(const s of slots){const e=s.el=document.createElement('section');s.film=FILMS.has(s.v);e.className=s.k?'slot'+(s.film?' film':''):'slot ask';
+ e.innerHTML=s.k?`<div class="stage"><img alt="" draggable="false">${s.film?'<video muted playsinline loop preload="auto"></video>':''}<i class="spin"></i></div><button class="hit"><span class="cap"><b>${s.ad}</b><em>${s.hint}</em></span><span class="pill"><i>${tr('tap')}</i><i><svg width="17" height="20" viewBox="0 0 17 20" aria-hidden="true"><path d="M1 1.2v17.6L16 10z" fill="currentColor"/></svg>${tr('resume')}</i></span></button>`
   :`<div class="stage"></div><button class="hit"><span class="cap"><b>${tr('askTitle')}</b><em>${tr('lead')}</em></span><span class="pill"><i>${tr('go')}</i></span></button>`;
- s.hit=e.lastElementChild;const m=e.querySelector('img');if(m)m.onerror=()=>m.style.opacity=0;if(s.k)s.hit.setAttribute('aria-label',s.name+'. '+tr('tap'));
+ s.hit=e.lastElementChild;if(s.film){s.vid=e.querySelector('video');s.vid.muted=true;s.vid.onloadedmetadata=()=>fitFilm(s)}const m=e.querySelector('img');if(m)m.onerror=()=>m.style.opacity=0;if(s.k)s.hit.setAttribute('aria-label',s.name+'. '+tr('tap'));
  s.hit.onclick=ev=>{if(!dragged&&!locked)slots[at]===s?tap(s,ev):to(slots.indexOf(s))};feed.append(e)}
 // the game's own window, once it is there
 const run=s=>s?.ready?s.frame.contentWindow.adslop:null;
 function open(s){if(s.frame)return;const f=s.frame=document.createElement('iframe');f.allow='autoplay';f.title=s.name;f.tabIndex=-1;f.src=`/p/${s.k}?feed=1&lang=${LANG}`+(s.mode&&'&m='+s.mode);s.el.firstChild.prepend(f)}
 function shut(s){if(!s)return;if(s.frame){try{s.frame.contentWindow.adslop.drop()}catch{}s.frame.remove()}clearTimeout(s.out);s.frame=null;s.ready=s.over=false;s.el.classList.remove('live','held','over','wait');if(mine===s)mine=null;if(demo===s)demo=null}
-function mark(i){slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('privacyShort').hidden=!counting||i>0;
- slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}})}
-function size(){const h=$('home').clientHeight,sh=h-$('strip').offsetHeight,card=Math.round(sh*.78),r=$('home').clientWidth/sh;pitch=card+17;shape=r<.565?'tall':r<1.1?'mid':'wide';
- for(const[k,v]of[['--sh',sh],['--pitch',pitch],['--pad',(h-pitch)/2],['--up',(sh-h)/2]])$('home').style.setProperty(k,v+'px');mark(at);feed.scrollTo({top:at*pitch,behavior:'instant'})}
+function mark(i){slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('home').classList.toggle('last',i===slots.length-1);{const n=slots[i+1];$('nx').textContent=n?n.k?tr('nextGame')+': '+n.name:n.name:''}$('privacyShort').hidden=!counting||i>0;
+ slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=s.film?`/ads/${s.v}.jpg`:picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}});films()}
+function fitFilm(s){const v=s.vid,w=v.videoWidth,h=v.videoHeight,W=feed.clientWidth,H=pitch;if(w)v.style.transform=`scale(${Math.min(1.2,Math.max(W/w,H/h)/Math.min(W/w,H/h))})`}
+// only the ad in the middle runs, from its first moment; its neighbours are loaded, the others are not
+function films(){slots.forEach((s,i)=>{const v=s.vid;if(!v)return;const near=Math.abs(i-at)<2;
+ if(near&&!v.getAttribute('src'))v.src=`/ads/${s.v}.mp4`;else if(!near&&v.getAttribute('src')){v.removeAttribute('src');v.load()}
+ if(i===at&&view==='home'&&!locked&&s!==mine&&!document.hidden&&!calm){if(v.paused)v.play().catch(()=>{})}else{v.pause();if(i!==at&&near&&v.currentTime)v.currentTime=0}})}
+function size(){const strip=$('strip').offsetHeight,sh=$('home').clientHeight-strip,r=$('home').clientWidth/sh;pitch=sh;shape=r<.565?'tall':r<1.1?'mid':'wide';
+ $('home').style.setProperty('--sh',sh+'px');$('home').style.setProperty('--strip',strip+'px');mark(at);for(const s of slots)if(s.film)fitFilm(s);feed.scrollTo({top:at*pitch,behavior:'instant'})}
 const to=i=>{goal=clamp(i,0,slots.length-1);flew=performance.now();feed.scrollTo({top:goal*pitch,behavior:calm?'instant':'smooth'})},step=d=>to((performance.now()-flew<600?goal:at)+d);
 // the feed has come to rest: after a moment, so that loading a game does not make a quick swipe stumble, the game in the middle plays by itself
 function rest(){if(locked||view!=='home')return;const s=slots[at];if(mine&&mine!==s)gone();
- if(!s.k||s===mine||calm)return;if(s===demo)return run(s)?.go();shut(demo);demo=s;open(s)}
+ if(!s.k||s===mine||calm)return;if(s===demo){if(!s.film)run(s)?.go();return}shut(demo);
+ if(s.film){timer=setTimeout(()=>{if(slots[at]===s&&!locked&&view==='home'&&!s.frame){demo=s;open(s)}},900);return}   // behind the ad its game gets ready, standing still, so that a tap starts it at once
+ demo=s;open(s)}
 const soon=()=>{clearTimeout(timer);timer=setTimeout(rest,300)};
-feed.addEventListener('scroll',()=>{if(locked)return;run(demo)?.pause();run(mine)?.pause();const i=clamp(Math.round(feed.scrollTop/pitch),0,slots.length-1);if(i!==at)mark(i);soon()},{passive:true});
+feed.addEventListener('scroll',()=>{if(locked)return;run(demo)?.pause();run(mine)?.pause();const i=clamp(Math.round(feed.scrollTop/pitch),0,slots.length-1);if(i!==at){mark(i);swiped()}soon()},{passive:true});
+// someone who has never swiped here is shown twice that the feed moves
+let nudges=[];const swiped=()=>{if(!nudges.length)return;nudges.forEach(clearTimeout);nudges=[];feed.classList.remove('nudge');try{localStorage.setItem('adslop-swiped',1)}catch{}};
+{let seen=calm;try{seen||=!!localStorage.getItem('adslop-swiped')}catch{}if(!seen)nudges=[3000,9000].map(t=>setTimeout(()=>{if(!locked&&view==='home'&&!mine)feed.classList.add('nudge')},t))}
+feed.addEventListener('animationend',e=>{if(e.animationName==='nudge')feed.classList.remove('nudge')});
 
 const about=(s,l=0)=>({k:s.k,l,m:s.m});
 // how many seconds the player had played when they moved on from a game that was not over
@@ -380,22 +402,22 @@ function tap(s,e={}){if(!s.k){track('none');return go('find')}
  else run(s).go();
  lock(s)}
 function hand(s){s.wait=false;s.since=performance.now();s.el.classList.remove('wait');s.el.classList.add('live');run(s).play();track('start',about(s))}
-function lock(s){clearTimeout(timer);locked=true;s.since=performance.now();feed.scrollTo({top:at*pitch,behavior:'instant'});$('home').classList.add('locked');s.el.classList.remove('held');s.frame.focus();
+function lock(s){clearTimeout(timer);locked=true;films();s.since=performance.now();feed.scrollTo({top:at*pitch,behavior:'instant'});$('home').classList.add('locked');s.el.classList.remove('held');s.frame.focus();
  if(!own)history[view==='home'?'pushState':'replaceState']({v:'lock'},'');view='home'}
 function unlock(back=true){if(!locked)return;const s=mine;locked=false;s.sec+=performance.now()-s.since;$('home').classList.remove('locked');
  if(s.wait){s.el.classList.remove('wait');s.wait=false;mine=null;demo=s}   // let go before it had loaded: it may play by itself
  else if(!s.over){run(s).pause();s.el.classList.add('held')}
- feed.focus({preventScroll:true});if(back){own=true;history.back()}}
-$('strip').onclick=()=>unlock();$('up').onclick=()=>step(-1);$('down').onclick=()=>step(1);$('none').onclick=()=>{track('none');go('find')};
+ films();feed.focus({preventScroll:true});if(back){own=true;history.back()}}
+$('strip').onclick=()=>locked?unlock():step(1);$('up').onclick=()=>step(-1);$('down').onclick=()=>step(1);$('none').onclick=()=>{track('none');go('find')};
 addEventListener('message',e=>{const s=slots.find(s=>s.frame&&s.frame.contentWindow===e.source),d=e.data?.adslop;if(!s)return;
- if(d==='ready'&&!s.ready){s.ready=true;if(s===mine)return hand(s);const g=run(s);g.demo();setTimeout(()=>{if(s.ready)s.el.classList.add('live')},60);if(slots[at]!==s||view!=='home'||document.hidden)g.pause();return}
+ if(d==='ready'&&!s.ready){s.ready=true;if(s===mine)return hand(s);const g=run(s);if(s.film){g.demo();g.pause();return}g.demo();setTimeout(()=>{if(s.ready)s.el.classList.add('live')},60);if(slots[at]!==s||view!=='home'||document.hidden)g.pause();return}
  if(d==='error'&&!s.ready){if(s===mine)unlock();shut(s);return}
  if(s!==mine||s.wait)return;
  if(d==='esc')unlock();
  if(d==='win'||d==='lose'){s.done=true;track(d,about(s,Number.isInteger(e.data.l)?e.data.l:0))}
  // the end card stays on the screen for a moment, then the feed is let go with the card still showing: its buttons work there too
  if(d==='end'){clearTimeout(s.out);s.over=e.data.on;s.el.classList.toggle('over',s.over);if(s.over)s.out=setTimeout(unlock,900);else{s.done=s.left=false;s.sec=0;track('start',about(s))}}});
-addEventListener('visibilitychange',()=>{const s=locked?mine:demo,g=run(s);if(!g)return;if(locked){if(document.hidden)s.sec+=performance.now()-s.since;s.since=performance.now()}if(document.hidden)g.pause();else if(locked||slots[at]===s&&view==='home')g.go()});
+addEventListener('visibilitychange',()=>{films();const s=locked?mine:demo,g=run(s);if(!g)return;if(locked){if(document.hidden)s.sec+=performance.now()-s.since;s.since=performance.now()}if(document.hidden)g.pause();else if(locked||slots[at]===s&&view==='home'&&!s.film)g.go()});
 addEventListener('pagehide',gone);
 
 // a mouse and a keyboard. One push of the wheel or the trackpad is one game: a trackpad goes on sending smaller and smaller steps after the fingers have left, only a growing one is a new push
@@ -407,11 +429,11 @@ addEventListener('keydown',e=>{if(view!=='home'||e.target.closest?.('#top'))retu
  const d={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(d){e.preventDefault();step(d)}else if(e.key==='Enter'&&!e.target.closest?.('button'))tap(slots[at])});
 
 // Views: home (the feed) -> find (attach an ad) -> play (a small game or one made on the spot). The browser's back button moves between them, and lets go of a locked game
-let view='home',madeUrl=null;
+let madeUrl=null;
 // A fresh iframe each time: pointing the old one at a new address adds a step to the browser history, and then leaving takes two presses.
 function load(url){const old=$('frame'),f=old.cloneNode(false);f.removeAttribute('src');if(url)f.src=url;old.replaceWith(f)}
 const only=v=>{for(const x of['home','find','play'])$(x).hidden=x!==v;document.body.classList.toggle('night',v==='home')};
-function paint(v){view=v;only(v);if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='home'){size();soon()}else run(demo)?.pause()}
+function paint(v){view=v;only(v);if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='home'){size();soon()}else{run(demo)?.pause();films()}}
 function go(v){if(v===view)return;history.pushState({v},'');paint(v);scrollTo(0,0)}
 history.replaceState({v:'home'},'');
 // letting go steps back over the lock's own entry (own), so that no dead step is left for the back button
