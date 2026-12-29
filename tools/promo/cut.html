@@ -10,7 +10,7 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:800;col
 .say{left:50%;top:300px;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;font-size:84px;line-height:1.12}
 .say span{display:inline-block;padding:20px 38px 22px;border-radius:26px;background:#fff}
 .say.red span{background:#e5372f;color:#fff}.say.sun span{background:#f7cf52;border-bottom:9px solid #c89a2c}.say.bare span{background:none;padding:0;border-radius:0}
-.big{left:90px;top:620px;font-size:176px;line-height:1.04;letter-spacing:-.045em}.big div{overflow:hidden;padding:0 20px 26px 0;margin-bottom:-26px}.big i{display:inline-block;font-style:normal}
+.big{left:80px;top:640px;font-size:158px;line-height:1.04;letter-spacing:-.045em}.big div{overflow:hidden;padding:0 20px 26px 0;margin-bottom:-26px}.big i{display:inline-block;font-style:normal}
 /* a store that does not exist */
 #store{left:40px;right:40px;top:560px;height:800px;border-radius:56px;background:#fff;padding:56px;font-weight:600}
 #store .ic{width:250px;height:250px;border-radius:56px;overflow:hidden;position:relative;float:left;margin-right:40px}#store .ic img{position:absolute;width:648px;left:-150px;top:-522px}
@@ -30,7 +30,7 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:800;col
 /* the last words */
 #name{left:0;right:0;top:215px;text-align:center;font-size:250px;line-height:1;letter-spacing:-.055em}
 #line{left:0;right:0;top:500px;text-align:center;font-size:76px;line-height:1.1}
-#free{left:0;right:0;top:612px;text-align:center;font-size:44px;font-weight:700;letter-spacing:-.01em;color:#4a3d12}
+#free{left:0;right:0;top:618px;text-align:center;font-size:56px;font-weight:700;letter-spacing:-.01em;color:#4a3d12}
 #all{position:fixed;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
 </style>
 <div id="all"><div id="bg"><img id="im"></div>
@@ -43,42 +43,44 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:800;col
 <div class="x" id="store"><div class="ic"><img src="icon.jpg"></div><h2>The Game<br>From The Ad</h2><p>Contains ads. So many ads.</p><div class="n"><div><b>4.8 ★</b>somehow</div><div><b>0%</b>like the ad</div><div><b>2.1 GB</b>for this</div></div><div id="ins"><u></u><em></em></div></div>
 <img class="x" id="hand" src="glove.png">
 <div class="x say" id="s0"></div>
-<div class="x big" id="big"><div><i>So we</i></div><div><i>built the</i></div><div><i>real ones.</i></div></div>
-<div class="x" id="name">AdSlop</div><div class="x" id="line">Play the game from the ad.</div><div class="x" id="free">Free. No install. No sign-up.</div>
+<div class="x big" id="big"><div><i>So we built</i></div><div><i>the games</i></div><div><i>from the ads.</i></div></div>
+<div class="x" id="name">AdSlop</div><div class="x" id="line">Play the game from the ad.</div><div class="x" id="free">Free. No download. No sign-up.</div>
 <div class="x" id="flash"></div></div>
-<script>
-const $=i=>document.getElementById(i),FPS=30,LEN=885,c1=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-c1(x))**3,back=x=>{x=c1(x);return 1+2.4*(x-1)**3+1.4*(x-1)**2},smooth=x=>{x=c1(x);return x*x*(3-2*x)},pad=n=>String(n).padStart(4,'0');
-// from second, to, the words, the look, how high
-const SAY=[[0,1.5,"You’ve seen this ad.",''],[1.5,3,'It always fails.',''],[3,4,'On purpose.','red'],[4,5.25,'So you install it…',''],[5.25,8,'…and it’s a completely<br>different game.','',400],
- [9.55,12.95,'Scroll real game ads.','bare',250],[12.95,13.6,'Tap one.','bare',250],[13.6,15.5,'And you’re playing it.','sun',250],[15.5,17.2,'No install. Just play.','sun',250],
- [18.5,20,'×99 is really ×99.','sun',250],[20,22,'No fake fails.','sun',250],[22,24.5,'You can actually win.','sun',250],[25.25,26.5,'28 ads.<br>All playable.','sun',960]];
-// the pictures: from second, to, folder, first frame
+<script src="times.js"></script><script>
+const M=window.TIMES,$=i=>document.getElementById(i),FPS=30,LEN=Math.round(M.len*FPS),c1=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-c1(x))**3,back=x=>{x=c1(x);return 1+2.4*(x-1)**3+1.4*(x-1)**2},smooth=x=>{x=c1(x);return x*x*(3-2*x)},pad=n=>String(n).padStart(4,'0');
+// the seconds the 3D shots and the filming share with this page come from times.json; the rest is here
+const FAIL=[2,3,3.75,4.5,5.25],STORE=6,FARM=8.5,BUILT=12,{phone:PHONE,tap:TAP,game:GAME,saved:SAVED,games:GAMES,wall:WALL,end:END,say:V}=M;
+// the words, the same as the narrator's: from second, to, the words, the look, how high, how large. Every line stays for a second and a half at least
+const SAY=[[0,2,"You’ve seen this ad.",'',300,94],[2,4.5,'It always fails.','',300,108],[4.5,STORE,'On purpose.','red',300,116],[STORE,FARM,'So you download<br>the game…','',320,96],[FARM,BUILT,'and it’s a completely<br>different game.','',390,88],
+ [14.7,15.95,'The real ones.','sun',215,104],[16.05,19.15,'Scroll real game ads.','sun',215,92],[19.25,GAME,'Tap one, and<br>you’re playing it.','sun',215,92],[GAME,SAVED,'No download.<br>No sign-up.','sun',225,96],[SAVED,GAMES,'And this time,<br>you save the king.','sun',190,90],
+ [GAMES,31,'×99 is really ×99.','sun',225,104],[31,33.5,'No fake fails.<br>No pop-ups.','sun',225,104],[33.5,WALL,'You can<br>actually win.','sun',225,112],[V.all-.05,END,'28 ads.<br>All playable.','sun',960,140]];
+// the pictures: from second, to, folder, first frame, whether it lands with a push
 const CLIP=(d,n=0)=>i=>`${d}/${pad(n+i)}.jpg`;
-const SHOTS=[[0,2,CLIP('ads/king'),1],[2,2.5,CLIP('ads/pumpkin'),1],[2.5,3,CLIP('ads/gear'),1],[3,3.5,CLIP('ads/cart'),1],[3.5,4,CLIP('ads/wool'),1],[4,5.25,()=>'ads/king/0059.jpg'],[5.25,8,()=>'farm.jpg'],[8,9,()=>'r_feed/0000.jpg'],[9,15.5,CLIP('r_feed')],[15.5,18.5,CLIP('feed',195)],
- [18.5,19.5,CLIP('c2/sand',4),1],[19.5,20,CLIP('c2/burg',8),1],[20,21,CLIP('c2/pour'),1],[21,21.5,CLIP('c2/gorge'),1],[21.5,22,CLIP('c2/horde',2),1],[22,22.5,CLIP('c2/army99',4),1],[22.5,23,CLIP('c2/bones',3),1],[23,23.5,CLIP('c2/hill',2),1],[23.5,24.5,CLIP('c2/snow',8),1],[24.5,26.5,CLIP('r_wall')],[26.5,29.5,CLIP('r_end')]];
+const SHOTS=[[0,3,CLIP('ads/king')],[3,3.75,CLIP('ads/pumpkin'),1],[3.75,4.5,CLIP('ads/gear',2),1],[4.5,5.25,CLIP('ads/cart',2),1],[5.25,STORE,CLIP('ads/wool',3),1],[STORE,FARM,()=>'ads/king/0090.jpg'],[FARM,BUILT,()=>'farm.jpg'],[BUILT,PHONE,()=>'r_feed/0000.jpg'],[PHONE,GAME,CLIP('r_feed')],[GAME,GAMES,CLIP('feed',Math.round((GAME-PHONE)*FPS))],
+ [GAMES,28.75,CLIP('c2/sand',4),1],[28.75,29.75,CLIP('c2/burg',8),1],[29.75,31,CLIP('c2/army99',4),1],[31,32.25,CLIP('c2/pour'),1],[32.25,33.5,CLIP('c2/gorge'),1],[33.5,34.5,CLIP('c2/hill',2),1],[34.5,WALL,CLIP('c2/snow',8),1],[WALL,END,CLIP('r_wall')],[END,M.len,CLIP('r_end')]];
 const show=(e,on)=>{e.style.display=on?(e.classList.contains('res')?'flex':'block'):'none';return on},fmt=s=>[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
 async function at(f){const t=f/FPS+1e-6,im=$('im'),s=SHOTS.find(s=>t<s[1])||SHOTS.at(-1),k=t-s[0],n=Math.round((f-s[0]*FPS)),src=s[2](n);
  if(im.getAttribute('src')!==src){im.src=src;await im.decode().catch(()=>console.error('no picture',src))}
  // a cut on the beat lands with a small push
- let z=s[3]?1+.09*(1-out(k/.2)):1,x=0,y=0,fil='';const fail=[1.47,2,2.5,3,3.5].filter(a=>t>=a).at(-1);
- if(fail&&t<4){const q=t-fail,m=16*Math.exp(-q*11);x=m*Math.sin(q*95);y=m*Math.cos(q*80)*.7;z=Math.max(z,1.02)}
- if(s[0]===4){fil='blur(16px) brightness(.55)';z=1.08}if(s[0]===5.25)z=1+.02*k;if(s[0]===15.5)y=-295;if(s[0]===2.5){z*=1.25;y+=225}   // the ad's own badge comes out from under the words
+ let z=s[3]?1+.09*(1-out(k/.2)):1,x=0,y=0,fil='';const fail=FAIL.filter(a=>t>=a).at(-1);
+ if(fail&&t<STORE){const q=t-fail,m=16*Math.exp(-q*11);x=m*Math.sin(q*95);y=m*Math.cos(q*80)*.7;z=Math.max(z,1.02)}
+ if(s[0]===STORE){fil='blur(16px) brightness(.55)';z=1.08}if(s[0]===FARM)z=1+.02*k;if(s[0]===GAME)y=-295;if(s[0]===FAIL[1]){z*=1.25;y+=225}if(s[0]===FAIL[2]){z*=1.3;y+=330}   // the ad's own badge comes out from under the words
  
  im.style.transform=`translate(${x}px,${y}px) scale(${z})`;im.style.transformOrigin=`540px 960px`;im.style.filter=fil;
  // the words
- const w=SAY.find(a=>t>=a[0]&&t<a[1]),S=$('s0');if(show(S,!!w)){const q=t-w[0],b=w[3]==='bare',h=`<span>${w[2]}</span>`;if(S.dataset.h!==h){S.innerHTML=h;S.dataset.h=h}S.className='x say '+w[3];S.style.top=(w[4]||300)+'px';S.style.fontSize=(w[2].includes('28')?132:b?88:w[3]==='sun'?84:w[2].includes('completely')?78:88)+'px';
+ const w=SAY.find(a=>t>=a[0]&&t<a[1]),S=$('s0');if(show(S,!!w)){const q=t-w[0],b=w[3]==='bare',h=`<span>${w[2]}</span>`;if(S.dataset.h!==h){S.innerHTML=h;S.dataset.h=h}S.className='x say '+w[3];S.style.top=(w[4]||300)+'px';S.style.fontSize=w[5]+'px';
   const p=w[0]===0?1:b?out(q/.28):back(q/.2),o=b?Math.min(1,q/.12,(w[1]-t)/.1):1;S.style.opacity=o;S.style.transform=`translate(-50%,-50%) ${b?`translateY(${(1-p)*46}px)`:`scale(${.6+.4*p})`}`}
  // the store
- const st=$('store');if(show(st,t>=4&&t<5.25)){const q=t-4;st.style.transform=`translateY(${(1-out(q/.3))*1500}px)`;const g=c1((q-.56)/.5);$('ins').firstElementChild.style.width=(q<.5?100:g*100)+'%';$('ins').lastElementChild.textContent=q<.5?'Install':g<1?Math.round(g*100)+'%':'Open';$('ins').lastElementChild.style.color=q<.5||g>.55?'#fff':'#141720';$('ins').style.transform=`scale(${1-.05*Math.exp(-(((q-.5)/.05)**2))})`}
- const hd=$('hand');if(show(hd,t>=4.12&&t<5.25)){const q=t-4.12,a=out(q/.3),dip=Math.exp(-(((t-4.5)/.06)**2)),go=smooth((t-4.68)/.3);hd.style.left=500+(1-a)*600+go*700+'px';hd.style.top=1100+(1-a)*600+go*700+40-dip*40+'px';hd.style.transform=`scale(${1-.06*dip})`}
+ const st=$('store');if(show(st,t>=STORE&&t<FARM)){const q=t-STORE;st.style.transform=`translateY(${(1-out(q/.3))*1500}px)`;const P=1,g=c1((q-P-.06)/.9);$('ins').firstElementChild.style.width=(q<P?100:g*100)+'%';$('ins').lastElementChild.textContent=q<P?'Install':g<1?Math.round(g*100)+'%':'Open';$('ins').lastElementChild.style.color=q<P||g>.55?'#fff':'#141720';$('ins').style.transform=`scale(${1-.05*Math.exp(-(((q-P)/.05)**2))})`}
+ const hd=$('hand');if(show(hd,t>=STORE+.45&&t<FARM)){const q=t-STORE-.45,a=out(q/.4),dip=Math.exp(-(((t-STORE-1)/.06)**2)),go=smooth((t-STORE-1.25)/.35);hd.style.left=500+(1-a)*600+go*700+'px';hd.style.top=1100+(1-a)*600+go*700+40-dip*40+'px';hd.style.transform=`scale(${1-.06*dip})`}
  // the other game
- const farm=t>=5.25&&t<8;for(const i of['r1','r2','r3','t1','t2','t3'])show($(i),farm);if(farm){const q=t-5.25;$('t1').lastElementChild.textContent=fmt(86399-q);$('t2').lastElementChild.textContent=fmt(28799-q);$('t3').lastElementChild.textContent=fmt(43199-q);$('wait').textContent=fmt(86399-q)+' left'}
- [['p1',6,-2],['p2',6.5,3],['p3',7,-4],['p4',7.4,1.5]].forEach(([i,a,r],n)=>{const e=$(i);if(!show(e,t>=a&&t<8.75))return;const p=back((t-a)/.2),g=Math.max(0,t-8);e.style.transform=`translateX(-50%) translate(${(n%2?1:-1)*g*260}px,${2600*g*g-g*300*(1+n%3)}px) rotate(${r+(n%2?1:-1)*g*70}deg) scale(${.5+.5*p})`});
+ const farm=t>=FARM&&t<BUILT;for(const i of['r1','r2','r3','t1','t2','t3'])show($(i),farm);if(farm){const q=t-FARM;$('t1').lastElementChild.textContent=fmt(86399-q);$('t2').lastElementChild.textContent=fmt(28799-q);$('t3').lastElementChild.textContent=fmt(43199-q);$('wait').textContent=fmt(86399-q)+' left'}
+ [['p1',9.5,-2],['p2',10.25,3],['p3',10.75,-4],['p4',11.25,1.5]].forEach(([i,a,r],n)=>{const e=$(i);if(!show(e,t>=a&&t<BUILT+.75))return;const p=back((t-a)/.2),g=Math.max(0,t-BUILT);e.style.transform=`translateX(-50%) translate(${(n%2?1:-1)*g*260}px,${7500*g*g-g*300*(1+n%3)}px) rotate(${r+(n%2?1:-1)*g*70}deg) scale(${.5+.5*p})`});
  // so we built the real ones
- const B=$('big');if(show(B,t>=8&&t<9.5)){[8.06,8.25,8.5].forEach((a,i)=>B.children[i].firstElementChild.style.transform=`translateY(${(1-out((t-a)/.26))*115}%)`);const u=smooth((t-9)/.42);B.style.transform=`translateY(${-1500*u}px)`}
+ const B=$('big');if(show(B,t>=BUILT&&t<PHONE+.4)){[12.15,12.65,13.15].forEach((a,i)=>B.children[i].firstElementChild.style.transform=`translateY(${(1-out((t-a)/.26))*115}%)`);const u=smooth((t-PHONE+.1)/.42);B.style.transform=`translateY(${-1500*u}px)`}
  // the end
- const N=$('name');if(show(N,t>=26.5)){const p=back((t-26.56)/.3);N.style.transform=`scale(${.7+.3*p})`;N.style.opacity=c1((t-26.5)/.08)}
- [['line',27],['free',27.5]].forEach(([i,a])=>{const e=$(i);if(show(e,t>=a)){const p=out((t-a)/.3);e.style.opacity=p;e.style.transform=`translateY(${(1-p)*40}px)`}});
- const F=$('flash'),fl=t>=5.25&&t<5.4?1-(t-5.25)/.15:0;if(show(F,fl>0))F.style.opacity=fl;return true}
+ const N=$('name');if(show(N,t>=END)){const p=back((t-END-.06)/.3);N.style.transform=`scale(${.7+.3*p})`;N.style.opacity=c1((t-END)/.08)}
+ [['line',V.play-.1],['free',V.free-.1]].forEach(([i,a])=>{const e=$(i);if(show(e,t>=a)){const p=out((t-a)/.3);e.style.opacity=p;e.style.transform=`translateY(${(1-p)*40}px)`}});
+ const F=$('flash'),fl=t>=FARM&&t<FARM+.15?1-(t-FARM)/.15:0;if(show(F,fl>0))F.style.opacity=fl;return true}
 if(new URLSearchParams(location.search).has('live')){const t0=performance.now(),go=async()=>{await at(Math.floor((performance.now()-t0)/1000*FPS)%LEN);requestAnimationFrame(go)};go()}
 </script></html>

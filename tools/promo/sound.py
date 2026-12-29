@@ -1,9 +1,11 @@
-"""The sound of the promo, made from nothing (no samples, no songs): 120 beats a minute, so that every cut lies on a beat.  python3 sound.py <out.wav>
-0-4 a cheap little advert tune that falls over at every FAIL; 5.25-8 waiting music; 8 silence and three hits; 9-26.5 the drop; 26.5 the last chord."""
-import sys, numpy as np
-from scipy.signal import butter, sosfilt, fftconvolve
+"""The sound of the promo:  python3 sound.py <folder> <out.wav> [voice]
+The music and the noises are made from nothing (no samples, no songs) at 120 beats a minute, so that cuts lie on beats; the narrator comes from voice.py (<folder>/voice/<voice>), and the music makes room for every word.
+A cheap little advert tune that falls over at every FAIL; waiting music for the other game; three hits; the drop from the phone to the wall; the last chord. The seconds are in times.json and cut.html."""
+import sys, os, json, numpy as np
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 from scipy.io import wavfile
-R = 48000; LEN = 29.5; N = int(R*LEN); rng = np.random.default_rng(3); T = lambda d: np.arange(int(R*d))/R
+M = json.load(open(os.path.dirname(os.path.abspath(__file__))+'/times.json')); FAIL = (2, 3, 3.75, 4.5, 5.25); STORE, FARM, BUILT = 6, 8.5, 12; PHONE, TAP, GAME, SAVED, GAMES, WALL, END = (M[k] for k in ('phone', 'tap', 'game', 'saved', 'games', 'wall', 'end'))
+R = 48000; LEN = M['len']; N = int(R*LEN); rng = np.random.default_rng(3); T = lambda d: np.arange(int(R*d))/R
 bus = {k: np.zeros((N, 2)) for k in ('drums', 'music', 'fx', 'wet')}
 def put(b, t, x, g=1, pan=0, wet=0):
     i = int(t*R); x = np.asarray(x); x = x if x.ndim == 2 else np.stack([x*np.cos((pan+1)*np.pi/4), x*np.sin((pan+1)*np.pi/4)], 1)*1.414; n = min(len(x), N-i)
@@ -53,70 +55,75 @@ def pebbles(d, rate=160):
     for a in rng.random(int(rate*d))*d: x = noise(.02)*np.exp(-T(.02)/.003); x = filt(x, rng.uniform(900, 3500), 9000); i = int(a*R); out[i:i+len(x)] += x*rng.uniform(.2, 1)
     return out
 
-# ---- 0-4: the advert
-TUNE = [(0, 76), (.25, 79), (.5, 84), (.75, 79), (1.0, 81), (1.25, 77)]
+# ---- the advert
+TUNE = [(0, 76), (.25, 79), (.5, 84), (.75, 79), (1.0, 81), (1.25, 77), (1.5, 79), (1.75, 76)]
 for t, m in TUNE: put('music', t, marimba(m), .34, .2)
-for t in np.arange(0, 1.5, .5): [put('music', t+.25*k, sum(uke(m+(0 if t < 1 else 5)) for m in (60, 64, 67)), .13, -.3) for k in (0, 1)]; put('drums', t+.25, clap(), .13)
-for t in np.arange(0, 1.5, .5): put('drums', t, tom(48), .3)
-t = T(.5); put('music', 1.47, fade(sum(np.sin(2*np.pi*np.cumsum(f(m)*2**(-t*2.2))/R) for m in (72, 76, 79))*np.exp(-t/.2)), .16)   # the record runs down
-for i, (a, m) in enumerate(((1.5, 43), (2, 42), (2.5, 41), (3, 40), (3.5, 39))): put('fx', a, thud(), .75); put('fx', a+.02, buzz(m, .4 if i < 4 else .46), .20)
-for a, m in ((1.12, 90), (1.3, 90)): put('fx', a, pop(m), .12, .5)
-# ---- 4-5.25: the store
-put('fx', 3.98, whoosh(.35), .5); put('fx', 4.5, pop(72), .5); put('fx', 4.5, thud(), .25); put('fx', 4.56, clicks(.5, 14, 40), .16); put('fx', 5.06, bell(84, .5), .22, 0, .3); put('fx', 5.09, bell(91, .5), .22, 0, .3)
-# ---- 5.25-8: the waiting room
+for t in np.arange(0, 2, .5): [put('music', t+.25*k, sum(uke(m+(0 if t < 1 else 5 if t < 1.5 else 7)) for m in (60, 64, 67)), .13, -.3) for k in (0, 1)]; put('drums', t+.25, clap(), .13); put('drums', t, tom(48), .3)
+t = T(.5); put('music', 1.97, fade(sum(np.sin(2*np.pi*np.cumsum(f(m)*2**(-t*2.2))/R) for m in (72, 76, 79))*np.exp(-t/.2)), .16)   # the record runs down
+for a, m in zip(FAIL, (43, 42, 41, 40, 39)): put('fx', a, thud(), .75); put('fx', a+.02, buzz(m, .5), .17)
+for a, m in ((.7, 88), (1.15, 90), (1.6, 90)): put('fx', a, pop(m), .12, .5)
+# ---- the store
+put('fx', STORE-.02, whoosh(.35), .5); put('fx', STORE+1, pop(72), .5); put('fx', STORE+1, thud(), .25); put('fx', STORE+1.06, clicks(.88, 12, 36), .14); put('fx', STORE+1.98, bell(84, .5), .22, 0, .3); put('fx', STORE+2.02, bell(91, .5), .22, 0, .3)
+# ---- the waiting room
 def organ(m, d): t = T(d); v = 1+.006*np.sin(2*np.pi*5.2*t); p = 2*np.pi*np.cumsum(f(m)*v)/R; return fade((np.sin(p)+.4*np.sin(2*p)+.18*np.sin(3*p))*np.minimum(1, t/.02), .06)
-for k, (ms, b) in enumerate((((64, 67, 71), 48), ((65, 69, 72), 50), ((62, 65, 71), 43), ((64, 67, 72), 48))):
-    a = 5.25+k*.6875; put('music', a, organ(b-0, .3), .20); [put('music', a+.34, organ(m, .22), .075, .2) for m in ms]
-for a, m, d in ((5.25, 79, .5), (5.77, 76, .3), (6.1, 77, .3), (6.45, 81, .5), (6.95, 79, .3), (7.3, 74, .3), (7.62, 76, .35)): put('music', a, organ(m, d), .11, -.2, .25)
-for a in np.arange(5.25, 8, .34375): put('drums', a, hat(.012), .05, .3)
-for a, m in ((6, 79), (6.5, 83), (7, 86), (7.4, 91)): put('fx', a, bell(m, .7), .26, 0, .3); put('fx', a+.07, bell(m+4, .7), .20, 0, .3); put('fx', a, pop(64), .4)
-put('fx', 6.62, sum(filt(noise(.3), 3000)*0 for _ in range(1))+sum(np.pad(hat(.02), (int(i*.03*R), 0))[:int(.3*R)] if len(np.pad(hat(.02), (int(i*.03*R), 0))) >= int(.3*R) else np.pad(hat(.02), (int(i*.03*R), int(.3*R)-int(i*.03*R)-len(hat(.02)))) for i in range(3)), .16)
-# ---- 8-9: nothing but three hits
-x = noise(.32); s = filt(x, 700, 5200)*np.sin(np.pi*np.linspace(0, 1, len(x)))**.5*np.sign(np.sin(glide(9, 40, T(.32), .1))); put('fx', 7.92, s, .30)   # the needle
-for a, m in ((8.06, 33), (8.25, 33), (8.5, 36)): put('drums', a, kick(), .8); put('drums', a, clap(), .45); put('music', a, stab((m+24, m+31, m+36), .16), .45); put('music', a, bass(m, .15), .4)
-put('fx', 8.62, whoosh(.42, True, 300, 9000), .8); [put('drums', 8.75+k*.0625, clap(), .10+.07*k) for k in range(4)]
-# ---- 9-26.5: the drop.  F G Am C, two seconds each half
-CH = [((65, 69, 72), 29), ((67, 71, 74), 31), ((69, 72, 76), 33), ((67, 72, 76), 36)]; RIFF = [0, .375, .75, 1.0, 1.375, 1.625]; A0, A1 = 9.0, 26.5
+for k, (ms, b) in enumerate((((64, 67, 71), 48), ((65, 69, 72), 50), ((62, 65, 71), 43), ((64, 67, 72), 48), ((62, 65, 71), 43))):
+    a = FARM+k*.7; put('music', a, organ(b, .3), .20); [put('music', a+.35, organ(m, .22), .075, .2) for m in ms]
+for a, m, d in ((0, 79, .5), (.52, 76, .3), (.87, 77, .3), (1.22, 81, .5), (1.75, 79, .3), (2.1, 74, .3), (2.45, 76, .35), (2.8, 74, .3), (3.1, 71, .3)): put('music', FARM+a, organ(m, d), .11, -.2, .25)
+for a in np.arange(FARM, BUILT, .35): put('drums', a, hat(.012), .05, .3)
+for a, m in ((9.5, 79), (10.25, 83), (10.75, 86), (11.25, 91)): put('fx', a, bell(m, .7), .24, 0, .3); put('fx', a+.07, bell(m+4, .7), .18, 0, .3); put('fx', a, pop(64), .4)
+# ---- nothing but three hits
+x = noise(.32); s = filt(x, 700, 5200)*np.sin(np.pi*np.linspace(0, 1, len(x)))**.5*np.sign(np.sin(glide(9, 40, T(.32), .1))); put('fx', BUILT-.12, s, .30)   # the needle
+for a, m in ((12.15, 33), (12.65, 33), (13.15, 36)): put('drums', a, kick(), .8); put('drums', a, clap(), .40); put('music', a, stab((m+24, m+31, m+36), .16), .45); put('music', a, bass(m, .15), .4)
+put('fx', PHONE-.5, whoosh(.55, True, 300, 9000), .8); [put('drums', PHONE-.5+k*.125, clap(), .10+.07*k) for k in range(4)]
+# ---- the drop.  F G Am C, two seconds each half
+CH = [((65, 69, 72), 29), ((67, 71, 74), 31), ((69, 72, 76), 33), ((67, 72, 76), 36)]; RIFF = [0, .375, .75, 1.0, 1.375, 1.625]; A0, A1 = PHONE, END
 MEL = {0: ((0, 84), (.25, 81), (.5, 84), (.75, 88), (1.25, 86), (1.5, 84)), 1: ((0, 83), (.25, 79), (.5, 83), (.75, 86), (1.25, 83), (1.5, 79)), 2: ((0, 84), (.25, 81), (.5, 84), (.75, 88), (1.25, 91), (1.5, 88)), 3: ((0, 88), (.5, 86), (.75, 84), (1.25, 79), (1.5, 83))}
-side = np.ones(N); put('drums', 9, crash(), .35)
-bar = 0; a = A0
+side = np.ones(N); put('drums', A0, crash(), .35); bar = 0; a = A0
 while a < A1-1e-6:
-    (ms, b), c = CH[bar % 4], bar % 4; quiet = 15.5 <= a+1.0 < 16.6 and False
+    (ms, b), c = CH[bar % 4], bar % 4; busy = a >= GAMES-1   # the phone comes with a lighter beat, the games with everything
     for r in RIFF:
-        if a+r < A1: put('music', a+r, stab(ms, .22, 3000+900*min(1, bar/5)), .40, 0, .12)
+        if a+r < A1: put('music', a+r, stab(ms, .22, 2600+(1300 if busy else 0)), .40 if busy else .30, 0, .12)
     for k in range(8):
         q = a+k*.25
         if q < A1: put('music', q, bass(b+(12 if k in (3, 6) else 0), .2), .42 if k % 2 else .20)
     for k in range(4):
         q = a+k*.5
         if q < A1-.01:
-            put('drums', q, kick(), .85); i = int(q*R); n = min(N-i, int(.26*R)); side[i:i+n] = np.minimum(side[i:i+n], .30+.70*(np.arange(n)/(.26*R))**.8)
-            if k % 2: put('drums', q, clap(), .42, 0, .15)
-            put('drums', q+.25, hat(.05), .20, .25)
-            for h in (.125, .375): put('drums', q+h, hat(.018), .09, -.25)
-    if bar >= 2:
+            put('drums', q, kick(), .85 if busy else .7); i = int(q*R); n = min(N-i, int(.26*R)); side[i:i+n] = np.minimum(side[i:i+n], .30+.70*(np.arange(n)/(.26*R))**.8)
+            if k % 2: put('drums', q, clap(), .42 if busy else .28, 0, .15)
+            put('drums', q+.25, hat(.05), .20 if busy else .12, .25)
+            if busy: [put('drums', q+h, hat(.018), .09, -.25) for h in (.125, .375)]
+    if busy or a >= GAME:
         for r, m in MEL[c]:
-            if a+r < A1: put('music', a+r, lead(m, .3), .13 if a < 18 else .17, .15, .35)
+            if a+r < A1: put('music', a+r, lead(m, .3), .16 if busy else .10, .15, .35)
     a += 2; bar += 1
-for z in (18.5, 24.5): put('drums', z, crash(), .30); put('fx', z-.45, whoosh(.45, True, 300, 9000), .5)
-for z in (12.5, 18.0, 24.0): [put('drums', z+k*.125, tom(50+3*k), .30, -.4+.27*k) for k in range(4)]
+for z in (GAMES, WALL): put('drums', z, crash(), .30); put('fx', z-.45, whoosh(.45, True, 300, 9000), .5)
+for z in (TAP-.5, GAMES-.5, WALL-.5): [put('drums', z+k*.125, tom(50+3*k), .30, -.4+.27*k) for k in range(4)]
 # what happens on the phone
-put('fx', 9.0, whoosh(.55, True, 200, 3000), .5)
-for z in (10, 11, 12): put('fx', z-.03, whoosh(.34, True, 700, 5000), .42, .2); put('fx', z+.30, pop(69, .1), .16)
-put('fx', 13.5, pop(79, .15), .6); put('fx', 13.5, bell(88, .7), .20, 0, .4); put('fx', 13.72, whoosh(1.3, True, 150, 5000), .55)
-for z, m in ((15.85, 84), (16.0, 86), (16.15, 88), (16.4, 91), (16.55, 93)): put('fx', z, pop(m, .12), .30); put('fx', z, bell(m, .4), .08)
-put('fx', 15.7, pebbles(1.9), .10); put('fx', 16.72, whoosh(.8, False, 150, 1500), .6)
-for k, m in enumerate((72, 76, 79, 84)): put('fx', 17.5+k*.085, bell(m+12, .9), .20, -.2+.13*k, .4)
+put('fx', PHONE, whoosh(.55, True, 200, 3000), .5)
+for z in M['swipes']: put('fx', z-.03, whoosh(.34, True, 700, 5000), .42, .2); put('fx', z+.30, pop(69, .1), .16)
+put('fx', TAP, pop(79, .15), .6); put('fx', TAP, bell(88, .7), .20, 0, .4); put('fx', M['zoom'], whoosh(1.3, True, 150, 5000), .55)
+for z, m in ((.45, 84), (.7, 86), (1.0, 88), (1.45, 86), (1.8, 91), (2.1, 93)): put('fx', GAME+z, pop(m, .12), .30); put('fx', GAME+z, bell(m, .4), .08)
+put('fx', GAME+.3, pebbles(2.2), .10); put('fx', SAVED, pebbles(.9), .12); put('fx', SAVED+.2, whoosh(.8, False, 150, 1500), .6)
+for k, m in enumerate((72, 76, 79, 84)): put('fx', SAVED+.95+k*.085, bell(m+12, .9), .24, -.2+.13*k, .4)
 # the games
-put('fx', 19.12, thud(), .45); put('fx', 19.14, clicks(.3, 30, 60, 84), .10); put('fx', 19.5, whoosh(.45, True, 200, 2500), .6); put('fx', 20.05, pebbles(1.0, 420), .16); put('fx', 20.02, thud(), .5); put('fx', 21.0, boom(), .55); put('fx', 21.5, thud(), .45); put('fx', 22.1, boom(.6), .4); put('fx', 22.55, pebbles(.5, 260), .16); put('fx', 22.6, thud(), .5)
-for k, m in enumerate((79, 83, 86)): put('fx', 23.05+k*.07, bell(m, .4), .14)
-put('fx', 23.62, boom(1.0), .6); put('fx', 23.7, whoosh(.7, True, 150, 4000), .55)
+put('fx', 28.1, thud(), .45); put('fx', 28.12, clicks(.4, 30, 60, 84), .10); put('fx', 28.75, whoosh(.6, True, 200, 2500), .6); put('fx', 30.0, boom(.6), .5); put('fx', 30.45, clicks(.5, 30, 60, 80), .10)
+put('fx', 31.1, pebbles(1.1, 420), .16); put('fx', 31.05, thud(), .5); put('fx', 32.27, boom(), .55); put('fx', 33.5, thud(), .4)
+for k, m in enumerate((79, 83, 86, 91)): put('fx', 34.05+k*.07, bell(m, .5), .16)
+put('fx', 34.75, boom(1.0), .6); put('fx', 34.8, whoosh(.9, True, 150, 4000), .55)
 # ---- the last chord
-put('drums', 26.5, kick(), .95); put('drums', 26.5, crash(), .5); put('drums', 26.5, clap(), .4, 0, .4); t = T(2.9)
-ch = stab((60, 64, 67, 72, 76), 2.9, 3600)/(.35+.65*np.exp(-t/.13))[:, None]; put('music', 26.5, ch*np.exp(-t/.95)[:, None], .42, 0, .4); put('music', 26.5, bass(24, 2.6)*np.exp(-T(2.6)/.8), .5)
-for z, ms in ((27.0, (84, 88)), (27.5, (91, 96))): [put('fx', z+.06*i, bell(m, 1.4), .20, .2*(-1)**i, .5) for i, m in enumerate(ms)]
+put('drums', END, kick(), .95); put('drums', END, crash(), .5); put('drums', END, clap(), .4, 0, .4); d = LEN-END; t = T(d)
+ch = stab((60, 64, 67, 72, 76), d, 3600)/(.35+.65*np.exp(-t/.13))[:, None]; put('music', END, ch*np.exp(-t/1.5)[:, None], .40, 0, .4); put('music', END, bass(24, 2.6)*np.exp(-T(2.6)/.8), .5)
+for z, ms in ((M['say']['play']-.1, (84, 88)), (M['say']['free']-.1, (91, 96))): [put('fx', z+.06*i, bell(m, 1.4), .18, .2*(-1)**i, .5) for i, m in enumerate(ms)]
+# ---- the narrator: every line at one loudness, a little presence, in the middle; while a word is spoken the rest steps back
+D, OUT, V = sys.argv[1], sys.argv[2], (sys.argv+['af_heart'])[3]; voice = np.zeros(N); room = np.zeros(N)
+for name, at in M['say'].items():
+    r, w = wavfile.read(f'{D}/voice/{V}/{name}.wav'); w = resample_poly(w.astype(float)/32768, R//1000, r//1000); w = sosfilt(butter(2, 85, 'hp', fs=R, output='sos'), w); w += .55*sosfilt(butter(1, [2300, 6500], 'bp', fs=R, output='sos'), w)
+    e = np.sqrt(np.convolve(w*w, np.ones(960)/960, 'same'))+1e-6; w = w*np.clip(e/np.percentile(e, 80), .12, 9)**-.35; w *= .165/np.sqrt((w[e > .1*e.max()]**2).mean()); i = int(at*R); w = w[:N-i]; voice[i:i+len(w)] += w; room[max(0, i-int(.05*R)):i+len(w)+int(.04*R)] = 1
+k = int(.16*R); room = np.convolve(np.pad(room, k, 'edge'), np.hanning(k)/np.hanning(k).sum(), 'same')[k:-k]; down = lambda db: 10**(-db*room/20)[:, None]
 # ---- together
 d = 1.5; ir = np.stack([noise(d), noise(d)], 1)*np.exp(-T(d)/.33)[:, None]; ir = filt(ir, 300, 6500); ir /= np.sqrt((ir**2).sum(0)); wet = np.stack([fftconvolve(bus['wet'][:, i], ir[:, i])[:N] for i in (0, 1)], 1)
-mix = bus['drums']+bus['music']*side[:, None]+bus['fx']*.95+wet*.55; mix = filt(mix, 28); mix = np.tanh(mix*1.05)/np.tanh(1.05); mix[-int(.35*R):] *= np.linspace(1, 0, int(.35*R))[:, None]**1.5; mix *= .92/np.abs(mix).max()
-wavfile.write(sys.argv[1], R, (mix*32767).astype(np.int16))
-rms = lambda a, b: 20*np.log10(np.sqrt((mix[int(a*R):int(b*R)]**2).mean())+1e-9); print({f'{a}-{b}': round(rms(a, b), 1) for a, b in ((0, 1.5), (1.5, 4), (4, 5.25), (5.25, 8), (8, 9), (9, 13.5), (13.5, 18.5), (18.5, 24.5), (24.5, 26.5), (26.5, 28))})
+bed = bus['drums']*down(7.5)+bus['music']*side[:, None]*down(12)+(bus['fx']*.95+wet*.55)*down(7.5); bed = filt(bed, 28); bed = np.tanh(bed*1.05)/np.tanh(1.05)*.62; voice = np.tanh(voice*1.25)/1.25*1.9; mix = bed+voice[:, None]
+mix[-int(.35*R):] *= np.linspace(1, 0, int(.35*R))[:, None]**1.5; mix *= .92/np.abs(mix).max(); wavfile.write(OUT, R, (mix*32767).astype(np.int16))
+rms = lambda x: 20*np.log10(np.sqrt((x**2).mean())+1e-9)
+for name, at in M['say'].items(): r, w = wavfile.read(f'{D}/voice/{V}/{name}.wav'); s = slice(int(at*R), int((at+len(w)/r)*R)); print(f'{name:9s} {at:5.2f}-{at+len(w)/r:5.2f}  voice over the rest: {rms(voice[s])-rms(bed[s]):4.1f} dB')

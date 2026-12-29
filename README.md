@@ -98,13 +98,14 @@ SNS 게임 광고에서 본 "그 게임"을 설치·광고 없이 모바일 웹�
 
 ## 홍보 영상
 
-`tools/promo`가 영어 숏폼 영상(1080×1920, 29.5초)을 만듭니다. 서비스 화면은 전부 실제 화면을 프레임마다 찍은 것이고, 3D 폰과 28개 화면 벽은 Blender로 렌더합니다. 남의 광고 장면이 들어 있어 완성본과 중간 그림은 저장소에 올리지 않습니다(`data/promo`). 서버를 켠 채 `D=<빈 폴더>`를 정하고 순서대로 돌립니다.
+`tools/promo`가 목소리가 들어간 영어 숏폼 영상(1080×1920, 44.5초)을 만듭니다. 서비스 화면은 전부 실제 화면을 프레임마다 찍은 것이고, 3D 폰과 28개 화면 벽은 Blender로 렌더합니다. 남의 광고 장면이 들어 있어 완성본과 중간 그림은 저장소에 올리지 않습니다(`data/promo`). 장면이 바뀌는 때와 목소리가 나오는 때는 `times.json` 한 곳에 있습니다. 서버를 켠 채 `D=<빈 폴더>`를 정하고 순서대로 돌립니다.
 
-1. `node tools/promo/film.mjs $D feed`: 홈을 넘기고, 탭하고, 임금님을 구하는 장면. `node tools/promo/film.mjs $D/c2 clips sand,burg,…`: 게임별 짧은 장면(시각은 `CLIPS`). `node tools/promo/film.mjs $D wall 0/4`(부터 `3/4`까지): 28칸.
-2. 광고의 FAIL 장면을 `data/ads`의 원본에서 `ffmpeg`로 초당 30장씩 `$D/ads/<칸 이름>/0000.jpg`부터 뽑습니다(king 52.4초부터 2.05초, pumpkin 54.26, gear 39.45, cart 22.4, wool 26.1초부터 0.55초씩, 1080×1920으로 가운데를 자름). `$D/feed/0160.jpg`를 `$D/icon.jpg`로 복사합니다.
+1. `node tools/promo/film.mjs $D feed`: 홈을 넘기고, 탭하고, 임금님을 구하는 장면. `node tools/promo/film.mjs $D/c2 clips sand,burg,army99,pour,gorge,hill,snow`: 게임별 짧은 장면(시각은 `CLIPS`). `node tools/promo/film.mjs $D wall 0/4`(부터 `3/4`까지): 28칸.
+2. 광고의 FAIL 장면을 `data/ads`의 원본에서 `ffmpeg`로 초당 30장씩 `$D/ads/<칸 이름>/0000.jpg`부터 뽑습니다(king 51.87초부터 3.2초, pumpkin 54.26, gear 39.45, cart 22.4, wool 26.1초부터 0.95초씩, 1080×1920으로 가운데를 자름). `$D/feed/0190.jpg`를 `$D/icon.jpg`로 복사합니다.
 3. `python3 tools/promo/prep.py $D`: 폰 상태 표시줄을 붙이고 28칸을 한 장으로 모읍니다.
 4. `blender -b -P tools/promo/scene.py -- $D <feed|wall|end|farm|glove>`: 3D 장면. 뒤에 `still <프레임…>`을 붙이면 반 크기로 몇 장만 봅니다. 장갑은 털실 용의 손 모델입니다.
-5. `sh tools/promo/cut.sh $D data/promo/adslop_en.mp4`: `cut.html`(자막, 순서, 전환)을 찍고 `sound.py`(음악과 효과음을 계산으로 만듦, 내려받은 소리 없음)와 합칩니다. 문구는 `cut.html`의 `SAY`, 순서는 `SHOTS`입니다. 분당 120박이라 장면은 0.25초 단위로 옮깁니다.
+5. `python3 -I tools/promo/voice.py $D [af_heart|am_michael]`: 목소리. 맥에서 도는 무료 모델 Kokoro-82M(Apache 2.0)을 쓰고, 파일은 `data/voice/kokoro`에 있습니다(받는 곳은 `voice.py` 맨 위). 다른 목소리를 쓰려면 같은 이름의 wav를 `$D/voice/<이름>`에 넣습니다. 맥에 원래 있는 목소리(`say`)는 라이선스가 비상업용이라 쓰지 않습니다.
+6. `sh tools/promo/cut.sh $D data/promo/adslop_en.mp4 [목소리]`: `cut.html`(자막, 순서, 전환)을 찍고 `sound.py`(계산으로 만든 음악과 효과음, 목소리가 나올 때는 작아짐)와 합칩니다. 소리만 바꿀 때는 앞에 `SOUND=1`을 붙입니다. 문구는 `cut.html`의 `SAY`와 `voice.py`의 `LINES`를 같이 고칩니다. 자막 한 줄은 1.2초 넘게 띄웁니다.
 
 ## 실행
 

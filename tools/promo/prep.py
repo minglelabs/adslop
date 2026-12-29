@@ -21,5 +21,5 @@ B = bar()
 if __name__ == '__main__':
     assert len(set(WALL)) == 28
     for n in 'screen', 'sheet': os.makedirs(f'{D}/{n}', exist_ok=True)
-    with Pool(8) as p: p.map(one, sorted(glob.glob(D+'/feed/*.jpg'))); p.map(sheet, range(63))
+    with Pool(8) as p: p.map(one, sorted(glob.glob(D+'/feed/*.jpg'))); p.map(sheet, range(len(glob.glob(D+'/wall/king/*.jpg'))))
     print(Image.open(D+'/screen/0000.jpg').size)

@@ -1,8 +1,8 @@
 """The 3D shots of the promo.  blender -b -P scene.py -- <folder> <shot> [first last | still frame]
-shots: feed (9.0 to 15.5 s: the phone comes in, the glove swipes and taps, the camera goes into the screen), wall (28 screens), end (behind the last words), farm (one picture: the other game), glove (one picture)"""
+shots (their seconds are in times.json): feed (the phone comes in, the glove swipes and taps, the camera goes into the screen), wall (28 screens), end (behind the last words), farm (one picture: the other game), glove (one picture)"""
 import bpy, sys, os, math, json, numpy as np
 from mathutils import Vector
-D, SHOT, *REST = sys.argv[sys.argv.index('--')+1:]; ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); FPS = 30
+D, SHOT, *REST = sys.argv[sys.argv.index('--')+1:]; ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); FPS = 30; M = json.load(open(os.path.dirname(os.path.abspath(__file__))+'/times.json'))
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 lin = lambda h: tuple(((c/12.92) if c <= .04045 else ((c+.055)/1.055)**2.4) for c in (int(h[i:i+2], 16)/255 for i in (1, 3, 5)))+(1,)
 YEL = '#f7cf52'
@@ -85,34 +85,33 @@ def go(T, blur=True):
     S.render.use_overwrite = False; bpy.ops.render.render(animation=True)
 
 if SHOT == 'feed':
-    N = 195; T = [(i, 9+i/FPS) for i in range(N)]; room(); ph = phone(screen('screen', 0, 285)); gl = glove(); cam = camera(); SW, TAP, TOP = (10, 11, 12), 13.5, 4+.0
+    T0, SW, TAP, IN = M['phone'], M['swipes'], M['tap'], M['zoom']; N = round((M['game']-T0)*FPS); T = [(i, T0+i/FPS) for i in range(N)]; room(); ph = phone(screen('screen', 0, N+60)); gl = glove(); cam = camera()
     yc = -100/1080*3.9/2   # the middle of the page below the status bar
-    IN = 13.72
     def P(t):
-        a = spring((t-9)/1.0, .34, 7.5); k = soft((t-IN)/1.25); y = lerp(-13, 0, min(a, 1.15)); f = 1-k
-        rx = lerp(-.9, -.055, a)*f+f*.02*math.sin(t*1.3)+sum(.10*kick(t-s-.02, 13, 6) for s in SW)*f-.075*kick(t-TAP, 20, 9); ry = lerp(2.4, .20, a)*f+f*(.10*math.sin((t-9.4)*1.05)); rz = lerp(.5, -.045, a)*f
+        a = spring(t-T0, .34, 7.5); k = soft((t-IN)/1.25); y = lerp(-13, 0, min(a, 1.15)); f = 1-k
+        rx = lerp(-.9, -.055, a)*f+f*.02*math.sin(t*1.3)+sum(.10*kick(t-s-.02, 13, 6) for s in SW)*f-.075*kick(t-TAP, 20, 9); ry = lerp(2.4, .20, a)*f+f*(.10*math.sin((t-T0-.4)*.8)); rz = lerp(.5, -.045, a)*f
         return (0, y, -.35*kick(t-TAP, 20, 9)), (rx, ry-.12*f, rz)
     def H(t):
         away = (4.2, -8.2, 3.0); pts = []
         A = lambda s: ((.95, -1.9, .16), (.72, 2.0, .16)); X = list(away); r = 0
         for i, s in enumerate(SW):
-            a, b = A(s); back = SW[i-1]+.34 if i else 9.55
+            a, b = A(s); back = SW[i-1]+.34 if i else T0+.7
             if t < s-.03 and (i == 0 or t > SW[i-1]+.34):
-                src = away if i == 0 else (.72, 2.0, .16); k = soft((t-back)/(s-.03-back)); X = mix(src, a, k); X[2] += 1.5*math.sin(math.pi*k)*(1 if i else .4); r = .25*math.sin(math.pi*k)
+                rest = (4.1, -1.6, 1.5); k = smooth((t-back)/.34) if i else 0; q = soft((t-s+.43)/.40); X = mix(mix((.72, 2.0, .16), rest, k) if i else away, a, q); X[2] += .8*math.sin(math.pi*q); r = .25*k*(1-q)   # beside the phone between two swipes, so that the screen can be read
             elif s-.03 <= t <= s+.34: X = mix(a, b, ease((t-s+.03)/.37)); r = -.10*ease((t-s)/.3)
         btn = (.35, 4+yc-6.98, .15)
         if t > SW[2]+.34:
-            k = soft((t-SW[2]-.34)/.62); X = mix((.72, 2.0, .16), (.55, btn[1]-.12, 1.35), k); X[2] += .8*math.sin(math.pi*k)
-            d = smooth((t-13.28)/.2)-smooth((t-13.56)/.16); X = mix(X, btn, clamp(d)); X[2] += .10*math.sin(t*5)*(1-clamp(d))*k; r = -.12*clamp(d)
-            q = soft((t-13.62)/.55); X = mix(X, (5.5, -9.5, 6), q)
+            k = soft((t-SW[2]-.34)/.62); X = mix((.72, 2.0, .16), (1.5, btn[1]-.5, 1.2), k); X[2] += .8*math.sin(math.pi*k)
+            d = smooth((t-TAP+.22)/.2)-smooth((t-TAP-.06)/.16); X = mix(X, btn, clamp(d)); X[2] += .10*math.sin(t*5)*(1-clamp(d))*k; r = -.12*clamp(d)
+            q = soft((t-TAP-.12)/.55); X = mix(X, (5.5, -9.5, 6), q)
         return X, (-.42+r*.4, .30, .10+r)
     bake(ph, T, P); bake(gl, T, H); gl.parent = None
     FH = 11.9; far = FH/2/math.tan(math.radians(14)); W = 3.9*1920/1080; near = W/2/math.tan(math.radians(14))
-    def C(t): k = soft((t-IN)/1.5); return (0, lerp(1.32, -SH/2+W/2, k), lerp(far-.5*smooth((t-9.5)/4), near+.006, k)), (0, 0, 0)
+    def C(t): k = soft((t-IN)/1.5); return (0, lerp(1.32, -SH/2+W/2, k), lerp(far-.6*smooth((t-T0-.5)/5), near+.006, k)), (0, 0, 0)
     bake(cam, T, C); go(T)
 
 if SHOT == 'wall':
-    N = 63; T = [(i, i/FPS) for i in range(N)]; room(-2.4, 3); m = screen('sheet', 0, 63, .25); cam = camera(30); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); n = 0; dark = mat('case', '#0b0d13', .25, 0, 1)
+    N = round((M['end']-M['wall'])*FPS); T = [(i, i/FPS) for i in range(N)]; room(-2.4, 3); m = screen('sheet', 0, N, .25); cam = camera(30); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); n = 0; dark = mat('case', '#0b0d13', .25, 0, 1)
     for i, k in enumerate((5, 5, 4, 4, 5, 5)):
         col = bpy.data.objects.new('col', None); S.collection.objects.link(col); x = (i-2.5)*4.62; s = 1 if i % 2 else -1; bake(col, T, lambda t, x=x, s=s: ((x, s*lerp(3.6, 0, ease(t/1.5))+s*.12*(t-1.5), 0), (0, 0, 0)))
         for j in range(k):
@@ -122,7 +121,7 @@ if SHOT == 'wall':
     bake(cam, T, C); go(T)
 
 if SHOT == 'end':
-    N = 90; T = [(i, i/FPS) for i in range(N)]; room(-4); ph = phone(screen('screen', 24, 100)); cam = camera()
+    N = round((M['len']-M['end'])*FPS); T = [(i, i/FPS) for i in range(N)]; room(-4); ph = phone(screen('screen', 24, N)); cam = camera()
     def P(t): a = spring(t/1.05, .36, 7); return (lerp(3, .0, min(a, 1.2)), lerp(-15, -3.05, a), 0), (lerp(-1, -.30, a)+.012*math.sin(t*1.6), lerp(-1.6, -.42, a)+.05*math.sin(t*1.1), lerp(.6, .13, a))
     bake(ph, T, P); far = 11.0/2/math.tan(math.radians(14)); bake(cam, T, lambda t: ((0, 0, far-.25*t), (0, 0, 0))); go(T)
 
