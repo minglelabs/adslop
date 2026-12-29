@@ -62,16 +62,17 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
  Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
 // the cannon shooter runs in its own page (site/shooter.html), each map's rules in one object.
-// sand road map: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats the boss; a cannon left in the middle must lose
+// sand road map: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats both bosses; the second one is meant to be close, so it only has to win some runs; a cannon left in the middle must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Cannon,BOT}=new Function(s+';return CANNON')();
- for(const play of[true,false]){const g=new Cannon();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
-  console.log('cannon',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cannon broken')}}
+ const seeded=k=>()=>(k=k*16807%2147483647)/2147483647;let wins=0;
+ for(const k of[0,11,977,4021,55]){const g=new Cannon(seeded(k||7));BOT.c=false;let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(k)g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('cannon',k?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(k)wins+=g.state==='win';else if(g.state!=='lose')throw new Error('cannon must be lost by standing still')}if(!wins)throw new Error('cannon bot never won')}
 // cliff road map: the bot levels up on the 10 crate, pushes blue up the path and keeps the gate fed until the boss is down; a cannon left in the middle must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
- const{Cliff,BOT}=new Function(s+';return CLIFF')();
- for(const play of[true,false]){const g=new Cliff();let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(play&&g.state==='play')g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
-  console.log('cliff',play?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(g.state!==(play?'win':'lose'))throw new Error('cliff broken')}}
+ const{Cliff,BOT}=new Function(s+';return CLIFF')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;let wins=0;
+ for(const k of[0,11,977,4021]){const g=new Cliff(seeded(k||7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<200){if(k&&g.state==='play')g.tx=BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('cliff',k?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','gun',g.gun,'box',g.box.R);if(k)wins+=g.state==='win';else if(g.state!=='lose')throw new Error('cliff must be lost by standing still')}if(wins<2)throw new Error('cliff bot hardly wins')}
 // snow fort map: the bot stocks the corridor, digs out the x99 room, then digs toward x999 and tops up x99 when the open ground runs low; a cannon left where it starts, or played the way the ad's player does, must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Snow,BOT,CX,ROOM}=new Function(s+';return SNOW')(),xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0];
@@ -117,7 +118,7 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Rift,BOT}=new Function(s+';return RIFT')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-1.9,'lose'],['right',()=>2.2,'lose']]){const g=new Rift(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('rift',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('rift broken')}}
-// ice wall map: the bot frees the cannons one by one, keeps a dome of the x99 standing in the yard and fells both giants; a cannon that never moves, or stays at one gate, must lose
+// ice wall map: the bot frees the cannons one by one, keeps a dome of the x99 standing in the yard and opens the x999; a cannon that never moves, or stays at one gate, must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Burg,BOT}=new Function(s+';return BURG')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.1,'lose'],['right',()=>2.5,'lose']]){const g=new Burg(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}

@@ -1,6 +1,7 @@
 // How hard is a game? The same three people play all of them, and the share of rounds they win can be compared with the cherry blossom castle, the yardstick (about 55, 40 and 27 of 100).
 //   node scripts/level.js <game>[,<game>…] [rounds each, 24] ["old ~> new"…]     e.g. node scripts/level.js castle,horde 40     node scripts/level.js HEDGE 30 "HOUR=17 ~> HOUR=14"
 // Games: castle bridge horde army0-2 carjam0-3 king0-2 pumpkin0-2 wool0-4 pour0-2 cart0-2 gear0-2 and the maps of the cannon game: CANNON CLIFF SNOW SIEGE FORK KEG WATCH SKULL PIER RIFT BURG HEDGE GOLD.
+// For most of the cannon maps the last line says when the round ends if the squad stands where the ad's player stood at every second: about as in the ad (AD_DIFF.md), whatever else is changed.
 // "old ~> new" tries a value without touching the page. MINUTES=3 stops after so long (default 5), WORKERS=4 uses fewer processes.
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
 // think: seconds between two looks at the screen; slip: how often he does something else until the next look; shake: how far off he aims; plan: how far his idea of when to go is off, for the whole round; pick: how many moves of a puzzle he looks at before he takes the best of them
@@ -24,7 +25,9 @@ function cannon(key,E){let src=logic('shooter.html');const from=src.indexOf(`\nc
  const b0=mine.lastIndexOf('const BOT='),b1=mine.indexOf('\nreturn{',b0);let bot=mine.slice(b0,b1),ad='';const cut=bot.search(/\n(\/\/ what the player|const AD=)/);if(cut>0){ad=bot.slice(cut);bot=bot.slice(0,cut)}
  const Q=loosen(bot);src=edit(src.slice(0,from),all,'the shared part')+mine.slice(0,b0)+Q.code+ad+mine.slice(b1);const S=new Function(src+`;return ${key}`)(),C=S[CLS[key]];
  return(w,seed)=>{const r=rng(seed*7919+13);Math.random=rng(seed*31+5);const g=new C(rng(seed*7+1));for(const k in S.BOT)delete S.BOT[k];const K=P[w];globalThis.PLAN=K?plan(Q.n,K.plan,r):null;let nx=.6,tx=g.x;const ph=r()*6;
-  const o=run(g,(g,t)=>{let x=null;if(w!=='idle'){x=S.BOT(g);if(K){if(t>=nx){nx=t+gap(K,r);tx=r()<K.slip?-2.8+5.6*r():x==null?g.x:x}x=tx+Math.sin(t*2.1+ph)*K.shake}}else x=['PIER','RIFT','BURG','HEDGE','GOLD','SNOW'].includes(key)?null:0;
+  // what the ad's player does; the snow fort has no list of it: middle, left room until the x99 opens, right room, middle, right room
+  const ad=key==='SNOW'?(g,t)=>g.t<8||g.t>=27&&g.t<33&&!!g.room.L.out?S.CX:!g.room.L.out?S.ROOM.L.pts[0][0]:S.ROOM.R.pts[0][0]:S.adPlay&&((g,t)=>S.adPlay(t));if(w==='ad'&&!ad){Math.random=R0;return{none:true}}
+  const o=run(g,(g,t)=>{let x=null;if(w==='ad'){x=ad(g,t);if(S.adHush)g.hush=S.adHush(t)}else if(w!=='idle'){x=S.BOT(g);if(K){if(t>=nx){nx=t+gap(K,r);tx=r()<K.slip?-2.8+5.6*r():x==null?g.x:x}x=tx+Math.sin(t*2.1+ph)*K.shake}}else x=['PIER','RIFT','BURG','HEDGE','GOLD','SNOW'].includes(key)?null:0;
    if(x!=null&&(g.state==='play'||key!=='CLIFF'&&key!=='SNOW'))g.tx=x});Math.random=R0;return o}}
 const seeded=(seed,f)=>{const r=rng(seed*7919+13);Math.random=rng(seed*31+5);const o=f(r);Math.random=R0;return o};
 const M={
@@ -88,9 +91,11 @@ const make=(key,E)=>{if(CLS[key])return cannon(key,E);const m=/^([a-z]+)(\d*)$/.
 if(process.argv[2]==='worker'){const G={};process.on('message',m=>{let o;try{DT=m.key==='castle'?1/120:1/60;o=(G[m.key]||(G[m.key]=make(m.key,m.edits)))(m.who,m.seed)}catch(e){o={err:String(e.message).slice(0,200)}}process.send({...m,edits:0,o})});process.send({ready:1})}
 else{const[,,what='castle',...rest]=process.argv,rounds=/^\d+$/.test(rest[0])?+rest.shift():24,names=what.split(','),W=['good','fair','poor','idle'],res={},q=[],t0=Date.now();
  for(let i=1;i<=rounds;i++)for(const who of W)if(who!=='idle'||i<=2)for(const key of names)q.push({key,edits:rest,who,seed:i});
+ for(let i=1;i<=8;i++)for(const key of names)if(CLS[key])q.push({key,edits:rest,who:'ad',seed:i+2});
  const kids=[];let busy=0,over=false;const med=a=>{a=a.sort((x,y)=>x-y);return a.length?a[a.length>>1].toFixed(0):'-'};
  const show=()=>{for(const key of names){const R=res[key]||{},rate=w=>{const a=R[w]||[];return a.length?a.filter(o=>o.win).length/a.length:NaN},A=W.slice(0,3),all=A.flatMap(w=>R[w]||[]),err=Object.values(R).flat().find(o=>o.err);
-   console.log(key.padEnd(9),A.map(w=>`${w} ${(100*rate(w)).toFixed(0).padStart(3)}%`).join('  '),`mean ${(100*A.reduce((s,w)=>s+rate(w),0)/3).toFixed(0)}  rounds ${Math.min(...A.map(w=>(R[w]||[]).length))}  won at ${med(all.filter(o=>o.win).map(o=>o.t))} s  lost at ${med(all.filter(o=>!o.win).map(o=>o.t))} s  nobody there: ${(R.idle||[]).some(o=>o.win)?'WINS':'lost'} at ${med((R.idle||[]).map(o=>o.t))} s`,all.some(o=>o.end)?'SOME ROUNDS NEVER END':'',err?'ERROR '+err.err:'')}
+   console.log(key.padEnd(9),A.map(w=>`${w} ${(100*rate(w)).toFixed(0).padStart(3)}%`).join('  '),`mean ${(100*A.reduce((s,w)=>s+rate(w),0)/3).toFixed(0)}  rounds ${Math.min(...A.map(w=>(R[w]||[]).length))}  won at ${med(all.filter(o=>o.win).map(o=>o.t))} s  lost at ${med(all.filter(o=>!o.win).map(o=>o.t))} s  nobody there: ${(R.idle||[]).some(o=>o.win)?'WINS':'lost'} at ${med((R.idle||[]).map(o=>o.t))} s`,all.some(o=>o.end)?'SOME ROUNDS NEVER END':'',err?'ERROR '+err.err:'');
+   const ad=(R.ad||[]).filter(o=>!o.none);if(ad.length)console.log('          as the ad\'s player: '+ad.map(o=>(o.win?'won ':'lost ')+o.t.toFixed(0)).join(', '))}
   console.log(`${((Date.now()-t0)/1000).toFixed(0)} s${q.length?`, ${q.length} rounds left out`:''}`)};
  const stop=()=>{if(over)return;over=true;for(const k of kids)k.kill();show();process.exit()};setTimeout(stop,60e3*(process.env.MINUTES||5));
  for(let i=0;i<Math.min(+(process.env.WORKERS||6),q.length);i++){const k=fork(__filename,['worker']);kids.push(k);k.on('message',m=>{if(over)return;if(!m.ready){busy--;const R=res[m.key]=res[m.key]||{};(R[m.who]=R[m.who]||[]).push(m.o)}const j=q.shift();if(j){busy++;k.send(j)}else if(!busy)stop()})}}

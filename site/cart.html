@@ -89,9 +89,9 @@ const KIND={zombie:{hp:1,w:7},runner:{hp:15,w:8},bucket:{hp:25,w:7},brute:{hp:24
 const LV=[
  // v: walking speed, den: zombies per unit of road at first and later, bu/br: share of buckets and brutes once they are all there, sweep: seconds the x555 takes there and back.
  // run: [first pack, seconds between packs, runners in a pack, their speed]. boss: [second it walks into the picture, hit points, big one?]
- {v:25.7,den:[.3,.42],bu:.4,br:.05,sweep:4.05,run:[5.5,4.8,4,56],boss:[[5,300],[9,1200],[13,2000],[17,2600],[21,3200],[26,3200,1],[31,4e6],[35,8e6],[39,1.2e7],[44,2.4e7,1]]},
- {v:29.3,den:[.33,.5],bu:.55,br:.09,sweep:3.3,huge:1111,sw2:1.8,run:[3.8,3.3,7,70],boss:[[4,700],[7,1800],[10,2700],[13,3300],[16,3800],[19.5,3600,1],[23,4200],[27,5e3],[31,5e6],[34,8e6],[37,1.2e7],[41,1.4e7,1],[45,2.2e7,1]]},
- {v:30,den:[.34,.54],bu:.55,br:.09,sweep:2.9,huge:1111,sw2:1.6,run:[3.5,3,8,75],boss:[[3.5,800],[6,1800],[8.5,2600],[11,3200],[13.5,3600],[17,3000,1],[20,4000],[23,4400],[26,4800],[29,4000,1],[31.5,6e6],[34.5,1e7],[37.5,1.2e7],[41,1.6e7,1],[45,2.8e7,1]]}];
+ {v:28.4,den:[.34,.47],bu:.5,br:.08,sweep:3.8,run:[4.2,3.7,6,66],boss:[[5,300],[9,1200],[13,2000],[17,2600],[21,3200],[26,3200,1],[31,4e6],[35,8e6],[39,1.2e7],[44,2.4e7,1]]},
+ {v:28.4,den:[.32,.47],bu:.55,br:.09,sweep:3.3,huge:1111,sw2:1.8,run:[3.8,3.3,7,70],boss:[[4,700],[7,1800],[10,2700],[13,3300],[16,3800],[19.5,3600,1],[23,4200],[27,5e3],[31,5e6],[34,8e6],[37,1.2e7],[41,1.4e7,1],[45,2.2e7,1]]},
+ {v:29.3,den:[.32,.5],bu:.55,br:.09,sweep:2.9,huge:1111,sw2:1.6,run:[3.7,3.3,7,72],boss:[[3.5,650],[6,1450],[8.5,2100],[11,2600],[13.5,2900],[17,2400,1],[20,3200],[23,3500],[26,3900],[29,3200,1],[31.5,6e6],[34.5,1e7],[37.5,1.2e7],[41,1.6e7,1],[45,2.8e7,1]]}];
 // which way along the roof leads to the neck
 const glide=x=>{const ch=x>259,cx=ch?CX:DX,r=ch?CR:DR,N=ch?CN:NX,s=x<(N[0]+N[1])/2?1:-1,q=Math.max(-.96,Math.min(.96,(x-cx)/r));return[s*Math.sqrt(1-q*q),s*q]};
 const roof=x=>x<259?DY-Math.sqrt(Math.max(0,DR*DR-(x-DX)**2)):CY-Math.sqrt(Math.max(0,CR*CR-(x-CX)**2));
@@ -186,8 +186,8 @@ class Cart{
 const BOT=g=>{let near=999;for(const f of g.foes)near=Math.min(near,(f.x-f.w-CREW)/f.v);
  if(!g.wall)return 303;if(g.t<1)return 215;
  const back=.9,busy=g.mode||0;
- if(g.bar>0||g.key<0){if(near>(busy===1?1.6:3.2)){g.mode=1;return 52}}
- else if(g.open&&near>(busy===2?1.9:6)){g.mode=2;return 303}
+ if(g.bar>0||g.key<0){if(near>(busy===1?1.9:3.6)){g.mode=1;return 52}}
+ else if(g.open&&near>(busy===2?2.4:5)){g.mode=2;return 303}
  g.mode=0;if(g.t<6)return 215;
  return lim(g.bigAt(g.t+.26),70,186)};
 </script>
