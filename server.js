@@ -114,7 +114,10 @@ const server=http.createServer((req,res)=>{
   const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4|bin|json))$/);
   if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
   if(url==='/health')return send(200,'ok');
-  if(url==='/')return send(200,page,{...html,'Cache-Control':'no-cache'});
+  // the ads themselves: other people's work, so they live outside the repository (data/ads/feed, made by tools/art/feed/ads.sh). The home page is told which there are
+  const ad=url.match(/^\/ads\/([a-z]+\.(mp4|jpg))$/);if(ad)return file(path.join(DIR,'ads/feed',ad[1]),{'Content-Type':ad[2]==='mp4'?'video/mp4':'image/jpeg','Cache-Control':'no-cache'});
+  if(url==='/'){let have=[];try{have=fs.readdirSync(path.join(DIR,'ads/feed')).filter(f=>/^[a-z]+\.mp4$/.test(f)).map(f=>f.slice(0,-4))}catch{}
+    return send(200,page.toString().replace('[]/*films*/',()=>JSON.stringify(have)),{...html,'Cache-Control':'no-cache'})}
   if(url==='/stats'){
     if(!allowed(req))return send(401,'비밀번호가 필요합니다.',{'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="stats"'});
     const read=f=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(Boolean)}catch(e){if(e.code==='ENOENT')return[];throw e}};
