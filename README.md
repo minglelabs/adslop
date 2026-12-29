@@ -96,6 +96,16 @@ SNS 게임 광고에서 본 "그 게임"을 설치·광고 없이 모바일 웹�
   - `boards.webp`(시작 화면의 맵 그림 다섯 개)는 게임 화면을 찍은 것입니다. 그림을 바꾸면 `site/wool.html`의 `AV`(`?v=`)를 올립니다.
 - 좌표는 규칙의 단위 그대로이고 카메라는 광고 화면에서 역산한 값입니다. 광고 프레임과 나란히 놓고 색과 크기를 맞춥니다.
 
+## 홍보 영상
+
+`tools/promo`가 영어 숏폼 영상(1080×1920, 29.5초)을 만듭니다. 서비스 화면은 전부 실제 화면을 프레임마다 찍은 것이고, 3D 폰과 28개 화면 벽은 Blender로 렌더합니다. 남의 광고 장면이 들어 있어 완성본과 중간 그림은 저장소에 올리지 않습니다(`data/promo`). 서버를 켠 채 `D=<빈 폴더>`를 정하고 순서대로 돌립니다.
+
+1. `node tools/promo/film.mjs $D feed`: 홈을 넘기고, 탭하고, 임금님을 구하는 장면. `node tools/promo/film.mjs $D/c2 clips sand,burg,…`: 게임별 짧은 장면(시각은 `CLIPS`). `node tools/promo/film.mjs $D wall 0/4`(부터 `3/4`까지): 28칸.
+2. 광고의 FAIL 장면을 `data/ads`의 원본에서 `ffmpeg`로 초당 30장씩 `$D/ads/<칸 이름>/0000.jpg`부터 뽑습니다(king 52.4초부터 2.05초, pumpkin 54.26, gear 39.45, cart 22.4, wool 26.1초부터 0.55초씩, 1080×1920으로 가운데를 자름). `$D/feed/0160.jpg`를 `$D/icon.jpg`로 복사합니다.
+3. `python3 tools/promo/prep.py $D`: 폰 상태 표시줄을 붙이고 28칸을 한 장으로 모읍니다.
+4. `blender -b -P tools/promo/scene.py -- $D <feed|wall|end|farm|glove>`: 3D 장면. 뒤에 `still <프레임…>`을 붙이면 반 크기로 몇 장만 봅니다. 장갑은 털실 용의 손 모델입니다.
+5. `sh tools/promo/cut.sh $D data/promo/adslop_en.mp4`: `cut.html`(자막, 순서, 전환)을 찍고 `sound.py`(음악과 효과음을 계산으로 만듦, 내려받은 소리 없음)와 합칩니다. 문구는 `cut.html`의 `SAY`, 순서는 `SHOTS`입니다. 분당 120박이라 장면은 0.25초 단위로 옮깁니다.
+
 ## 실행
 
 ```bash
