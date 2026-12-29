@@ -425,8 +425,11 @@ function sheetOfPaper(){const p=$('paper'),e=$('sheet'),w=e.width=Math.round(p.o
 function showEnd(win){endShown=true;const e=$('end'),h=$('head'),g=h.getContext('2d'),m=FIGS[win?'cowboy':'zombie'],[x,y]=m.f[0],W=win?165:108;e.className=win?'win':'lose';h.width=m.w;h.height=win?29:15;g.imageSmoothingEnabled=false;g.drawImage(IMG.figs,x,y,h.width,h.height,0,0,h.width,h.height);h.style.width=W+'px';h.style.top=-(h.height/m.w*W-14)+'px';h.style.left=`calc(50% + ${(m.w/2-m.a[0])/m.w*W}px)`;
  $('endL').textContent=tr('level',{n:level+1});$('endH').textContent=tr(win?'win':'lose');$('endS').textContent=tr('score',{n:score.toLocaleString('en')});$('endP').textContent=tr(win?'winP':'loseP',{n:level+1});$('endB').textContent=tr(win?(level<LV.length-1?'next':'again'):'retry');e.style.display='flex';sheetOfPaper();parent.postMessage({adslop:win?'win':'lose',l:level},'*')}
 let last=0;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function tick(ts){const dt=clamp((ts-last)/1000||0,0,.05);last=ts;T+=dt;FD=dt;
- if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*62,XMIN,game.open?XOPEN:XSHUT)}game.update(dt)}
+ if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*62,XMIN,game.open?XOPEN:XSHUT)}advance(game,dt)}
  kick=Math.max(0,kick-dt*11);events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='bit')p.vy+=300*dt;else if(p.k==='ball'||p.k==='mini')p.vy+=330*dt;else if(p.k==='px'){p.vy+=60*dt;p.vx*=1-3*dt}}
  for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>nums[i].life)nums.splice(i,1);
  if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*13);shake=Math.max(0,shake-dt*2.6);for(const k in pulse)pulse[k]=Math.max(0,pulse[k]-dt*(k==='panel'?5:k==='big'||k==='huge'||k[0]==='f'?3.2:7));draw();

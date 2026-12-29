@@ -346,7 +346,10 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
 addEventListener('resize',resize);resize();
 const turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
 let last=performance.now(),clock=0,readySent=false,townT=0,pullT=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/120;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);advance(g,dt)}
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
    if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}

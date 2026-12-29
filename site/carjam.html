@@ -54,7 +54,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],HEAD=[-Math.PI/2,0,Math.PI/2,Math.PI];
 // k: how far the camera stands back (1 = the ad), so how much lot is on screen; b: where the blue corner starts
 const LEVELS=[{k:1,b:9.2,seed:4},{k:1.08,b:8.4,seed:12},{k:1.16,b:7.4,seed:31}];
-const NSLOT=5,SLOTX0=6.17,SLOTGAP=1.484,SLOTY=-5.15,ROADY=-2.25,ROPEY=-7.7,LANE=8.8,SP=.46,V=17,BOARD=.11,PACE=[1.7,1.5,1.35,1.25];   // PACE: seconds allowed per car, less on every level
+const NSLOT=5,SLOTX0=6.17,SLOTGAP=1.484,SLOTY=-5.15,ROADY=-2.25,ROPEY=-7.7,LANE=8.8,SP=.46,V=17,BOARD=.11,PACE=[1.8,1.73,1.65,1.6];   // PACE: seconds allowed per car, less on every level
 const SLANT=.4217,PARKA=Math.atan2(-1,-SLANT);   // slots lean: a step toward the road is SLANT steps to the right
 const AX=6.4,AZ=-.35,X0=-9,GW=34,GH=19;          // the spot in the middle of the screen; the grid that holds the lot
 // is this point of the ground on screen in the ad's framing, k times further away? (corners measured from the ad)
@@ -410,11 +410,14 @@ let tickAt=99;function clockHud(){const n=Math.ceil(game.time),low=n<=10&&game.s
 /* the opening: close on the line yelling at the empty slots, then the camera pulls back and up to the whole lot, timed as in the ad */
 const HOLD=2.2,PULL=1.5;
 let last=performance.now(),moved=true;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;uT.value=T;U=fw/1080;
  if(intro>=0){intro+=dt;if(intro>HOLD+PULL)intro=-1}
  const t=intro>=0?ease(clamp((intro-HOLD)/PULL,0,1)):1;setCam(t);far.visible=intro>=0;
  if(intro<0){if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=1.1;const id=game.next();if(id>=0)send(id)}
-  game.update(dt);idle+=dt;onEvents();wait=game.walk.length||game.state!=='play'?0:wait+dt}
+  advance(game,dt);idle+=dt;onEvents();wait=game.walk.length||game.state!=='play'?0:wait+dt}
  if(shake>0){camera.position.x+=(R()-.5)*shake*1.6;camera.position.z+=(R()-.5)*shake*1.6;shake=Math.max(0,shake-dt)}
  drawCars(dt);drawLine(dt);drawPuffs(dt);
  tints.forEach((m,i)=>{const k=game.slots[i],c=k>=0?game.cars[k]:null;m.visible=!!c&&c.st==='drive';if(m.visible)m.material.color.setHex(PAL[c.col].car)});

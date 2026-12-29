@@ -430,7 +430,10 @@ function animPerson(v,a,dt,t){v.g.position.set(a.x,0,a.z);const turn=((a.face-v.
  const on=a.spin?1:.01;v.spin.scale.setScalar(v.spin.scale.x+(on-v.spin.scale.x)*Math.min(1,dt*12));if(a.spin){v.spin.rotation.y-=dt*17;v.sw.material.opacity=.45+Math.sin(t*30)*.1}
  v.arms[0].rotation.z=a.spin?-1.45:-.2+sw*.1;v.arms[1].rotation.z=a.spin?1.45:.2-sw*.1;v.arms[0].rotation.x=v.arms[1].rotation.x=a.spin?0:-sw*.5}
 let last=performance.now(),clock=0,readySent=false;
-let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);g.update(dt)}if(p.spin&&g.state==='play'){whT-=dt;if(whT<=0){whT=.26;SND.whoosh()}}if(fallFence.scale.y<1)fallFence.scale.y=Math.min(1,fallFence.scale.y+dt*3);
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+let whT=0,wasFull=false;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);advance(g,dt)}if(p.spin&&g.state==='play'){whT-=dt;if(whT<=0){whT=.26;SND.whoosh()}}if(fallFence.scale.y<1)fallFence.scale.y=Math.min(1,fallFence.scale.y+dt*3);
  const heroPos=()=>V(p.x,1.6+heroV.shown.length*(heroV.kind==='fish'?.26:.1),p.z);
  for(const e of g.ev){
   if(e.k==='spawn'){const b=g.blocks[g.blocks.length-1];if(b&&!blockV.has(b.id))blockMesh(b)}

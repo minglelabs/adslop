@@ -550,10 +550,13 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.
  cam={p,H:v.hc*Math.cos(p),L:v.k-v.hc*sp,follow:v.follow};camera.fov=2*Math.atan(h/2/(fc*Math.cos(p)))*180/Math.PI;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),clock=0,readySent=false;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p,night=g.L.kind==='night';
  if(keys.size){const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);g.tx=p.x+d*1.5}
  if(DEMO&&g.state==='play')demo(g);
- if(playing||DEMO)g.update(dt);
+ if(playing||DEMO)advance(g,dt);
  for(const e of g.ev){
   if(e.k==='shot'&&shotSnd<=0){play('bow',.16,rnd(.9,1.12));shotSnd=rnd(.1,.14)}
   if(e.k==='die'||e.k==='nick'){hitT=.12;hitX=e.x;hitZ=e.z}

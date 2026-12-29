@@ -604,11 +604,14 @@ function swipeHint(a,b,t){const[ax,ay]=cellXY(a),[bx,by]=cellXY(b),k=(t%1.3)/1.3
 
 /* main loop */
 let last=0,T=0,rested=false;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
 function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(playing||!readySent)T+=dt;
  if(intro>=0){if(playing)intro+=dt;if(intro>=SK.len)intro=-1}
  if(intro<0){if(!rested){rested=true;lever.rotation.z=-Math.PI/2;nose=Math.max(nose,HEAD[HEAD.length-1][1]);SK.rest()}
   if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=.9;const m=game.best();if(m)trySwap(m.a,m.b)}
-  game.update(dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
+  advance(game,dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
   onEvents();
   if(game.state==='play'){for(let n=Math.min(3,Math.ceil(drops/6));n>0;n--)if(R()<.7)SND.rattle();drops=0;
    if(game.push>2&&(creakT-=dt)<=0){creakT=.28;SND.creak()}if((hissT-=dt)<=0){hissT=4+R()*3;SND.hiss()}}}
