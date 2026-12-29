@@ -167,3 +167,4 @@ from skull import MODELS as more, hollow; MODELS.update(more)         # and the 
 from rift import MODELS as more; MODELS.update(more)          # and the broken road
 from burg import MODELS as more; MODELS.update(more)          # and the castle wall
 from garden import MODELS as more; MODELS.update(more)        # and the garden with the hedges
+from gold import MODELS as more; MODELS.update(more)          # and the road with the golden bars
