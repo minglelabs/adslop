@@ -533,6 +533,8 @@ $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;playing=!self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build(0)}
+// start this round over, without the opening (again.js)
+function replay(){build(level)}
 function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);e.classList.toggle('win',win);$('endH').textContent=tr(win?'win':'lose');
  $('endP').textContent=win?(game.L.kind==='day'?tr('winDay',{n:game.p.n}):tr('winNight',{kills:game.kills})):tr(game.L.kind==='day'?'loseDay':'loseNight');
  $('endB').textContent=tr(win?(level===LEVELS.length-1?'restart':'next'):'retry');$('endR').style.display=win?'':'none';

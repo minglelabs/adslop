@@ -413,6 +413,8 @@ function build(){for(const f of fliers)put(f.o,f.kind);fliers.length=0;for(const
 $('endB').onclick=()=>build();
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){audioOn();started=false;$('tip').firstElementChild.textContent=tr('tip');$('tip').style.opacity=1}build();playing=true}
+// start this round over, without the opening (again.js)
+function replay(){build()}
 
 function onUnlock(e){sfx(520,.12,'triangle',.08,2);setTimeout(()=>sfx(780,.2,'triangle',.08,1.5),90);burst(e.x,.4,e.z,26,mats.green,3,.16,.8,6);shake=.25;
  if(e.id==='hire')for(const h of game.helpers){const v=hammers(person(mats.helper,mats.helperD,{hood:mats.helperD,beard:true}));v.g.scale.setScalar(.92);v.g.position.set(h.x,0,h.z);helperV.push(v);burst(h.x,.5,h.z,12,mats.fur,2,.2,.6,4)}

@@ -513,6 +513,8 @@ function finish(win){const e=$('end'),h=$('endH'),w=tr(win?'win':'lose');e.style
 $('endB').addEventListener('click',()=>{build();playing=true});
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build();playing=true}
+// start this round over, without the opening (again.js)
+function replay(){build();playing=true}
 
 /* ---- one step: move the game on, play what happened, put everything in its place ---- */
 let last=0,clock=0,camAB=0,camBC=0,camX=0,shake=0,readySent=false,slamDone=false,recoil=0,slashT=0,chipT=0,sqT=0,hitT=0,stepT=0,swing=0,heat=0,roar=0,bladeYaw=Math.PI/2;

@@ -61,7 +61,9 @@ button{cursor:pointer}
 #steps button{width:48px;height:48px;border:0;border-radius:50%;padding:0;background:rgba(20,23,32,.62);color:#fff;display:grid;place-items:center}#steps button:disabled{opacity:.35}
 #strip{position:absolute;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);border:0;border-top:2px solid rgba(255,255,255,.22);background:rgba(20,23,32,.74);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;transition:background .2s}
 #strip svg{flex:none}#strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#strip .out,.locked #strip .nx{display:none}.locked #strip .out{display:inline}
-.locked #strip{pointer-events:auto;background:var(--night);border-color:#464e62;font-size:20px}.last #strip{visibility:hidden}   /* let go, a touch falls through to the next game below it: a swipe scrolls, a tap goes there */
+.locked #strip{pointer-events:auto;background:var(--night);border-color:#464e62;font-size:20px}
+#redo{display:none;z-index:2;bottom:calc(5px + env(safe-area-inset-bottom));inset-inline-end:10px;background:#2c3446}.locked #redo{display:block}#redo span{bottom:58px}.locked #strip{padding-inline:62px}   /* at the end of the strip, outside the game */
+.last #strip{visibility:hidden}   /* let go, a touch falls through to the next game below it: a swipe scrolls, a tap goes there */
 #home:not(.locked) #strip svg{animation:hop 1.8s ease-in-out infinite}@keyframes hop{0%,55%,100%{translate:0 0}75%{translate:0 -6px}}@media(pointer:fine){#home:not(.locked) #strip svg{rotate:180deg}}
 /* (what is in the slots moves, not the slots: the scroll would snap to them on the way) until the visitor has swiped once, the feed lifts a little to show that there is more below */
 .nudge .slot>*{animation:nudge 1.3s cubic-bezier(.4,0,.3,1)}@keyframes nudge{0%,100%{transform:none}40%,55%{transform:translateY(-84px)}}
@@ -98,6 +100,7 @@ h2{font:700 21px/1.35 var(--body);letter-spacing:-.015em;margin:0}
 #play{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center}
 .bar{width:100%;max-width:520px;display:flex;align-items:center;gap:8px;padding:8px 10px;color:#fff}
 .bar button{border:0;background:#2c4150;color:#fff;border-radius:9px;min-height:44px;padding:0 14px;font-weight:700}
+.bar #again{position:relative;flex:none;z-index:1;padding:0;border-radius:50%}#again span{top:50px}
 .bar div{flex:1;text-align:center;font-weight:700;font-size:15px;line-height:1.3}
 #stage{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
 #game{touch-action:none;display:block;user-select:none;-webkit-user-select:none}
@@ -117,6 +120,7 @@ html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overf
   <header id="top"><div>AdSlop</div><small id="privacyShort" hidden data-tr="privacyShort"></small><button id="none" data-tr="lost"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="ar">العربية</option><option value="arz">العربية المصرية</option></select></header>
   <nav id="steps"><button id="up"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg></button><button id="down"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3 12 11.6 21 3"/></svg></button></nav>
   <button id="strip"><svg width="24" height="15" viewBox="0 0 24 15" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3.4 21 12"/></svg><span class="out" data-tr="others"></span><span class="nx" id="nx"></span></button>
+  <button id="redo"></button>
 </main>
 <main id="find" hidden>
   <button class="backlink" id="findback" data-tr="backList"></button>
@@ -145,7 +149,7 @@ html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overf
   <p class="lead" id="privacy" hidden data-tr="privacy"></p>
 </main>
 <div id="play" hidden>
-  <div class="bar"><button id="back" data-tr="back"></button><div id="hint"></div><button id="again" data-tr="again"></button></div>
+  <div class="bar"><button id="back" data-tr="back"></button><div id="hint"></div><button id="again"></button></div>
   <div id="stage"><canvas id="game"></canvas><iframe id="frame" sandbox="allow-scripts" allow="autoplay" hidden></iframe></div>
   <div id="result" role="status" hidden><h2 id="rt"></h2><p id="rp"></p><div class="row"><button class="btn" id="next"></button><button class="btn alt" id="other" data-tr="other"></button></div></div>
 </div>
@@ -408,6 +412,8 @@ function unlock(back=true){if(!locked)return;const s=mine;locked=false;s.sec+=pe
  if(s.wait){s.el.classList.remove('wait');s.wait=false;mine=null;demo=s}   // let go before it had loaded: it may play by itself
  else if(!s.over){run(s).pause();s.el.classList.add('held')}
  films();feed.focus({preventScroll:true});if(back){own=true;history.back()}}
+// the round over from its start: held down, not tapped (again.js)
+redoButton($('redo'),()=>{const s=mine;if(!locked||!s||s.wait)return;clearTimeout(s.out);s.done=s.left=false;s.sec=0;s.since=performance.now();run(s).again();track('start',about(s))});
 $('strip').onclick=()=>locked?unlock():step(1);$('up').onclick=()=>step(-1);$('down').onclick=()=>step(1);$('none').onclick=()=>{track('none');go('find')};
 addEventListener('message',e=>{const s=slots.find(s=>s.frame&&s.frame.contentWindow===e.source),d=e.data?.adslop;if(!s)return;
  if(d==='ready'&&!s.ready){s.ready=true;if(s===mine)return hand(s);const g=run(s);if(s.film){g.demo();g.pause();return}g.demo();setTimeout(()=>{if(s.ready)s.el.classList.add('live')},60);if(slots[at]!==s||view!=='home'||document.hidden)g.pause();return}
@@ -457,7 +463,7 @@ function tick(t){const dt=Math.min(.033,(t-last)/1000);last=t;if(cur&&dt>0){cur.
 requestAnimationFrame(tick);
 function finish(){const win=cur.state==='win';$('rt').textContent=tr(win?'rtWin':'rtLose');$('rp').textContent=cur.msg;$('next').textContent=tr(win?'next':'retry');$('result').hidden=false;track(cur.state,{k:kind,l:level})}
 $('next').onclick=()=>start(kind,cur.state==='win'?level+1:level);
-$('again').onclick=()=>{if(madeUrl)load(madeUrl);else start(kind,level)};$('back').onclick=$('other').onclick=leave;
+redoButton($('again'),()=>{if(madeUrl)load(madeUrl);else start(kind,level)});$('back').onclick=$('other').onclick=leave;
 const place=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch{}cur?.down?.(...place(e))});
 canvas.addEventListener('pointermove',e=>cur?.move?.(...place(e)));

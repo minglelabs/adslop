@@ -2004,8 +2004,10 @@ $('lv').onclick=$('endM').onclick=()=>pick(true);$('pickX').onclick=()=>pick(fal
 $('start').addEventListener('click',()=>{unlock();go()});
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1}$('tip').style.display=self?'none':'';cur.build(curMap);playing=true}
+// start this round over, without the opening (again.js)
+function replay(){if(cur)cur.again(false,true)}
 
-/* The end screen. A mode calls showEnd({win,text,main,retry,delay}); its again(next) starts the next map or the same one. */
+/* The end screen. A mode calls showEnd({win,text,main,retry,delay}); its again(next,redo) starts the next map or the same one; redo: in the middle of a round (replay). */
 function showEnd(o){const e=$('end'),n=endN;e.classList.toggle('lose',!o.win);e.classList.toggle('win',!!o.win);$('endH').textContent=tr(o.win?'win':'lose');$('endP').textContent=o.text;$('endB').textContent=o.main;$('endR').style.display=o.retry?'':'none';
  setTimeout(()=>{if(n===endN)e.style.display='flex'},o.delay||0);parent.postMessage({adslop:o.win?'win':'lose',l:curMap},'*')}
 $('endB').onclick=()=>cur.again(true);$('endR').onclick=()=>cur.again(false);
@@ -4266,7 +4268,7 @@ function frame(dt){const g=game;clock+=dt;per={};if(winT>0&&(winT-=dt)<=0)finish
   if(p>1)for(const m of g.men)men.man(true,m.x,m.z,m.j,Math.max(0,1-m.t*3.2),{one:true,s:.62+.38*Math.min(1,m.t*9),dir:Math.PI-YAW,run:2.7,y:m.t<.2?(.2-m.t)*1.4:0});if(p===2&&g.dead.length)men.fallen(g.dead)}men.end(dt);
  rings.step(dt);
  for(const b of[fx,fire,zap,blaze,arrows,crumbs,lumps,rib,leaf,pop])b.step(dt)}
-return{scene,camera,build:()=>start(0),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;const a=game.part<2,w=a?3.3:0;game.tx=clamp(tx+d*(a?11:6.4)*Math.max(1,innerWidth/innerHeight/.8),a?-w:XMIN,a?w:XMAX)},again:()=>start(game.state==='lose'?2:0)}};
+return{scene,camera,build:()=>start(0),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;const a=game.part<2,w=a?3.3:0;game.tx=clamp(tx+d*(a?11:6.4)*Math.max(1,innerWidth/innerHeight/.8),a?-w:XMIN,a?w:XMAX)},again:(n,redo)=>start(game.state==='lose'||redo&&game.part>1?2:0)}};
 
 /* ---------- The bridge with the two pillars. Scene and effects for the rules in PIER.
    The deck, the grain of the concrete and the cracks are painted by tools/art/cannon/pier.py; the camera, the pillars, the ledges, the cards and every number stand where the ad has them. ---------- */
@@ -4879,7 +4881,7 @@ function frame(dt){const g=game;clock+=dt;per={};if(winT>0&&(winT-=dt)<=0)finish
  rings.step(dt);for(const b of[...SPARKS,boards,pop,arrows,rib])b.step(dt)}
 // a random place on the skin of one of his bones
 const skin=m=>{const g=m.geometry,d=g.drawRange,k=g.index.getX(d.start+(Math.random()*d.count|0)),p=g.attributes.position;return PV.set(p.getX(k)/32767,p.getY(k)/32767,p.getZ(k)/32767).applyMatrix4(m.matrixWorld)},HOTB=[cage,cage,cage,meshOf(B.jaw),meshOf(B.arml),meshOf(B.armr),meshOf(B.forel),meshOf(B.forer),meshOf(B.neck),meshOf(PEL.b.root),meshOf(PEL.b.loin)].filter(Boolean);
-return{scene,camera,build:()=>start(0),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;const a=game.part<3;game.tx=clamp(tx+d*(a?9:6.4)*Math.max(1,innerWidth/innerHeight/.8),a?-3:XMIN,a?3:XMAX)},again:()=>start(game.state==='lose'?3:0)}};
+return{scene,camera,build:()=>start(0),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;const a=game.part<3;game.tx=clamp(tx+d*(a?9:6.4)*Math.max(1,innerWidth/innerHeight/.8),a?-3:XMIN,a?3:XMAX)},again:(n,redo)=>start(game.state==='lose'||redo&&game.part>2?3:0)}};
 
 /* ---------- Cannon mode, eleventh map: the castle wall in the snow. Scene, effects and sounds for the rules in BURG.
    A square in front of a wall; three chutes between low walls lead over a dark pit to a blue gate, to a yellow gate and to the open mouth between them, where the red army pours in. Cannons stand frozen on slabs of ice in the way of both gates.
@@ -5240,7 +5242,7 @@ function frame(dt){const g=game;clock+=dt;if(reel)runFilm(dt);
   if(g.state==='play'&&(marchT-=dt)<=0){marchT=.34;let z=-14;for(const m of g.loose)z=Math.max(z,m.z);play('boom',.05+.22*clamp((z+8)/7,0,1),1.5)}}
  // ---- the camera slides with the cannon, like the ad's
  camX+=(.24*g.x+.076-camX)*Math.min(1,dt*5);shake=Math.max(0,shake-dt);const q=shake*.36;camera.position.set(camX+rnd(-q,q),EY,EZ+rnd(-q,q)*.6);camera.lookAt(camera.position.x,0,camera.position.z-EZ+LOOKZ);camera.updateMatrixWorld();if(boss.g.visible)boss.fit(camera)}
-return{scene,camera,build:()=>build(),leave:dropFilm,frame,resize:a=>{resize(a);if(reel&&reelCut!==cut(a))rollFilm(film.currentTime);fit()},grab:()=>{if(reel&&film.currentTime>.6)endFilm();return game.x},steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*7.6*Math.max(1,innerWidth/innerHeight/.5625),-XMAX,XMAX)},again:()=>build(game.state==='lose')}};
+return{scene,camera,build:()=>build(),leave:dropFilm,frame,resize:a=>{resize(a);if(reel&&reelCut!==cut(a))rollFilm(film.currentTime);fit()},grab:()=>{if(reel&&film.currentTime>.6)endFilm();return game.x},steer:(tx,d)=>{if(game.state==='play')game.tx=clamp(tx+d*7.6*Math.max(1,innerWidth/innerHeight/.5625),-XMAX,XMAX)},again:(n,redo)=>build(redo||game.state==='lose')}};
 
 /* ---------- The golden bars (map 13 of the cannon mode). Scene and effects for the rules in GOLD.
    One road through a desert, two golden bars across it like the leaves of a door: each swings open round its bolt as its number falls, and then lies in its side lane as a bridge for the boards. The road starts with the opening of the ad: a man pushes the left bar into its place.
@@ -5560,12 +5562,12 @@ function frame(dt){const g=game;clock+=dt;per={};if(winT>0&&(winT-=dt)<=0)finish
  for(const m of g.shots)men.man(true,m.x,m.z,m.j,clamp(1.25-m.t*6.2,0,1),{one:true,dim:dimOf(m.x,m.z),s:.52+.34*Math.min(1,m.t*8),run:2.7,y:m.t<.2?(.2-m.t)*3.7:0});
  men.end(dt);
  rings.step(dt);for(const b of[...SPARKS,cubes,tyres,planks,pop,PLUS])b.step(dt)}
-return{scene,camera,build:()=>start(),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;game.tx=clamp(tx+d*7*Math.max(1,innerWidth/innerHeight/.8),-XMAX,XMAX)},again:()=>start(game.state==='lose')}};
+return{scene,camera,build:()=>start(),frame,resize,grab:()=>game.tx,steer:(tx,d)=>{if(game.state!=='play')return;game.tx=clamp(tx+d*7*Math.max(1,innerWidth/innerHeight/.8),-XMAX,XMAX)},again:(n,redo)=>start(redo||game.state==='lose')}};
 
 // the cannon mode's thirteen maps are eight scenes of their own, each made the first time it is picked: 1 the sand road, 2 the cliff road, 3 the snow fort, 4 the siege gorge, 5 the forked road, 6 the barrel bridge, 7 the watchtower road, 8 the skeleton road
 {const maps=[MODES.cannon,cliffRoad,snowFort,siegeGorge,forkRoad,barrelBridge,watchRoad,skullRoad,pierBridge,riftRoad,burgRoad,gardenRoad,goldRoad],made=[];let c=null;
  MODES.cannon=()=>({get scene(){return c.scene},get camera(){return c.camera},build:l=>{$('end').classList.remove('fort');SUN.set(...SUNS[l]).normalize();LIGHT.sunC.value.fromArray(HUES[l][0]);LIGHT.sky.value.fromArray(HUES[l][1]);if(c&&c.leave)c.leave();c=made[l]||(made[l]=maps[l]());c.build(l)},
-  frame:dt=>c.frame(dt),resize:a=>c.resize(a),grab:()=>c.grab(),steer:(tx,d)=>c.steer(tx,d),again:n=>c.again(n)})}
+  frame:dt=>c.frame(dt),resize:a=>c.resize(a),grab:()=>c.grab(),steer:(tx,d)=>c.steer(tx,d),again:(n,redo)=>c.again(n,redo)})}
 
 /* Start: a mode asked for in the address waits behind "tap to start" on its first scene; otherwise the picker comes first. */
 resize();

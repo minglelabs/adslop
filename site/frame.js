@@ -46,5 +46,7 @@ W.adslop={
  play(){self=false;root.classList.remove('demo');this.go();W.feed(false);W.focus()},
  // the end card's button under the finger (x and y from 0 to 1), or its main one
  press(x,y){this.go();(document.elementFromPoint(x*innerWidth,y*innerHeight)?.closest('#end button')||document.getElementById('endB')).click();W.focus()},
+ // the same round over, for the player
+ again(){this.go();W.replay();W.focus()},
  drop(){this.pause();for(const s of sounds)s.close().catch(()=>{});for(const c of gls)c.getExtension('WEBGL_lose_context')?.loseContext()}};
 })();

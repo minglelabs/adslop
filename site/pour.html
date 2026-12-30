@@ -443,6 +443,8 @@ $('start').addEventListener('click',e=>{unlock();const b=e.target.closest('[data
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself with the close-up first, or by the player. A close-up that is running goes on
 function feed(self){DEMO=self;if(!self)unlock();if(self||!intro){start(0);playing=!self}if(self){intro={t:0,hit:false,pic:null};intro.pic=closeUp()}}
+// start this round over, without the opening (again.js)
+function replay(){if(intro){intro=null;playing=true}start(level)}
 // drag anywhere: the cup follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.
 addEventListener('pointerdown',e=>{if(!(playing||(intro&&intro.t>=0))||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.55:.85}});
 addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)game.tx=clamp(drag.tx+(e.clientX-drag.x)/S*drag.k,XMIN,X1-14)});

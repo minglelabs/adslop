@@ -473,6 +473,8 @@ function build(){for(const v of towerV.values())scene.remove(v.g);towerV.clear()
 $('endB').onclick=()=>build();
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').classList.remove('wait')}build();playing=true}
+// start this round over, without the opening (again.js)
+function replay(){build()}
 function hpShow(){const f=Math.max(0,game.hp)/HALL_HP,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low'}
 // a win shows the town rising, dusk and the lit village for a good while before the card comes up over it
 function finish(win){if(ended)return;ended=true;const g=game;$('endH').textContent=tr(win?'win':'lose');$('end').classList.toggle('won',win);
