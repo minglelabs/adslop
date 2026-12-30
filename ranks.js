@@ -37,6 +37,8 @@ module.exports=(dir,levels)=>{
     // one player, one name: a new one goes on all their records
     for(const v in D.games){const o=D.games[v][p];if(o&&o.n!==n){o.n=n;delete sorted[v]}}
     save();return show(a.v,p)}
+   // the first three of every game, and the player's own row
+   if(url==='/ranks')return Object.fromEntries(Object.keys(levels).map(v=>{const r=show(v,p);return[v,{count:r.count,top:r.top.slice(0,3),me:r.me}]}));
    if(url==='/hall')return hall(p);
    if(url==='/hall/add'){if(D.hall[p])return{...hall(p),no:D.hall[p].no};let sum=0;
     for(const v in levels){const r=times(v,a.got?.[v]);if(!r||r.l<levels[v][0])return{error:'missing'};sum+=r.t}
