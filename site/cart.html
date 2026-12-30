@@ -457,6 +457,8 @@ $('start').addEventListener('click',e=>{unlock();const b=e.target.closest('[data
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self)unlock();start(0);playing=true}
+// start this round over, without the opening (again.js)
+function replay(){start(level)}
 // drag anywhere: the cannon follows the finger's movement. At a wall the grip moves along, so turning back works at once. Arrow keys or A/D on a computer
 addEventListener('pointerdown',e=>{if(!playing||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.8:1}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const q=drag.tx+(e.clientX-drag.x)/S*drag.k,v=clamp(q,XMIN,game.open?XOPEN:XSHUT);if(v!==q){drag.tx=v;drag.x=e.clientX}walked+=Math.abs(v-game.tx);game.tx=v});

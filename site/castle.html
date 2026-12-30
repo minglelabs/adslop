@@ -335,6 +335,8 @@ function build(){for(const v of foeV.values())foePut(v);foeV.clear();for(const v
 $('endB').onclick=()=>build();
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').classList.remove('wait')}build();playing=true}
+// start this round over, without the opening (again.js)
+function replay(){build()}
 function hpShow(){const f=Math.max(0,game.hp)/CASTLE,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low';$('hpN').textContent=Math.ceil(Math.max(0,game.hp))}
 function finish(win){if(ended)return;ended=true;$('endH').textContent=tr(win?'win':'lose');
  $('endP').textContent=win?tr('winP',{kills:game.kills,coins:game.got}):tr('loseP',{kills:game.kills,towers:game.towers.length});

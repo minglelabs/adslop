@@ -606,6 +606,8 @@ $('start').addEventListener('click',()=>{unlock();if(!ready)return;$('start').st
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self)unlock();start(0);playing=true}
+// start this round over, without the opening (again.js)
+function replay(){start(level)}
 /* a gear is taken with the finger, put on a peg by letting go. Under a finger it is held a little higher, so it can be seen */
 const world=e=>[(e.clientX-OX)/S,(e.clientY-OY)/S];
 addEventListener('pointerdown',e=>{if(!playing||DEMO||drag||game.state!=='play'||e.target.closest('button,#start'))return;const[x,y]=world(e),h=game.grab(x,y);if(!h)return;const lift=e.pointerType==='mouse'?0:44;drag={id:e.pointerId,dx:(h.hx-x)*.5,dy:(h.hy-y)*.5-lift,x:x+(h.hx-x)*.5,y:y+(h.hy-y)*.5-lift,sx:x,sy:y,far:false};hint=null;try{cv.setPointerCapture(e.pointerId)}catch{}});

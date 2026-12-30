@@ -840,6 +840,8 @@ for(let i=0;i<BOARDS.length;i++){const b=document.createElement('button');b.type
 $('endB').addEventListener('click',()=>start(game.state==='win'?level+1:level));
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;demoT=0;if(!self)unlock();start(FIRST);playing=true}
+// start this round over, without the opening (again.js)
+function replay(){start(level)}
 cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const x=(e.clientX-LX-OX)/S,y=(e.clientY-OY)/S,id=game.blockAt(...(game.l>1?game.L.ground(x,y,game.L.W*.82):ground(x,y,BH*.7)));if(id>=0){game.tap(id);idle=0;hintId=-1;tapped++}});
 
 if(DEMO)$('start').style.display='none';

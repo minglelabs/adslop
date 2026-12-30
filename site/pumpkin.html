@@ -546,6 +546,8 @@ addEventListener('pointerup',()=>{down=null});addEventListener('pointercancel',(
 $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 // for the home page's feed (frame.js): start over, played by itself or by the player. An opening that is running goes on
 function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(intro<0)start(0)}
+// start this round over, without the opening (again.js)
+function replay(){intro=-1;start(level)}
 
 function onEvents(){for(const e of game.ev){
  if(e.k==='pop'){e.cells.forEach((i,n)=>{const[x,y]=cellXY(i),c=SK.chips[e.types[n]];for(let m=0;m<9;m++)chip(x+(R()-.5)*18,y+(R()-.5)*18,c[m%3]);smoke(x,y,10,16,90,.28,.6,0xffffff)});
