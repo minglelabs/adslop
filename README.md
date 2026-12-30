@@ -172,4 +172,5 @@ npm test
 - 컨테이너: `adslop`(`127.0.0.1:8110`)과 자기만의 Cloudflare 터널 `adslop-tunnel`(설정 `~/adslop/tunnel`). 서버 접속은 `ssh hashchat-win`. **`hashchat-*`, `hashrush`, `hash-seoul`은 다른 서비스다. 건드리지 않는다.**
 - 통계는 `/stats`. 비밀번호는 서버의 `~/adslop/app.env`에 있는 `STATS_KEY`(저장소나 대화에 적지 않는다). 방문 기록은 `~/adslop/data`.
 - Cloudflare는 브라우저로 나가는 페이지에 자기 분석 스크립트를 끼워 넣는다(`curl`로는 안 보인다). 우리 보안 설정이 막은 이 실패를 게임 고장으로 보지 않게 `frame.js`가 거른다. **올린 뒤에는 공개 주소에서 브라우저로 게임이 시작되는지 본다. 로컬에서는 이런 문제가 안 보인다.**
+- 홈 화면에 추가: 아이콘과 `manifest.json`은 `site/assets/app`, 카드와 안내는 `site/index.html`의 `adder`. 안드로이드 크롬은 자체 설치 창이 뜨고, 아이폰은 순서를 글로 알려 주고, Threads 같은 앱 안에서는 먼저 Safari나 Chrome으로 열게 한다(`?add=1`이면 카드가 바로 뜬다). 아이콘으로 들어온 사람은 통계의 유입 경로에 `home`으로 나온다.
 - 내리기: `ssh hashchat-win 'docker stop adslop'`
