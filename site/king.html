@@ -416,7 +416,7 @@ let filmKind='tall';
 function setFilm(){if(!FILM){intro=-1;return}filmKind=shape();const u=`/assets/king/open_${filmKind}`;film.poster=`${u}.webp?v=${FILM.v}`;film.src=`${u}.mp4?v=${FILM.v}`;film.style.display='block';fitFilm()}
 function playFilm(){if(intro<0)return;const p=film.play();if(p)p.catch(e=>{if(e.name!=='AbortError')endFilm(0)})}   // AbortError: it was only held while it loaded (frame.js)
 // for the home page's feed (frame.js): start over, played by itself, film and all, or by the player. A film that is running goes on when the player takes over
-function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(self||intro<0){start(0);arrive=rush=0}if(self){icue=0;intro=0;film.style.opacity=1;setFilm();playFilm()}}
+function feed(self,l=0){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(l){level=l;arrive=rush=0;return replay()}if(self||intro<0){start(0);arrive=rush=0}if(self){icue=0;intro=0;film.style.opacity=1;setFilm();playFilm()}}
 // start this round over, without the opening (again.js)
 function replay(){endFilm(0);start(level)}
 function endFilm(seen=1){if(intro<0)return;intro=-1;arrive=1;rush=seen?360:0;film.style.opacity=0;setTimeout(()=>{film.pause();film.removeAttribute('src');film.style.display='none'},280)}

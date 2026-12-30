@@ -90,8 +90,8 @@ const STAGE=[{s:.86,o:6,m:1},{s:.75,o:6,m:1},{s:.68,o:6,m:2},{s:.62,o:6,m:2},{s:
 const START=[['s',10.3],['s',9.1],['o',7.6],['s',6.2],['s',5],['s',3.8],['s',2.6],['o',.8]],O_FIRST=5;
 // LAST: once every tower is powered up this lot comes out within LAST_T seconds, and nobody after it
 const LAST='osososssssss',LAST_T=4.4;
-// enemies have TOUGH times their own health from the very start (more of them alone would only mean more coins); with the last towers it goes up by HP_UP a tower
-const TOUGH=1.1,HP_UP=.1,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
+// enemies have TOUGH times their own health (more of them alone would only mean more coins), less before the first two towers stand (EASY: people new to it lost within half a minute); with the last towers it goes up by HP_UP a tower
+const EASY=[.9,1],TOUGH=1.1,HP_UP=.12,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
 function pathAt(d){for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L||i===PATH.length-1){const k=Math.max(0,Math.min(1,d/L));return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],b[1]-a[1])]}d-=L}}
@@ -104,7 +104,7 @@ class Castle{
   for(const[k,d]of START)this.spawn(k,d);this.ev.length=0}
  get stage(){return this.towers.length}
  open(q){return!q.done}
- spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*Math.max(TOUGH,1+HP_UP*(this.stage-4));
+ spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*(EASY[this.stage]||Math.max(TOUGH,1+HP_UP*(this.stage-4)));
   // ogres keep to the two sides of the path in turn, so they don't walk through each other
   this.foes.push({id:this.id++,k,d,x,z,f,hp,max:hp,lane:k==='o'?(this.ogres++%2?1:-1)*(.5+Math.random()*.2):(Math.random()-.5)*1.3,hit:0});this.ev.push({k:'spawn'})}
  walk(o,dx,dz,dt){let x=o.x+dx*SPEED*dt,z=o.z+dz*SPEED*dt;x=Math.max(-11.5,Math.min(5.2,x));z=Math.max(-6,Math.min(6.4,z));
