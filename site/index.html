@@ -62,7 +62,8 @@ button{cursor:pointer}
 #strip{position:absolute;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);border:0;border-top:2px solid rgba(255,255,255,.22);background:rgba(20,23,32,.74);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;transition:background .2s}
 #strip svg{flex:none}#strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#strip .out,.locked #strip .nx{display:none}.locked #strip .out{display:inline}
 .locked #strip{pointer-events:auto;background:var(--night);border-color:#464e62;font-size:20px}
-#redo{display:none;z-index:2;bottom:calc(5px + env(safe-area-inset-bottom));inset-inline-end:10px;background:#2c3446}.locked #redo{display:block}#redo span{bottom:58px}.locked #strip{padding-inline:62px}   /* at the end of the strip, outside the game */
+#redo{display:none;z-index:2;bottom:calc(5px + env(safe-area-inset-bottom));inset-inline-end:10px;background:#2c3446}.locked #redo{display:block}.locked #strip{padding-inline:62px}   /* at the end of the strip, outside the game */
+#home .redoBox{position:absolute;bottom:var(--strip);z-index:2}
 .last #strip{visibility:hidden}   /* let go, a touch falls through to the next game below it: a swipe scrolls, a tap goes there */
 #home:not(.locked) #strip svg{animation:hop 1.8s ease-in-out infinite}@keyframes hop{0%,55%,100%{translate:0 0}75%{translate:0 -6px}}@media(pointer:fine){#home:not(.locked) #strip svg{rotate:180deg}}
 /* (what is in the slots moves, not the slots: the scroll would snap to them on the way) until the visitor has swiped once, the feed lifts a little to show that there is more below */
@@ -100,7 +101,7 @@ h2{font:700 21px/1.35 var(--body);letter-spacing:-.015em;margin:0}
 #play{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center}
 .bar{width:100%;max-width:520px;display:flex;align-items:center;gap:8px;padding:8px 10px;color:#fff}
 .bar button{border:0;background:#2c4150;color:#fff;border-radius:9px;min-height:44px;padding:0 14px;font-weight:700}
-.bar #again{position:relative;flex:none;z-index:1;padding:0;border-radius:50%}#again span{top:50px}
+.bar #again{position:relative;flex:none;z-index:1;padding:0;border-radius:50%}
 .bar div{flex:1;text-align:center;font-weight:700;font-size:15px;line-height:1.3}
 #stage{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
 #game{touch-action:none;display:block;user-select:none;-webkit-user-select:none}
@@ -399,7 +400,7 @@ feed.addEventListener('animationend',e=>{if(e.animationName==='nudge')feed.class
 
 const about=(s,l=0)=>({k:s.k,l,m:s.m});
 // how many seconds the player had played when they moved on from a game that was not over
-function gone(){const s=mine;if(!s||s.wait||s.done||s.left)return;s.left=true;track('leave',about(s,Math.min(999,Math.round((s.sec+(locked?performance.now()-s.since:0))/1000))))}
+function gone(){const s=mine;if(!s||s.wait||s.done||s.left)return;s.left=true;track('leave',about(s,Math.min(999,Math.round((s.sec+(locked&&!redo.open?performance.now()-s.since:0))/1000))))}
 function tap(s,e={}){if(!s.k){track('none');return go('find')}
  if(s!==mine){gone();shut(mine);if(demo!==s)shut(demo);demo=null;mine=s;s.sec=0;s.done=s.left=false;s.wait=true;open(s);if(s.ready)hand(s);else s.el.classList.add('wait')}
  else if(s.over){const r=s.hit.getBoundingClientRect(),n=e.detail;run(s).press(n?(e.clientX-r.left)/r.width:-1,n?(e.clientY-r.top)/r.height:-1)}
@@ -408,12 +409,13 @@ function tap(s,e={}){if(!s.k){track('none');return go('find')}
 function hand(s){s.wait=false;s.since=performance.now();s.el.classList.remove('wait');s.el.classList.add('live');run(s).play();track('start',about(s))}
 function lock(s){clearTimeout(timer);locked=true;films();s.since=performance.now();feed.scrollTo({top:at*pitch,behavior:'instant'});$('home').classList.add('locked');s.el.classList.remove('held');s.frame.focus();
  if(!own)history[view==='home'?'pushState':'replaceState']({v:'lock'},'');view='home'}
-function unlock(back=true){if(!locked)return;const s=mine;locked=false;s.sec+=performance.now()-s.since;$('home').classList.remove('locked');
+function unlock(back=true){if(!locked)return;const s=mine;locked=false;if(!redo.open)s.sec+=performance.now()-s.since;redo.close();$('home').classList.remove('locked');
  if(s.wait){s.el.classList.remove('wait');s.wait=false;mine=null;demo=s}   // let go before it had loaded: it may play by itself
  else if(!s.over){run(s).pause();s.el.classList.add('held')}
  films();feed.focus({preventScroll:true});if(back){own=true;history.back()}}
-// the round over from its start: held down, not tapped (again.js)
-redoButton($('redo'),()=>{const s=mine;if(!locked||!s||s.wait)return;clearTimeout(s.out);s.done=s.left=false;s.sec=0;s.since=performance.now();run(s).again();track('start',about(s))});
+// the round over from its start: the game is held and asks first (again.js)
+const redo=redoButton($('redo'),{box:$('home'),can:()=>locked&&mine&&!mine.wait&&!mine.over,hold(){mine.sec+=performance.now()-mine.since;run(mine).pause()},go(){mine.since=performance.now();run(mine).go();mine.frame.focus()},
+ run(){const s=mine;s.done=s.left=false;s.sec=0;s.since=performance.now();run(s).again();track('start',about(s))}});
 $('strip').onclick=()=>locked?unlock():step(1);$('up').onclick=()=>step(-1);$('down').onclick=()=>step(1);$('none').onclick=()=>{track('none');go('find')};
 addEventListener('message',e=>{const s=slots.find(s=>s.frame&&s.frame.contentWindow===e.source),d=e.data?.adslop;if(!s)return;
  if(d==='ready'&&!s.ready){s.ready=true;if(s===mine)return hand(s);const g=run(s);if(s.film){g.demo();g.pause();return}g.demo();setTimeout(()=>{if(s.ready)s.el.classList.add('live')},60);if(slots[at]!==s||view!=='home'||document.hidden)g.pause();return}
@@ -423,7 +425,7 @@ addEventListener('message',e=>{const s=slots.find(s=>s.frame&&s.frame.contentWin
  if(d==='win'||d==='lose'){s.done=true;track(d,about(s,Number.isInteger(e.data.l)?e.data.l:0))}
  // the end card stays on the screen for a moment, then the feed is let go with the card still showing: its buttons work there too
  if(d==='end'){clearTimeout(s.out);s.over=e.data.on;s.el.classList.toggle('over',s.over);if(s.over)s.out=setTimeout(unlock,900);else{s.done=s.left=false;s.sec=0;track('start',about(s))}}});
-addEventListener('visibilitychange',()=>{films();const s=locked?mine:demo,g=run(s);if(!g)return;if(locked){if(document.hidden)s.sec+=performance.now()-s.since;s.since=performance.now()}if(document.hidden)g.pause();else if(locked||slots[at]===s&&view==='home'&&!s.film)g.go()});
+addEventListener('visibilitychange',()=>{films();const s=locked?mine:demo,g=run(s);if(!g||redo.open)return;if(locked){if(document.hidden)s.sec+=performance.now()-s.since;s.since=performance.now()}if(document.hidden)g.pause();else if(locked||slots[at]===s&&view==='home'&&!s.film)g.go()});
 addEventListener('pagehide',gone);
 
 // a mouse and a keyboard. One push of the wheel or the trackpad is one game: a trackpad goes on sending smaller and smaller steps after the fingers have left, only a growing one is a new push
@@ -439,7 +441,7 @@ let madeUrl=null;
 // A fresh iframe each time: pointing the old one at a new address adds a step to the browser history, and then leaving takes two presses.
 function load(url){const old=$('frame'),f=old.cloneNode(false);f.removeAttribute('src');if(url)f.src=url;old.replaceWith(f)}
 const only=v=>{for(const x of['home','find','play'])$(x).hidden=x!==v;document.body.classList.toggle('night',v==='home')};
-function paint(v){view=v;only(v);if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='home'){size();soon()}else{run(demo)?.pause();films()}}
+function paint(v){view=v;only(v);again.close();if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='home'){size();soon()}else{run(demo)?.pause();films()}}
 function go(v){if(v===view)return;history.pushState({v},'');paint(v);scrollTo(0,0)}
 history.replaceState({v:'home'},'');
 // letting go steps back over the lock's own entry (own), so that no dead step is left for the back button
@@ -459,11 +461,11 @@ function play(made){go('play');$('result').hidden=true;$('game').hidden=made;$('
 function playMade(url,note){cur=null;madeUrl=url;play(true);$('hint').textContent=note||tr('made');load(url);$('frame').focus();track('start')}
 function fit(){if(!cur)return;const r=$('stage').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,3);scale=Math.min(r.width/W,r.height/H);canvas.style.width=W*scale+'px';canvas.style.height=H*scale+'px';canvas.width=W*scale*d;canvas.height=H*scale*d;ctx.setTransform(scale*d,0,0,scale*d,0,0)}
 addEventListener('resize',fit);
-function tick(t){const dt=Math.min(.033,(t-last)/1000);last=t;if(cur&&dt>0){cur.update(dt);cur.draw(ctx,dt);if(cur.state!=='play'&&!shown){shown=true;const g=cur;setTimeout(()=>g===cur&&finish(),650)}}requestAnimationFrame(tick)}
+function tick(t){const dt=Math.min(.033,(t-last)/1000);last=t;if(cur&&dt>0&&!again.open){cur.update(dt);cur.draw(ctx,dt);if(cur.state!=='play'&&!shown){shown=true;const g=cur;setTimeout(()=>g===cur&&finish(),650)}}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
-function finish(){const win=cur.state==='win';$('rt').textContent=tr(win?'rtWin':'rtLose');$('rp').textContent=cur.msg;$('next').textContent=tr(win?'next':'retry');$('result').hidden=false;track(cur.state,{k:kind,l:level})}
+function finish(){again.close();const win=cur.state==='win';$('rt').textContent=tr(win?'rtWin':'rtLose');$('rp').textContent=cur.msg;$('next').textContent=tr(win?'next':'retry');$('result').hidden=false;track(cur.state,{k:kind,l:level})}
 $('next').onclick=()=>start(kind,cur.state==='win'?level+1:level);
-redoButton($('again'),()=>{if(madeUrl)load(madeUrl);else start(kind,level)});$('back').onclick=$('other').onclick=leave;
+const again=redoButton($('again'),{box:$('play'),can:()=>$('result').hidden,hold(){},go(){last=performance.now()},run(){if(madeUrl)load(madeUrl);else start(kind,level)}});$('back').onclick=$('other').onclick=leave;
 const place=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch{}cur?.down?.(...place(e))});
 canvas.addEventListener('pointermove',e=>cur?.move?.(...place(e)));

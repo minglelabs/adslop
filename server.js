@@ -5,10 +5,10 @@ const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'e
 const MAPS={shooter:['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리','망루길','해골길','기둥 다리','끊어진 길','얼음 성벽','울타리 정원','황금 벽'],wool:['','','언덕길','바다']};   // of the cannon game, and the boards of the wool game with a slot of their own on the home page
 const MAX_LOG=100*1024*1024,NAMES=new Set(['visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail','leave']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart','gear']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',gear:'톱니바퀴 원시인',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
-// every page of site/ with again.js (the button that starts a round over) on top, and each game page once more with frame.js on top for the home page's feed (?feed=1)
+// again.js (the button that starts a round over) goes on top of every page of site/, and frame.js (holds a game, lets it go) on top of every game page. In the home page's feed (?feed=1) a game has no button of its own
 let page;const pages={},feeds={};
 const load=()=>{const read=f=>fs.readFileSync(path.join(__dirname,'site',f)),frame=read('frame.js'),top=(p,js)=>Buffer.from(p.toString().replace('<head>',()=>`<head><script>${js}</script>`)),again=read('again.js');page=top(read('index.html'),again);
-  for(const k of GAMES)if(fs.existsSync(path.join(__dirname,'site',k+'.html'))){const p=read(k+'.html');pages[k]=top(p,again);feeds[k]=top(p,frame)}};load();
+  for(const k of GAMES)if(fs.existsSync(path.join(__dirname,'site',k+'.html'))){const p=read(k+'.html');pages[k]=top(p,frame+'\n'+again);feeds[k]=top(p,frame)}};load();
 // a page edited while the server runs is served on the next reload, without a restart
 {let t;fs.watch(path.join(__dirname,'site'),()=>{clearTimeout(t);t=setTimeout(()=>{try{load()}catch(e){console.error('reload',e.message)}},300)}).on('error',()=>{}).unref()}
 // What a visitor sent stays in memory for 15 minutes so a game can be built from it.
