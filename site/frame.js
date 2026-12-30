@@ -5,6 +5,8 @@
    feed(false) runs inside the player's tap, so it is the place to switch the sound on. An opening that is already running just goes on.
    A game page opened on its own (solo, without ?feed=1) only uses adslop.pause() and go(), for the button that starts a round over (again.js). */
 (()=>{
+// Cloudflare puts a script of its own into every page it passes on to a browser. A game page may not load it, and that failure must not look like a broken game (the pages report every failed load, and the feed then closes them)
+addEventListener('error',e=>{if(/(^|\.)cloudflareinsights\.com$/.test((()=>{try{return new URL(e.target.src).hostname}catch{return''}})()))e.stopImmediatePropagation()},true);
 const W=window,root=document.documentElement,solo=W.parent===W||!/[?&]feed=1/.test(location.search);
 if(!solo)root.classList.add('feed','demo');
 const own=n=>W[n].bind(W),raf=own('requestAnimationFrame'),caf=own('cancelAnimationFrame'),set=own('setTimeout'),clear=own('clearTimeout'),real=performance.now.bind(performance);
