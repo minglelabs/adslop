@@ -433,6 +433,7 @@ slots.push({v:'ask',name:tr('lost')});
 // the first moment of each game in three shapes, shown until the game itself is there: a tall phone, a phone with the browser's bars, a wide window
 // the slots whose ad video this server has (data/ads/feed; server.js fills the list in). The ad is what the feed shows; a slot without one shows its game playing by itself
 const FILMS=new Set([]/*films*/);
+const film=(v,x)=>`/ads/${v}.${x}?v=2`;   // browsers keep a film for a day: when one of them changes, the number goes up
 const feed=$('feed'),picture=(v,shape)=>`/assets/feed/${v}_${shape}.webp?v=2`;
 let view='home',at=0,goal=0,flew=0,pitch=1,shape='tall',locked=false,own=false,timer=0,dragged=false;
 let mine=null,demo=null;   // the slot whose game the player has started (standing still while the feed is let go) and the one that plays by itself. No other game is loaded
@@ -448,11 +449,11 @@ function shut(s){if(!s)return;if(s.frame){try{s.frame.contentWindow.adslop.drop(
 let look=0;   // an ad counts as seen once it has been on the screen for a second (once per visit)
 function mark(i){clearTimeout(look);{const s=slots[i];if(s.k&&!s.seen)look=setTimeout(()=>{if(slots[at]===s&&view==='home'&&!document.hidden){s.seen=true;track('seen',about(s))}},1000)}
  slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('home').classList.toggle('last',i===slots.length-1);{const n=slots[i+1];$('nx').textContent=n?n.k?tr('nextGame')+': '+n.name:n.name:''}$('privacyShort').hidden=!counting||i>0||q.get('add')==='1';$('home').classList.toggle('told',!$('privacyShort').hidden);if(typeof adder!=='undefined')adder.show();
- slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=s.film?`/ads/${s.v}.jpg`:picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}});films()}
+ slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=s.film?film(s.v,'jpg'):picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}});films()}
 function fitFilm(s){const v=s.vid,w=v.videoWidth,h=v.videoHeight,W=feed.clientWidth,H=pitch;if(w)v.style.transform=`scale(${Math.min(1.2,Math.max(W/w,H/h)/Math.min(W/w,H/h))})`}
 // only the ad in the middle runs, from its first moment; its neighbours are loaded, the others are not
 function films(){slots.forEach((s,i)=>{const v=s.vid;if(!v)return;const near=Math.abs(i-at)<2;
- if(near&&!v.getAttribute('src'))v.src=`/ads/${s.v}.mp4`;else if(!near&&v.getAttribute('src')){v.removeAttribute('src');v.load()}
+ if(near&&!v.getAttribute('src'))v.src=film(s.v,'mp4');else if(!near&&v.getAttribute('src')){v.removeAttribute('src');v.load()}
  if(i===at&&view==='home'&&!locked&&s!==mine&&!document.hidden&&!calm){if(v.paused)v.play().catch(()=>{})}else{v.pause();if(i!==at&&near&&v.currentTime)v.currentTime=0}})}
 function size(){const strip=$('strip').offsetHeight,sh=$('home').clientHeight-strip,r=$('home').clientWidth/sh;pitch=sh;shape=r<.565?'tall':r<1.1?'mid':'wide';
  $('home').style.setProperty('--sh',sh+'px');$('home').style.setProperty('--strip',strip+'px');mark(at);for(const s of slots)if(s.film)fitFilm(s);feed.scrollTo({top:at*pitch,behavior:'instant'})}
@@ -625,7 +626,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
    won: {slot:[seconds of the best round of each level beaten, first to last]}, kept on this device. A game is finished when all its levels are; its record is the sum.
    The server (ranks.js) only learns of a record when the player puts a name to it. */
 window.prize=(()=>{
-const games=slots.filter(s=>s.k),M=games.length,LV=v=>LEVELS[v][0],img=s=>s.film?`/ads/${s.v}.jpg`:picture(s.v,'tall');
+const games=slots.filter(s=>s.k),M=games.length,LV=v=>LEVELS[v][0],img=s=>s.film?film(s.v,'jpg'):picture(s.v,'tall');
 const read=k=>{try{const o=JSON.parse(store.get(k));return o&&typeof o==='object'?o:{}}catch{return{}}};
 let won={};{const o=read('adslop-won');for(const s of games)if(Array.isArray(o[s.v])){const t=o[s.v].filter(x=>x>0).slice(0,LV(s.v));if(t.length)won[s.v]=t}}
 const keep=()=>store.set('adslop-won',JSON.stringify(won));

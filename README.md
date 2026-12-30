@@ -63,7 +63,7 @@ SNS 게임 광고에서 본 "그 게임"을 설치·광고 없이 모바일 웹�
 3. `server.js`: `GAMES`와 `NAME`(대포나 털실 게임의 맵이면 `MAPS`).
 4. 서버를 켠 채 `node tools/art/feed/stills.mjs <키>`: 첫 장면 사진 세 장(긴 폰, 주소창이 보이는 폰, 넓은 창)을 `site/assets/feed`에 만듭니다. 있던 사진을 바꾸면 `picture`의 `?v=`를 올립니다.
 
-광고 영상은 남의 저작물이라 저장소에 올리지 않습니다(`data/`는 git에서 제외). 원본을 `data/ads/<칸 이름>.mp4`에 두고 `sh tools/art/feed/ads.sh <칸 이름>`을 돌리면 `data/ads/feed`에 폰용 영상과 첫 장면이 생기고, 새로고침하면 그 칸이 광고로 바뀝니다. 서버가 `/ads/<칸 이름>.mp4`로 내보내고, 있는 영상 목록을 홈에 넣어 줍니다(`FILMS`).
+**실제 사람의 얼굴이 나오는 장면은 넣지 않습니다.** 새 영상은 처음부터 끝까지 훑어보고, 사람이 나오면 `ads.sh`의 `person()`에 자를 시간과 부분을 적습니다. 광고 영상은 남의 저작물이라 저장소에 올리지 않습니다(`data/`는 git에서 제외). 원본을 `data/ads/<칸 이름>.mp4`에 두고 `sh tools/art/feed/ads.sh <칸 이름>`을 돌리면 `data/ads/feed`에 폰용 영상과 첫 장면이 생기고, 새로고침하면 그 칸이 광고로 바뀝니다. 서버가 `/ads/<칸 이름>.mp4`로 내보내고, 있는 영상 목록을 홈에 넣어 줍니다(`FILMS`).
 
 ## 난이도
 
@@ -176,7 +176,7 @@ npm test
 주소는 https://adslop.minglelabs.app (`adslope.minglelabs.app`도 같은 곳). 사용자의 윈도 컴퓨터(WSL의 Docker)에서 돌고, 해시챗과 같은 기계다. 추가 요금은 없다.
 
 - 올리기: main에 머지한 뒤 `scripts/deploy.sh`. 이미지를 만들어 바꿔 끼우고 `/health`가 안 뜨면 앞 버전으로 되돌린다. 로컬 서버(4173)와 달리 **머지만으로는 바뀌지 않는다.**
-- 광고 영상은 저장소에 없으므로 따로 보낸다: `scripts/deploy.sh films`(`data/ads/feed` 전체). 영상은 하루 동안 저장(캐시)되니 같은 이름으로 바꾸면 늦게 바뀐다.
+- 광고 영상은 저장소에 없으므로 따로 보낸다: `scripts/deploy.sh films`(`data/ads/feed` 전체) 또는 `scripts/deploy.sh films army keg`(그 칸만). 영상은 하루 동안 저장(캐시)되니, 바꾸면 `site/index.html`의 `film`에 있는 `?v=` 숫자를 올린다.
 - 컨테이너: `adslop`(`127.0.0.1:8110`)과 자기만의 Cloudflare 터널 `adslop-tunnel`(설정 `~/adslop/tunnel`). 서버 접속은 `ssh hashchat-win`. **`hashchat-*`, `hashrush`, `hash-seoul`은 다른 서비스다. 건드리지 않는다.**
 - 통계는 `/stats`. 비밀번호는 서버의 `~/adslop/app.env`에 있는 `STATS_KEY`(저장소나 대화에 적지 않는다). 방문 기록은 `~/adslop/data`.
 - Cloudflare는 브라우저로 나가는 페이지에 자기 분석 스크립트를 끼워 넣는다(`curl`로는 안 보인다). 우리 보안 설정이 막은 이 실패를 게임 고장으로 보지 않게 `frame.js`가 거른다. **올린 뒤에는 공개 주소에서 브라우저로 게임이 시작되는지 본다. 로컬에서는 이런 문제가 안 보인다.**

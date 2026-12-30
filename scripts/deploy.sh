@@ -1,8 +1,8 @@
 #!/bin/bash
 # Puts origin/main on the Windows server (README "공개 서버"): scripts/deploy.sh. HashChat's containers on the same machine are never touched.
-# The ad films are not in the repository: scripts/deploy.sh films copies data/ads/feed there.
+# The ad films are not in the repository: scripts/deploy.sh films [slot …] copies data/ads/feed (or only those slots) there.
 set -euo pipefail; cd "$(dirname "$0")/.."; H=${ADSLOP_HOST:-hashchat-win}
-if [ "${1:-}" = films ]; then tar -C data/ads -cf - feed | ssh "$H" 'mkdir -p ~/adslop/data/ads && tar -C ~/adslop/data/ads -xf - && chmod -R a+rX ~/adslop/data/ads && ls ~/adslop/data/ads/feed/*.mp4 | wc -l'; exit; fi
+if [ "${1:-}" = films ]; then shift; F=feed; [ $# -gt 0 ] && F=$(for v; do echo feed/$v.mp4 feed/$v.jpg; done); tar -C data/ads -cf - $F | ssh "$H" 'mkdir -p ~/adslop/data/ads && tar -C ~/adslop/data/ads -xf - && chmod -R a+rX ~/adslop/data/ads && ls ~/adslop/data/ads/feed/*.mp4 | wc -l'; exit; fi
 git fetch -q origin; C=$(git rev-parse --short origin/main)
 git archive origin/main Dockerfile package.json package-lock.json server.js match.js make.js ranks.js site | ssh "$H" "set -e; umask 022; rm -rf ~/adslop/src; mkdir -p ~/adslop/src ~/adslop/data; tar -C ~/adslop/src -xf -; cd ~/adslop
  [ -f app.env ] || { umask 077; echo \"STATS_KEY=\$(head -c 18 /dev/urandom | base64 | tr -d '/+=')\" > app.env; umask 022; }
