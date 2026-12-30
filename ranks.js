@@ -21,13 +21,16 @@ module.exports=(dir,levels)=>{
  const list=v=>sorted[v]||=Object.entries(D.games[v]||{}).sort((a,b)=>better(a[1],b[1]));
  const show=(v,p)=>{const A=list(v),i=A.findIndex(x=>x[0]===p),row=(x,i)=>({at:i+1,n:x[1].n,l:x[1].l,t:x[1].t,me:x[0]===p||undefined});
   return{count:A.length,top:A.slice(0,TOP).map(row),me:i<0?null:row(A[i],i)}};
+ // where a record would stand, with the rows around it, before or after a name is put to it. Whoever had the same time first stays ahead
+ const would=(v,p,r)=>{const A=list(v).filter(x=>x[0]!==p).map(x=>x[1]);let i=A.findIndex(x=>better(r,x)<0);if(i<0)i=A.length;
+  A.splice(i,0,{n:'',...r,me:true});const row=(x,j)=>({at:j+1,n:x.n,l:x.l,t:x.t,me:x.me});return{at:i+1,of:A.length,board:A.map(row).filter(x=>x.at<=8||Math.abs(x.at-i-1)<=5)}};
  const day=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
  const hall=p=>({count:Object.keys(D.hall).length,top:Object.entries(D.hall).sort((a,b)=>a[1].no-b[1].no).slice(0,500).map(([k,h])=>({no:h.no,n:h.n,t:h.t,d:h.d,me:k===p||undefined}))});
  const short=p=>crypto.createHash('sha256').update(p).digest('hex').slice(0,16);
  return{flush,
   // what a request asks for; {error} says why not
   handle(url,a){const p=who(a?.p);if(!p)return null;
-   if(url==='/rank')return levels[a.v]?show(a.v,p):null;
+   if(url==='/rank'){if(!levels[a.v])return null;const r=a.t&&times(a.v,a.t);return{...show(a.v,p),...(r?would(a.v,p,r):{})}}
    if(url==='/rank/add'){const r=times(a.v,a.t);if(!r)return null;const n=clean(a.n);if(!n)return{error:'name'};
     const G=D.games[a.v]||={},old=G[p];if(!old&&Object.keys(G).length>=MAX){const last=list(a.v).at(-1);if(better(r,last[1])>=0)return{error:'full'};delete G[last[0]]}
     G[p]=old&&better(old,r)<=0?{...old,n}:{n,...r,d:day()};delete sorted[a.v];save();return show(a.v,p)}
