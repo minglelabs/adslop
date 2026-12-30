@@ -300,6 +300,17 @@ const arrowG=new THREE.Group();scene.add(arrowG);{const c=mesh(G.cone,mats.arrow
 
 /* Sound after the first touch */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+// a blow: a body whose pitch drops fast, a dull knock of low noise at its start, both driven hard so that a phone's small speaker still gives the weight. No hiss: a hit must sound like a fist, not like frying (the owner's wish)
+// f0 -> f1: pitch at the start and the end; d: seconds; k: share of the knock; lp: Hz above which the knock is cut; drive
+const BLOW={hit:{f0:560,f1:190,d:.1,k:1,lp:1300,drive:2.6},die:{f0:760,f1:150,d:.19,k:1.5,lp:1900,drive:3.6},big:{f0:480,f1:62,d:.48,k:1.6,lp:1200,drive:4}};
+function blowWave(B,rate){const n=Math.floor(rate*B.d),a=new Float32Array(n),c=1-Math.exp(-6.283*B.lp/rate);let ph=0,l1=0,l2=0,top=0;
+ for(let i=0;i<n;i++){const t=i/rate,q=t/B.d,f=B.f1+(B.f0-B.f1)*Math.exp(-q*7);ph+=6.283*f/rate;l1+=c*(Math.random()*2-1-l1);l2+=c*(l1-l2);
+  a[i]=Math.tanh((Math.sin(ph)*Math.exp(-q*3.6)+l2*3*B.k*Math.exp(-t/.022))*B.drive)*Math.min(1,t/.0015)*Math.min(1,(1-q)*5);top=Math.max(top,Math.abs(a[i]))}
+ for(let i=0;i<n;i++)a[i]/=top;return a}
+const blows={},blowT={};
+function blow(kind,v,gap=.05){if(!ac||ac.currentTime-(blowT[kind]??-1)<gap)return;blowT[kind]=ac.currentTime;
+ const b=blows[kind]||=[0,1,2].map(()=>{const w=blowWave(BLOW[kind],ac.sampleRate),b=ac.createBuffer(1,w.length,ac.sampleRate);b.copyToChannel(w,0);return b}),s=ac.createBufferSource(),g=ac.createGain();
+ s.buffer=b[Math.random()*3|0];s.playbackRate.value=rnd(.9,1.12);g.gain.value=v*rnd(.85,1);s.connect(g).connect(out);s.start()}
 function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
 let coinSnd=0;
@@ -354,9 +365,9 @@ const advance=(()=>{const S=1/120;let left=0;return(g,dt)=>{left=left*.98+dt;con
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);advance(g,dt)}
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
-   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
-  if(e.k==='hit'){const v=foeV.get(e.f.id);if(v)v.flash=.09;burst(e.f.x,.8,e.f.z,3,mats.spark,2.5,.1,.3,2);noise(.05,.04,2500)}
-  if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);noise(e.f.k==='o'?.2:.09,.12,500);if(e.f.k==='o'){shake=.25;sfx(120,.25,'sine',.1,.5)}}
+   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
+  if(e.k==='hit'){const v=foeV.get(e.f.id);if(v)v.flash=.09;burst(e.f.x,.8,e.f.z,3,mats.spark,2.5,.1,.3,2);blow('hit',.11,.06)}
+  if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);if(e.f.k==='o'){shake=.25;blow('big',.42,0)}else blow('die',.24,.045)}
   if(e.k==='drop')coinFx.set(e.d.id,{fx:e.fx,fz:e.fz,t:0});
   if(e.k==='coin'){if(coinSnd<=0){sfx(rnd(1300,1500),.05,'sine',.03,1.2);coinSnd=.03}}
   if(e.k==='pay'){const v=padV.get(e.q.id);v.pulse=1;for(let i=0;i<Math.min(3,e.n);i++)flying.push({from:V(p.x+rnd(-.3,.3),1.4,p.z+rnd(-.3,.3)),to:V(e.q.x,.1,e.q.z),t:-i*.04});if(coinSnd<=0){sfx(rnd(900,1100),.03,'square',.015);coinSnd=.04}}
