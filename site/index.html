@@ -528,7 +528,7 @@ function unlock(back=true){if(!locked)return;const s=mine;locked=false;if(!redo.
  films();feed.focus({preventScroll:true});if(back){own=true;history.back()}}
 // the round over from its start: the game is held and asks first (again.js)
 const redo=redoButton($('redo'),{box:$('home'),can:()=>locked&&mine&&!mine.wait&&!mine.over,hold(){mine.sec+=performance.now()-mine.since;run(mine).pause()},go(){mine.since=performance.now();run(mine).go();mine.frame.focus()},
- run(){const s=mine;s.done=s.left=false;s.sec=0;s.since=performance.now();run(s).again();track('start',about(s))}});
+ run(){const s=mine;if(!s.done&&!s.left)track('leave',about(s,Math.min(999,Math.round(s.sec/1000))));s.done=s.left=false;s.sec=0;s.since=performance.now();run(s).again();track('start',about(s))}});
 $('strip').onclick=()=>locked?unlock():step(1);$('up').onclick=()=>step(-1);$('down').onclick=()=>step(1);$('none').onclick=()=>{track('none');go('find')};
 addEventListener('message',e=>{const s=slots.find(s=>s.frame&&s.frame.contentWindow===e.source),d=e.data?.adslop;if(!s)return;
  if(d==='ready'&&!s.ready){s.ready=true;if(s===mine)return hand(s);const g=run(s);if(s.film){g.demo();g.pause();return}g.demo();setTimeout(()=>{if(s.ready)s.el.classList.add('live')},60);if(slots[at]!==s||view!=='home'||document.hidden)g.pause();return}
