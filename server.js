@@ -60,6 +60,8 @@ function statsPage(s,wanted){
 <h2>첫 방문일별 (한국 시간)</h2><div><table>${head}${rows(s.days)}</table></div>
 <h2>게임별</h2><p>"넘김"은 하던 판을 끝내지 않고 다른 게임으로 갔거나 닫은 횟수, "몇 초"는 그때까지 한 시간의 중간값입니다.</p><div><table><tr><th><th>시작<th>승리<th>패배<th>넘김<th>몇 초${Object.entries(s.games).sort((a,b)=>b[1].start-a[1].start).map(([k,g])=>{const[n,m]=k.split('.');return`<tr><th>${NAME[n]}${m?' · '+MAPS[n][m-1]:''}<td>${g.start}<td>${g.win}<td>${g.lose}<td>${g.leave}<td>${g.sec.length?g.sec.sort((a,b)=>a-b)[g.sec.length>>1]+'초':'-'}`}).join('')}</table></div></html>`}
 
+// the visitor's address. Behind the Cloudflare tunnel every request comes from the tunnel itself, and Cloudflare writes the real one into this header (the port is not open to anybody else)
+const who=req=>req.headers['cf-connecting-ip']||req.headers['x-real-ip']||req.socket.remoteAddress;
 function allowed(req){
   if(!KEY)return false;
   const given=Buffer.from((req.headers.authorization||'').replace(/^Basic /,''),'base64').toString().replace(/^[^:]*:/,''),h=x=>crypto.createHash('sha256').update(x).digest();
@@ -76,7 +78,7 @@ const server=http.createServer((req,res)=>{
     res.writeHead(r?206:200,{'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes',...h,'Content-Length':b-a+1,...(r?{'Content-Range':`bytes ${a}-${b}/${st.size}`}:{})});
     if(req.method==='HEAD')return res.end();fs.createReadStream(f,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res)});
   if(req.method==='POST'&&url==='/e'){
-    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(hits.get(ip)||0)+1;hits.set(ip,n);
+    const ip=who(req),n=(hits.get(ip)||0)+1;hits.set(ip,n);
     if(n>240){req.resume();return send(429)}
     let body='',big=false;
     req.on('data',d=>{if(body.length+d.length>500)big=true;else body+=d});
@@ -84,7 +86,7 @@ const server=http.createServer((req,res)=>{
       fs.stat(LOG,(_,st)=>{if(st&&st.size>MAX_LOG)return send(507);fs.appendFile(LOG,JSON.stringify(e)+'\n',err=>{if(err)console.error('event write failed',err.code);send(err?500:204)})})});
     return}
   if(req.method==='POST'&&url==='/match'){
-    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(asks.get(ip)||0)+1;asks.set(ip,n);
+    const ip=who(req),n=(asks.get(ip)||0)+1;asks.set(ip,n);
     if(n>20){req.resume();return send(429)}
     const parts=[];let size=0;
     req.on('data',d=>{size+=d.length;if(size<=6e6)parts.push(d)});
@@ -98,7 +100,7 @@ const server=http.createServer((req,res)=>{
       }catch(e){console.error('match failed',e.message);send(500)}});
     return}
   if(req.method==='POST'&&url==='/make'){
-    const ip=req.headers['x-real-ip']||req.socket.remoteAddress,n=(asks.get('m'+ip)||0)+1;asks.set('m'+ip,n);let body='';
+    const ip=who(req),n=(asks.get('m'+ip)||0)+1;asks.set('m'+ip,n);let body='';
     req.on('data',d=>{if(body.length<200)body+=d});
     req.on('end',()=>{const c=recent.get(body);if(!c)return send(404);if(n>3)return send(429);
       const r=maker.begin(c);if(r.error)return send(503);recent.delete(body);send(200,JSON.stringify(r),{'Content-Type':'application/json'})});
@@ -115,7 +117,7 @@ const server=http.createServer((req,res)=>{
   if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
   if(url==='/health')return send(200,'ok');
   // the ads themselves: other people's work, so they live outside the repository (data/ads/feed, made by tools/art/feed/ads.sh). The home page is told which there are
-  const ad=url.match(/^\/ads\/([a-z]+\.(mp4|jpg))$/);if(ad)return file(path.join(DIR,'ads/feed',ad[1]),{'Content-Type':ad[2]==='mp4'?'video/mp4':'image/jpeg','Cache-Control':'no-cache'});
+  const ad=url.match(/^\/ads\/([a-z]+\.(mp4|jpg))$/);if(ad)return file(path.join(DIR,'ads/feed',ad[1]),{'Content-Type':ad[2]==='mp4'?'video/mp4':'image/jpeg','Cache-Control':'public, max-age=86400'});
   if(url==='/'){let have=[];try{have=fs.readdirSync(path.join(DIR,'ads/feed')).filter(f=>/^[a-z]+\.mp4$/.test(f)).map(f=>f.slice(0,-4))}catch{}
     return send(200,page.toString().replace('[]/*films*/',()=>JSON.stringify(have)),{...html,'Cache-Control':'no-cache'})}
   if(url==='/stats'){
