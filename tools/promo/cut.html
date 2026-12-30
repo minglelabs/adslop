@@ -53,7 +53,7 @@ const FAIL=[2,3,3.75,4.5,5.25],STORE=6,FARM=8.5,BUILT=12,{phone:PHONE,tap:TAP,ga
 // the words, the same as the narrator's: from second, to, the words, the look, how high, how large. Every line stays for a second and a half at least
 const SAY=[[0,2,"You’ve seen this ad.",'',300,94],[2,4.5,'It always fails.','',300,108],[4.5,STORE,'On purpose.','red',300,116],[STORE,FARM,'So you download<br>the game…','',320,96],[FARM,BUILT,'and it’s a completely<br>different game.','',390,88],
  [14.7,15.95,'The real ones.','sun',215,104],[16.05,19.15,'Scroll real game ads.','sun',215,92],[19.25,GAME,'Tap one, and<br>you’re playing it.','sun',215,92],[GAME,SAVED,'No download.<br>No sign-up.','sun',225,96],[SAVED,GAMES,'And this time,<br>you save the king.','sun',190,90],
- [GAMES,31,'×99 is really ×99.','sun',225,104],[31,33.5,'No fake fails.<br>No pop-ups.','sun',225,104],[33.5,WALL,'You can<br>actually win.','sun',225,112],[V.all-.05,END,'28 ads.<br>All playable.','sun',960,140]];
+ [GAMES,31,'×99 is really ×99.','sun',225,104],[31,33.5,'No fake fails.<br>No pop-ups.','sun',225,104],[33.5,WALL,'You can<br>actually win.','sun',225,112],[V.all-.05,END,'All game ads.<br>All playable.','sun',960,140]];
 // the pictures: from second, to, folder, first frame, whether it lands with a push
 const CLIP=(d,n=0)=>i=>`${d}/${pad(n+i)}.jpg`;
 const SHOTS=[[0,3,CLIP('ads/king')],[3,3.75,CLIP('ads/pumpkin'),1],[3.75,4.5,CLIP('ads/gear',2),1],[4.5,5.25,CLIP('ads/cart',2),1],[5.25,STORE,CLIP('ads/wool',3),1],[STORE,FARM,()=>'ads/king/0090.jpg'],[FARM,BUILT,()=>'farm.jpg'],[BUILT,PHONE,()=>'r_feed/0000.jpg'],[PHONE,GAME,CLIP('r_feed')],[GAME,GAMES,CLIP('feed',Math.round((GAME-PHONE)*FPS))],
