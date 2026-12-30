@@ -78,8 +78,8 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
 // snow fort map: the bot stocks the corridor, digs out the x99 room, then digs toward x999 and tops up x99 when the open ground runs low; a cannon left where it starts, or played the way the ad's player does, must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Snow,BOT,CX,ROOM}=new Function(s+';return SNOW')(),xl=ROOM.L.pts[0][0],xr=ROOM.R.pts[0][0];
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>null,'lose'],['ad',g=>g.t<8?CX:!g.room.L.out?xl:g.t<27?xr:g.t<33?CX:xr,'lose']]){const g=new Snow();BOT.mid=BOT.left=false;let t=0;
-  while(g.state!=='win'&&g.state!=='lose'&&t<200){const x=g.state==='play'?ctl(g):null;if(x!=null)g.tx=x;g.update(1/60);g.ev.length=0;t+=1/60}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>null,'lose'],['ad',g=>g.t<8?CX:!g.room.L.out?xl:g.t<27?xr:g.t<33?CX:xr,'lose'],['x99 only',g=>g.room.L.out?xl:BOT(g),'lose'],['ten squads dig, then x99 only',g=>!g.room.L.out?BOT(g):(g.sent=g.sent||0,g.room.R.n+g.room.R.walk.length>=10&&(g.sent=1),g.sent?xl:xr),'lose']]){const g=new Snow();BOT.mid=BOT.left=false;let t=0;
+  while(g.state!=='win'&&g.state!=='lose'&&t<300){const x=g.state==='play'?ctl(g):null;if(x!=null)g.tx=x;g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('snow',name,g.state,'t='+t.toFixed(0)+'s','trenches',g.room.L.d.toFixed(1),g.room.R.d.toFixed(1));if(g.state!==want)throw new Error('snow broken')}}
 // siege gorge map: the bot holds with horses and fills the war tower once for each giant; a cannon left in the middle, on the tower only or on the horses only must lose; one full tower must take at least 8000 men; the horde (its front on the field and its head in the road) may never stand still for 5 s
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
