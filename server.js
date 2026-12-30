@@ -78,6 +78,9 @@ function allowed(req){
   return crypto.timingSafeEqual(h(given),h(KEY))}
 
 const ranks=ranking(DIR,levels);
+// how often each ad's game was tried, for everybody to see: {'castle':[won, lost],'shooter.7':[…]}. Read from the log once and kept up to date. Giving up in the middle counts as lost, unless it was within the first 10 seconds
+const tally={},count=e=>{const k=OLD[e.k]||e.k,i=e.n==='win'?0:e.n==='lose'||e.n==='leave'&&e.l>=10?1:-1;if(i<0||!GAMES.has(k))return;(tally[e.m&&MAPS[k]?k+'.'+e.m:k]||=[0,0])[i]++};
+try{for(const l of fs.readFileSync(LOG,'utf8').split('\n'))if(l)try{count(JSON.parse(l))}catch{}}catch{}
 const server=http.createServer((req,res)=>{
   const url=req.url.split('?')[0],send=(c,b='',h={})=>{res.writeHead(c,{'X-Content-Type-Options':'nosniff',...h});res.end(req.method==='HEAD'?undefined:b)},html={'Content-Type':'text/html; charset=utf-8'};
   // our own games run with our origin and may load their pictures and films from this server; games made from an ad (/g/...) stay in the sandbox and may load nothing
@@ -94,12 +97,12 @@ const server=http.createServer((req,res)=>{
     let body='',big=false;
     req.on('data',d=>{if(body.length+d.length>500)big=true;else body+=d});
     req.on('end',()=>{const e=big?null:parse(body);if(!e)return send(400);
-      fs.stat(LOG,(_,st)=>{if(st&&st.size>MAX_LOG)return send(507);fs.appendFile(LOG,JSON.stringify(e)+'\n',err=>{if(err)console.error('event write failed',err.code);send(err?500:204)})})});
+      fs.stat(LOG,(_,st)=>{if(st&&st.size>MAX_LOG)return send(507);fs.appendFile(LOG,JSON.stringify(e)+'\n',err=>{if(err)console.error('event write failed',err.code);else count(e);send(err?500:204)})})});
     return}
   if(req.method==='POST'&&/^\/(ranks|(rank|hall)(\/add)?)$/.test(url)){
     const ip=who(req),add=url.endsWith('/add'),M=add?puts:hits,n=(M.get(ip)||0)+1;M.set(ip,n);if(n>(add?60:240)){req.resume();return send(429)}
     let body='',big=false;req.on('data',d=>{if(body.length+d.length>6000)big=true;else body+=d});
-    req.on('end',()=>{let a=null;try{a=big?null:JSON.parse(body)}catch{}const r=a&&ranks.handle(url,a);if(!r)return send(400);send(r.error?422:200,JSON.stringify(r),{'Content-Type':'application/json','Cache-Control':'no-store'})});
+    req.on('end',()=>{let a=null;try{a=big?null:JSON.parse(body)}catch{}const r=a&&ranks.handle(url,a);if(!r)return send(400);if(url==='/ranks')r._=tally;send(r.error?422:200,JSON.stringify(r),{'Content-Type':'application/json','Cache-Control':'no-store'})});
     return}
   // the owner takes a name away. The form is only taken from our own page
   if(req.method==='POST'&&url==='/stats/remove'){
