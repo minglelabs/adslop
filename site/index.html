@@ -146,7 +146,7 @@ html:lang(ja) body,html:lang(zh) body,html:lang(th) body{word-break:normal;overf
 .mini{display:flex;flex-direction:column;min-width:0;padding:8px;border:0;border-radius:14px;background:#222939;color:#fff;text-align:start;font:600 13px/1.3 var(--body)}.mini.in{box-shadow:inset 0 0 0 2px #ffc928}@media(hover:hover){.mini:hover{background:#2a3247}}
 .mini .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-height:46px}.mini img{width:34px;height:46px;flex:none;object-fit:cover;border-radius:7px}.mini .hd strong{min-width:0;font-weight:700;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .mini .r{display:flex;align-items:center;gap:6px;height:26px;padding:0 6px;border-radius:7px;font-variant-numeric:tabular-nums}.mini .r b{min-width:12px;font-weight:800;color:#aab3c5}.mini .r em{flex:1;min-width:0;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini .r span{font-size:12px;color:#d5dae5}.mini .r small{font-size:11px;color:#ffe08a}
-.mini .g1 b{color:#ffd84a}.mini .g2 b{color:#dfe6f2}.mini .g3 b{color:#f0a565}.mini .none{color:#5c667c}.mini .none b{color:#5c667c}.mini .me,.mini .me b,.mini .me span,.mini .me small{color:#1b1503}.mini .me{background:#ffc928}.mini .far{margin-top:4px}
+.mini .g1 b{color:#ffd84a}.mini .g2 b{color:#dfe6f2}.mini .g3 b{color:#f0a565}.mini .none{color:#5c667c}.mini .none b{color:#5c667c}.mini .me,.mini .me b,.mini .me span,.mini .me small{color:#1b1503}.mini .me{background:#ffc928}.mini .far{margin-top:4px}#boards.wait .r{animation:wait 1s infinite alternate}@keyframes wait{to{opacity:.35}}
 #book .bar2 button{min-width:0;padding:0 clamp(8px,2.6vw,16px)}#book .bar2 [role=tab]{font-size:clamp(13px,3.7vw,15px)}
 .card{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;border:0;background:none;color:#aab3c5;text-align:center;font:600 13px/1.35 var(--body)}
 .pic{display:block;position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#232a3a;border:3px solid #333c50}.pic img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(.5)}
@@ -657,7 +657,9 @@ const code=()=>Object.entries(won).map(([v,t])=>v+'.'+t.map(x=>Math.round(x*10))
 const n=v=>won[v]?.length||0,full=v=>n(v)>=LV(v),got=()=>games.filter(s=>full(s.v)).length,sum=v=>won[v].reduce((a,b)=>a+b,0);
 const clock=t=>{const d=Math.round(t*10),h=Math.floor(d/36000),m=Math.floor(d/600)%60,s=(d%600)/10;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+s.toFixed(1).padStart(4,'0')};
 let me=store.get('adslop-player');if(!/^[a-f0-9]{32}$/.test(me||'')){me=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');store.set('adslop-player',me)}
-const post=async(u,d)=>{const r=await fetch(u,{method:'POST',body:JSON.stringify({p:me,...d})});if(r.status!==200&&r.status!==422)throw Error(r.status);return r.json()};
+// a request that gets no answer (a connection that died while the server started again, a phone that changed networks) is given up after 4 seconds and sent once more; sending the same thing twice does no harm
+const ask=async(u,d)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{const r=await fetch(u,{method:'POST',body:JSON.stringify({p:me,...d}),signal:c.signal});if(r.status!==200&&r.status!==422){const e=Error(r.status);e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}};
+const post=(u,d)=>ask(u,d).catch(e=>{if(e.status<500)throw e;return ask(u,d)});
 // the records that already stand under the player's name
 const sent=read('adslop-ranked'),fresh=v=>{const a=sent[v];return n(v)>0&&(!a||n(v)>a[0]||n(v)===a[0]&&sum(v)<a[1]-.05)};
 // the made-up name: an English word and three digits. adslop-auto says that the name in use is one of those
@@ -668,7 +670,7 @@ const at={},spot=(v,r)=>{if(r?.me){at[v]=[r.me.at,r.count];chips()}};
 const send=async(v,name,own)=>{const r=await post('/rank/add',{v,n:name,t:won[v].map(x=>Math.round(x*10)/10)});if(r.error)return r;sent[v]=[n(v),sum(v)];store.set('adslop-ranked',JSON.stringify(sent));
  if(own){if(auto()||!store.get('adslop-own'))track('rank',{k:slots.find(s=>s.v===v).k,m:slots.find(s=>s.v===v).m});store.set('adslop-name',name);store.set('adslop-auto','');store.set('adslop-own','1')}spot(v,r);chips();return r};
 // what is not in the ranking yet goes there: right after a win, and what is left from before (no connection, or won when names still had to be typed) when the page opens
-const enlist=async()=>{for(const s of games)if(fresh(s.v))try{await send(s.v,nick())}catch{return}};
+const enlist=async()=>{let m=0;for(const s of games)if(fresh(s.v))try{await send(s.v,nick());m++}catch{break}return m};
 setTimeout(async()=>{await enlist();for(const s of games)if(n(s.v)&&!at[s.v])try{spot(s.v,await post('/rank',{v:s.v}))}catch{return}},2500);
 
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
@@ -695,17 +697,20 @@ function ranks(s){let edit=false,data=null,say='',typed=null;
 
 /* the collection and the hall of fame */
 let tab='got';const TABS=['got','rank','hall'];
+// the rankings of all games: drawn at once from what is known (at first only the games), and again when the answer is there. off: no connection, it keeps trying
+let table=null,again5=0;
+function boards(B,off){const G=el('div');G.id='boards';for(const s of games){const r=table?.[s.v]||{top:[]},b=LV(s.v),c=btn('mini'+(r.me?' in':''),'',()=>ranks(s)),h=el('span','hd'),i=el('img');i.loading='lazy';i.alt='';i.src=img(s);h.append(i,el('strong','',s.name));c.append(h);
+   const row=(x,k)=>{const e=el('span','r '+(x.me?'me':'g'+x.at)+k);e.append(el('b','',x.at),el('em','',x.n));if(x.l<b)e.append(el('small','',x.l+'/'+b));e.append(el('span','',clock(x.t)));return e};
+   for(let j=0;j<3;j++){if(r.top[j])c.append(row(r.top[j],''));else{const e=el('span','r none');e.append(el('b','',j+1),el('em','','—'));c.append(e)}}
+   if(r.me?.at>3)c.append(row(r.me,' far'));if(r.me)at[s.v]=[r.me.at,r.count];G.append(c)}
+  const T=$('book').scrollTop;B.replaceChildren(...(off?[el('p','quiet',tr('noNet'))]:[]),G);G.classList.toggle('wait',!table);$('book').scrollTop=T}
 async function book(){$('book').classList.toggle('wide',tab==='rank');for(const t of TABS)$('tab_'+t).setAttribute('aria-selected',t===tab);const B=$('bookbody'),g=got();
  if(tab==='got'){const m=el('div','meter'),k=el('div','track'),bar=el('i');m.append(el('p','',tr('bookN',{n:g,m:M})),k);k.append(bar);bar.style.width=g/M*100+'%';
   if(g===M){const r=el('div','row2');if(!store.get('adslop-hall'))r.append(btn('gold',tr('carve'),()=>grand(true)));r.append(btn('lnk',tr('allGo'),()=>grand()));m.append(r)}
   const G=el('div','grid');for(const s of games){const a=n(s.v),b=LV(s.v),c=btn('card'+(a>=b?' full':a?' some':''),'',()=>{want=slots.indexOf(s);history.back()}),p=el('span','pic'),i=el('img');i.loading='lazy';i.alt='';i.src=img(s);p.append(i,stars(a,b));c.append(p,el('span','',s.name));if(a>=b)c.append(el('small','',clock(sum(s.v))));G.append(c)}
   B.replaceChildren(m,G);return}
- if(tab==='rank'){if(!$('boards'))B.replaceChildren(el('p','quiet','…'));let d=null;await enlist();try{d=await post('/ranks')}catch{}if(tab!=='rank')return;if(!d){B.replaceChildren(el('p','quiet',tr('noNet')));return}
-  const G=el('div');G.id='boards';for(const s of games){const r=d[s.v],b=LV(s.v),c=btn('mini'+(r.me?' in':''),'',()=>ranks(s)),h=el('span','hd'),i=el('img');i.loading='lazy';i.alt='';i.src=img(s);h.append(i,el('strong','',s.name));c.append(h);
-   const row=(x,k)=>{const e=el('span','r '+(x.me?'me':'g'+x.at)+k);e.append(el('b','',x.at),el('em','',x.n));if(x.l<b)e.append(el('small','',x.l+'/'+b));e.append(el('span','',clock(x.t)));return e};
-   for(let j=0;j<3;j++){if(r.top[j])c.append(row(r.top[j],''));else{const e=el('span','r none');e.append(el('b','',j+1),el('em','','—'));c.append(e)}}
-   if(r.me?.at>3)c.append(row(r.me,' far'));if(r.me)at[s.v]=[r.me.at,r.count];G.append(c)}
-  B.replaceChildren(G);chips();return}
+ if(tab==='rank'){const on=()=>view==='book'&&tab==='rank';boards(B);enlist().then(m=>{if(m&&on())load()});
+  const load=()=>post('/ranks').then(d=>{table=d;if(on()){boards(B);chips()}},()=>{if(on()){boards(B,true);clearTimeout(again5);again5=setTimeout(()=>on()&&load(),5000)}});load();return}
  const top=el('p','quiet',tr('hallNote',{m:M})),L=el('ol');L.id='legends';B.replaceChildren(top,L);if(g===M&&!store.get('adslop-hall'))top.after(btn('gold',tr('carve'),()=>grand(true)));
  let h=null;try{h=await post('/hall')}catch{}if(tab!=='hall')return;if(!h?.count){L.replaceWith(el('p','quiet',tr(h?'hallNone':'noNet')));return}
  L.append(...h.top.map(x=>{const p=plate(x.no,x.n);p.classList.toggle('me',!!x.me);p.append(el('small','',clock(x.t)+'\n'+x.d));p.lastChild.style.whiteSpace='pre';return p}))}
