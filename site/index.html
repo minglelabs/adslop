@@ -364,7 +364,7 @@ slots.push({v:'ask',name:tr('lost')});
 // the first moment of each game in three shapes, shown until the game itself is there: a tall phone, a phone with the browser's bars, a wide window
 // the slots whose ad video this server has (data/ads/feed; server.js fills the list in). The ad is what the feed shows; a slot without one shows its game playing by itself
 const FILMS=new Set([]/*films*/);
-const feed=$('feed'),picture=(v,shape)=>`/assets/feed/${v}_${shape}.webp?v=1`;
+const feed=$('feed'),picture=(v,shape)=>`/assets/feed/${v}_${shape}.webp?v=2`;
 let view='home',at=0,goal=0,flew=0,pitch=1,shape='tall',locked=false,own=false,timer=0,dragged=false;
 let mine=null,demo=null;   // the slot whose game the player has started (standing still while the feed is let go) and the one that plays by itself. No other game is loaded
 for(const s of slots){const e=s.el=document.createElement('section');s.film=FILMS.has(s.v);e.className=s.k?'slot'+(s.film?' film':''):'slot ask';
