@@ -96,7 +96,7 @@ const server=http.createServer((req,res)=>{
     req.on('end',()=>{const e=big?null:parse(body);if(!e)return send(400);
       fs.stat(LOG,(_,st)=>{if(st&&st.size>MAX_LOG)return send(507);fs.appendFile(LOG,JSON.stringify(e)+'\n',err=>{if(err)console.error('event write failed',err.code);send(err?500:204)})})});
     return}
-  if(req.method==='POST'&&/^\/(rank|hall)(\/add)?$/.test(url)){
+  if(req.method==='POST'&&/^\/(ranks|(rank|hall)(\/add)?)$/.test(url)){
     const ip=who(req),add=url.endsWith('/add'),M=add?puts:hits,n=(M.get(ip)||0)+1;M.set(ip,n);if(n>(add?60:240)){req.resume();return send(429)}
     let body='',big=false;req.on('data',d=>{if(body.length+d.length>6000)big=true;else body+=d});
     req.on('end',()=>{let a=null;try{a=big?null:JSON.parse(body)}catch{}const r=a&&ranks.handle(url,a);if(!r)return send(400);send(r.error?422:200,JSON.stringify(r),{'Content-Type':'application/json','Cache-Control':'no-store'})});
