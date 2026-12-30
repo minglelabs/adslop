@@ -33,7 +33,10 @@ module.exports=(dir,levels)=>{
    if(url==='/rank'){if(!levels[a.v])return null;const r=a.t&&times(a.v,a.t);return{...show(a.v,p),...(r?would(a.v,p,r):{})}}
    if(url==='/rank/add'){const r=times(a.v,a.t);if(!r)return null;const n=clean(a.n);if(!n)return{error:'name'};
     const G=D.games[a.v]||={},old=G[p];if(!old&&Object.keys(G).length>=MAX){const last=list(a.v).at(-1);if(better(r,last[1])>=0)return{error:'full'};delete G[last[0]]}
-    G[p]=old&&better(old,r)<=0?{...old,n}:{n,...r,d:day()};delete sorted[a.v];save();return show(a.v,p)}
+    G[p]=old&&better(old,r)<=0?{...old,n}:{n,...r,d:day()};delete sorted[a.v];
+    // one player, one name: a new one goes on all their records
+    for(const v in D.games){const o=D.games[v][p];if(o&&o.n!==n){o.n=n;delete sorted[v]}}
+    save();return show(a.v,p)}
    if(url==='/hall')return hall(p);
    if(url==='/hall/add'){if(D.hall[p])return{...hall(p),no:D.hall[p].no};let sum=0;
     for(const v in levels){const r=times(v,a.got?.[v]);if(!r||r.l<levels[v][0])return{error:'missing'};sum+=r.t}
