@@ -54,13 +54,15 @@ new Function(s+`
 for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,cd=1;while(g.state==='play'&&t<120){if(bot&&(cd-=1/60)<=0){cd=.8;const m=g.best();if(m)g.swap(m.a,m.b)}g.update(1/60);g.ev.length=0;t+=1/60}
  console.log('pumpkin',l,bot?'bot':'idle',g.state,'t='+t.toFixed(0)+'s','taps',g.taps);if(g.state!==(bot?'win':'lose'))throw new Error('pumpkin level '+l+' broken')}
 `)()}
-// horde runs in its own page: a bot pays for each pad as soon as it can, picks up coins it can reach and waits behind the gate; it must win most runs, a slow bot still some; standing still must lose
+// horde runs in its own page: a bot pays for each pad as soon as it can, picks up coins it can reach and waits behind the gate; it must win most runs, a slow bot still some; standing still must lose, and so must a bot that never gets the last weapon
 {const s=require('fs').readFileSync('site/horde.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Horde,BOT}=new Function(s+';return{Horde,BOT}')();
  const R=Math.random;for(const[skill,need]of[[1,3],[.55,1]]){let wins=0;for(let k=0;k<4;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Horde();let t=0;
   while(g.state==='play'&&t<400){BOT(g,skill);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('horde skill',skill,'run',k,g.state,'t='+t.toFixed(0)+'s','towers',g.towers.length,'hp',g.hp,'kills',g.kills);wins+=g.state==='win'}if(wins<need)throw new Error('horde bot at skill '+skill+' won only '+wins)}
- Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers')}
+ Math.random=R;const g=new Horde();let t=0;while(g.state==='play'&&t<400){g.update(1/60);g.ev.length=0;t+=1/60}console.log('horde idle',g.state,'t='+t.toFixed(0)+'s');if(g.state!=='lose')throw new Error('horde must be lost without towers');
+ for(let k=0;k<4;k++){let sd=k*977+11;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const g=new Horde();let t=0;g.pads.find(q=>q.bow).cost=1e9;while(g.state==='play'&&t<400){BOT(g);g.update(1/60);g.ev.length=0;t+=1/60}
+  console.log('horde without the great crossbow',g.state,'t='+t.toFixed(0)+'s','second giant',g.boss&&g.boss.i?Math.ceil(g.boss.hp):'-');if(g.state!=='lose')throw new Error('the second giant must stand without the great crossbow')}Math.random=R}
 // the cannon shooter runs in its own page (site/shooter.html), each map's rules in one object.
 // sand road map: the bot shoots the 10 box, keeps the line fed while it works the 300 box down, and beats both bosses; the second one is meant to be close, so it only has to win some runs; a cannon left in the middle must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
@@ -88,10 +90,10 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
   if(out)throw new Error('siege soldiers outside the field: '+out);if(bulge>1)throw new Error('siege line broken through only in the middle: '+bulge.toFixed(2));
   if(still>5)throw new Error('siege front stood still for '+still.toFixed(1)+'s');
   console.log('siege',name,g.state,'t='+t.toFixed(0)+'s','towers',g.fired);if(g.state!==want)throw new Error('siege broken')}}
-// forked road map: the bot gathers cannons, holds the gates and breaks the containers; a cannon left in the middle must lose, and so must six cannons that never touch a container
+// forked road map: the bot gathers cannons, holds the gates and breaks the containers; a cannon left in the middle must lose, and so must six cannons that never touch a container, and so must a player who breaks two of them but never gets the jet
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Fork,BOT}=new Function(s+';return FORK')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['no box',g=>g.t>2.6&&g.t<9&&g.n<6?-2.3:0,'lose']]){const g=new Fork(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<120){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['no box',g=>g.t>2.6&&g.t<9&&g.n<6?-2.3:0,'lose'],['no jet',g=>g.k>1&&BOT(g)>2?0:BOT(g),'lose']]){const g=new Fork(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<120){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('fork',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'boxes',g.k);if(g.state!==want)throw new Error('fork broken')}}
 // barrel bridge map: the bot gathers archers, frees the knight and the king and holds the gate; a squad left in the middle must lose, and so must one that only shoots at the barrels
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
