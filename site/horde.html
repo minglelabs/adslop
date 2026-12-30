@@ -52,17 +52,17 @@ html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #win{font-size:44px}
    Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
    A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
 const I18N={
-en:{title:"Hold Back the Red Horde",tip:"Drag to move. Stand on a number to build a tower",victory:"Victory!",start:"Tap to start",win:"The horde is beaten",lose:"The hall has fallen",winP:"You stopped {kills} soldiers and collected {coins} coins.",loseP:"You stopped {kills} soldiers with {towers} towers.",again:"Play again"},
-ko:{title:"붉은 군단 막기",tip:"끌어서 이동. 숫자 위에 서면 탑이 세워져요",victory:"승리!",start:"탭해서 시작",win:"붉은 군단을 물리쳤어요",lose:"회관이 무너졌어요",winP:"병사 {kills}명을 막고 동전 {coins}개를 모았어요.",loseP:"탑 {towers}개로 병사 {kills}명을 막았어요.",again:"다시 하기"},
-ja:{title:"赤い大軍を食い止めろ",tip:"ドラッグで移動。数字の上に立つとタワーが建つ",victory:"勝利！",start:"タップでスタート",win:"赤い大軍を撃退した",lose:"本拠地が落ちた",winP:"兵士{kills}体を倒し、コイン{coins}枚を集めた。",loseP:"タワー{towers}基で兵士{kills}体を倒した。",again:"もう一度"},
-'zh-Hans':{title:"抵挡红色大军",tip:"拖动移动。站到数字上就能建塔",victory:"胜利！",start:"点击开始",win:"红色大军被击退了",lose:"大厅被攻陷了",winP:"挡住了 {kills} 个士兵，收集了 {coins} 枚金币。",loseP:"用 {towers} 座塔挡住了 {kills} 个士兵。",again:"再来一次"},
-'zh-Hant':{title:"抵擋紅色大軍",tip:"拖曳移動。站到數字上就能建塔",victory:"勝利！",start:"點擊開始",win:"紅色大軍被擊退了",lose:"大廳被攻陷了",winP:"擋住了 {kills} 個士兵，收集了 {coins} 枚金幣。",loseP:"用 {towers} 座塔擋住了 {kills} 個士兵。",again:"再來一次"},
-vi:{title:"Chặn đứng đạo quân đỏ",tip:"Kéo để di chuyển. Đứng lên ô số để xây tháp",victory:"Chiến thắng!",start:"Chạm để bắt đầu",win:"Đạo quân đỏ đã bị đẩy lùi",lose:"Đại sảnh đã thất thủ",winP:"Bạn đã chặn {kills} tên lính và thu {coins} xu.",loseP:"Bạn đã chặn {kills} tên lính bằng {towers} tháp.",again:"Chơi lại"},
-th:{title:"ต้านกองทัพแดง",tip:"ลากเพื่อเคลื่อนที่ ยืนบนตัวเลขเพื่อสร้างหอคอย",victory:"ชนะแล้ว!",start:"แตะเพื่อเริ่ม",win:"ขับไล่กองทัพแดงสำเร็จ",lose:"ศาลากลางแตกแล้ว",winP:"หยุดทหารได้ {kills} นาย และเก็บเหรียญได้ {coins} เหรียญ",loseP:"หยุดทหารได้ {kills} นาย ด้วยหอคอย {towers} หอ",again:"เล่นอีกครั้ง"},
-id:{title:"Tahan Pasukan Merah",tip:"Geser untuk bergerak. Berdiri di angka untuk membangun menara",victory:"Menang!",start:"Ketuk untuk mulai",win:"Pasukan merah berhasil dipukul mundur",lose:"Balai telah jatuh",winP:"Kamu menahan {kills} prajurit dan mengumpulkan {coins} koin.",loseP:"Kamu menahan {kills} prajurit dengan {towers} menara.",again:"Main lagi"},
-tl:{title:"Pigilan ang Pulang Hukbo",tip:"I-drag para gumalaw. Tumayo sa numero para magtayo ng tore",victory:"Panalo!",start:"I-tap para magsimula",win:"Napaatras mo ang pulang hukbo",lose:"Bumagsak ang bulwagan",winP:"Napigilan mo ang {kills} sundalo at nakaipon ng {coins} barya.",loseP:"Napigilan mo ang {kills} sundalo gamit ang {towers} tore.",again:"Maglaro ulit"},
-ar:{title:"أوقف الجيش الأحمر",tip:"اسحب للتحرك. قف على الرقم لبناء برج",victory:"انتصار!",start:"اضغط للبدء",win:"هزمت الجيش الأحمر",lose:"سقطت القاعة",winP:"الجنود الذين أوقفتهم: {kills} · العملات: {coins}",loseP:"الجنود الذين أوقفتهم: {kills} · الأبراج: {towers}",again:"العب مجددًا"},
-arz:{title:"وقّف الجيش الأحمر",tip:"اسحب عشان تتحرك. اقف على الرقم عشان تبني برج",victory:"كسبنا!",start:"دوس عشان تبدأ",win:"هزمت الجيش الأحمر",lose:"القاعة وقعت",winP:"الجنود اللي وقّفتهم: {kills} · العملات: {coins}",loseP:"الجنود اللي وقّفتهم: {kills} · الأبراج: {towers}",again:"العب تاني"}};
+en:{title:"Hold Back the Red Horde",tip:"Drag to move. Stand on a number to build a tower",victory:"Victory!",start:"Tap to start",win:"The horde is beaten",lose:"The hall has fallen",winP:"You stopped {kills} soldiers and collected {coins} coins.",loseP:"You stopped {kills} soldiers with {towers} towers.",loseB:"The black giant only falls to the great crossbow: save 300 coins for the golden pad.",again:"Play again"},
+ko:{title:"붉은 군단 막기",tip:"끌어서 이동. 숫자 위에 서면 탑이 세워져요",victory:"승리!",start:"탭해서 시작",win:"붉은 군단을 물리쳤어요",lose:"회관이 무너졌어요",winP:"병사 {kills}명을 막고 동전 {coins}개를 모았어요.",loseP:"탑 {towers}개로 병사 {kills}명을 막았어요.",loseB:"검은 거인은 300짜리 황금 칸의 결전 석궁이 있어야만 쓰러져요.",again:"다시 하기"},
+ja:{title:"赤い大軍を食い止めろ",tip:"ドラッグで移動。数字の上に立つとタワーが建つ",victory:"勝利！",start:"タップでスタート",win:"赤い大軍を撃退した",lose:"本拠地が落ちた",winP:"兵士{kills}体を倒し、コイン{coins}枚を集めた。",loseP:"タワー{towers}基で兵士{kills}体を倒した。",loseB:"黒い巨人を倒せるのは、300の金色マスで手に入る決戦の大弩だけ。",again:"もう一度"},
+'zh-Hans':{title:"抵挡红色大军",tip:"拖动移动。站到数字上就能建塔",victory:"胜利！",start:"点击开始",win:"红色大军被击退了",lose:"大厅被攻陷了",winP:"挡住了 {kills} 个士兵，收集了 {coins} 枚金币。",loseP:"用 {towers} 座塔挡住了 {kills} 个士兵。",loseB:"黑色巨人只有用300金币的金色格子换来的决战巨弩才能击倒。",again:"再来一次"},
+'zh-Hant':{title:"抵擋紅色大軍",tip:"拖曳移動。站到數字上就能建塔",victory:"勝利！",start:"點擊開始",win:"紅色大軍被擊退了",lose:"大廳被攻陷了",winP:"擋住了 {kills} 個士兵，收集了 {coins} 枚金幣。",loseP:"用 {towers} 座塔擋住了 {kills} 個士兵。",loseB:"黑色巨人只有用300金幣的金色格子換來的決戰巨弩才能擊倒。",again:"再來一次"},
+vi:{title:"Chặn đứng đạo quân đỏ",tip:"Kéo để di chuyển. Đứng lên ô số để xây tháp",victory:"Chiến thắng!",start:"Chạm để bắt đầu",win:"Đạo quân đỏ đã bị đẩy lùi",lose:"Đại sảnh đã thất thủ",winP:"Bạn đã chặn {kills} tên lính và thu {coins} xu.",loseP:"Bạn đã chặn {kills} tên lính bằng {towers} tháp.",loseB:"Gã khổng lồ đen chỉ gục trước nỏ thần: hãy để dành 300 xu cho ô vàng.",again:"Chơi lại"},
+th:{title:"ต้านกองทัพแดง",tip:"ลากเพื่อเคลื่อนที่ ยืนบนตัวเลขเพื่อสร้างหอคอย",victory:"ชนะแล้ว!",start:"แตะเพื่อเริ่ม",win:"ขับไล่กองทัพแดงสำเร็จ",lose:"ศาลากลางแตกแล้ว",winP:"หยุดทหารได้ {kills} นาย และเก็บเหรียญได้ {coins} เหรียญ",loseP:"หยุดทหารได้ {kills} นาย ด้วยหอคอย {towers} หอ",loseB:"ยักษ์ดำจะล้มได้ด้วยหน้าไม้ยักษ์เท่านั้น เก็บ 300 เหรียญไว้สำหรับช่องสีทอง",again:"เล่นอีกครั้ง"},
+id:{title:"Tahan Pasukan Merah",tip:"Geser untuk bergerak. Berdiri di angka untuk membangun menara",victory:"Menang!",start:"Ketuk untuk mulai",win:"Pasukan merah berhasil dipukul mundur",lose:"Balai telah jatuh",winP:"Kamu menahan {kills} prajurit dan mengumpulkan {coins} koin.",loseP:"Kamu menahan {kills} prajurit dengan {towers} menara.",loseB:"Raksasa hitam hanya tumbang oleh busur silang raksasa: kumpulkan 300 koin untuk petak emas.",again:"Main lagi"},
+tl:{title:"Pigilan ang Pulang Hukbo",tip:"I-drag para gumalaw. Tumayo sa numero para magtayo ng tore",victory:"Panalo!",start:"I-tap para magsimula",win:"Napaatras mo ang pulang hukbo",lose:"Bumagsak ang bulwagan",winP:"Napigilan mo ang {kills} sundalo at nakaipon ng {coins} barya.",loseP:"Napigilan mo ang {kills} sundalo gamit ang {towers} tore.",loseB:"Ang higanteng pana lang ang makakapagpabagsak sa itim na higante: mag-ipon ng 300 barya para sa gintong parisukat.",again:"Maglaro ulit"},
+ar:{title:"أوقف الجيش الأحمر",tip:"اسحب للتحرك. قف على الرقم لبناء برج",victory:"انتصار!",start:"اضغط للبدء",win:"هزمت الجيش الأحمر",lose:"سقطت القاعة",winP:"الجنود الذين أوقفتهم: {kills} · العملات: {coins}",loseP:"الجنود الذين أوقفتهم: {kills} · الأبراج: {towers}",loseB:"العملاق الأسود لا يسقطه إلا القوس العملاق: اجمع 300 عملة للمربع الذهبي.",again:"العب مجددًا"},
+arz:{title:"وقّف الجيش الأحمر",tip:"اسحب عشان تتحرك. اقف على الرقم عشان تبني برج",victory:"كسبنا!",start:"دوس عشان تبدأ",win:"هزمت الجيش الأحمر",lose:"القاعة وقعت",winP:"الجنود اللي وقّفتهم: {kills} · العملات: {coins}",loseP:"الجنود اللي وقّفتهم: {kills} · الأبراج: {towers}",loseB:"العملاق الأسود مابيقعش غير بالقوس الكبير: لمّ 300 عملة للمربع الدهبي.",again:"العب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -71,11 +71,13 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 <script id="logic">
 /* Game rules, no drawing. A sea of red soldiers presses in on a desert outpost through the gaps in its fence.
    The archer shoots on his own, picks up the coins they drop and pays them into pads: three arrow-volley towers
-   (5, 15, 20), then 50 to rebuild the hall, which upgrades every tower. A giant comes after the third tower;
-   bring him down before he and the horde wreck the hall. Then, as in the ad, the towers wipe out the whole sea in a few
-   great volleys, every coin flies to the archer, and he pours them into the town. */
+   (5, 15, 20), then 50 to rebuild the hall, which upgrades every tower. A giant comes after the third tower; the moment he
+   falls a second one, black and far stronger, steps out. As soon as the hall is rebuilt the last pad asks 300 for the great
+   crossbow: towers and archer alone cannot take the second giant's number down before he has wrecked the hall, the crossbow can.
+   Whoever has come closest to the hall is shot first. When both giants are down the towers wipe out the whole sea in a few
+   great volleys, as in the ad, every coin flies to the archer, and he pours them into the town. */
 const HALL={x:-7.4,z:-9.6},DOOR={x:-6,z:-7.7},START={x:0,z:0};
-const PADS=[{id:'t5',cost:5,x:2.7,z:1.1},{id:'t15',cost:15,x:1.1,z:-7.3},{id:'t20',cost:20,x:-6.8,z:-1.9},{id:'up',cost:50,x:-3.1,z:-6.3,after:3,up:true}];
+const PADS=[{id:'t5',cost:5,x:2.7,z:1.1},{id:'t15',cost:15,x:1.1,z:-7.3},{id:'t20',cost:20,x:-6.8,z:-1.9},{id:'up',cost:50,x:-3.1,z:-6.3,after:3,up:true},{id:'bow',cost:300,x:-2.3,z:-9.7,after:4,bow:true}];
 // fences: the horde cannot cross them, it has to come round their ends
 const FENCES=[[[-.1,-5.1],[1.8,-6.3],[3.6,-8],[5.2,-10.2],[6.7,-12.7],[7.6,-15.5]],[[-13,2.9],[-8.5,.9],[-6,-.7],[-3.5,-1.9]],[[1.1,3.7],[3.1,2.7],[5.1,1.3],[7,-.3],[9.4,-2.6]]];
 const SEGS=FENCES.flatMap(f=>f.slice(1).map((b,i)=>[f[i][0],f[i][1],b[0],b[1]]));
@@ -89,15 +91,20 @@ const SLOTS=[];{const add=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math
  add([-9.5,8],[-3.6,3.9]);add([-3.6,3.9],[1.1,4.2]);add([CORR_X,.3],[CORR_X,-8.4])}
 const SPEED=5.2,RANGE=5.4,FIRE=.3,PAY_R=1.9,MAXN=440,D=.64,HALL_HP=50;
 // how fast the horde walks after each tower; it also creeps up while you dawdle
-const WALK=[.46,.59,.68,.77,.935],T_RANGE=6.6;
+const WALK=[.55,.76,.87,.95,1.12],T_RANGE=13;   // every tower reaches the whole yard, so whoever is at the door can be shot by all of them
 const LVL=[null,{fire:2.4,r:1.75,boss:9},{fire:1.35,r:2.5,boss:26}];
 // after the giant: [seconds, x, z, radius] of the last volleys, then when the field is clear, the coins fly, they are spent, and it is won
 const PURGE=[[2,-.6,-1.6,5],[2.2,3.6,-3.4,4.4],[4.1,9.6,-8.5,6.2],[4.2,8,4,5.6],[4.35,-7.5,9.5,5.6],[4.5,.4,8,5.6],[6.1,-12,16,8],[6.25,0,17.5,8.6],[6.4,11.5,15.5,8.6]],END={clear:6.8,gather:7.7,spend:9.3,win:10.9},LOOT=195,SPEND=220;
-const BOSS={hp:710,sp:.42,r:1.25,dmg:5,swing:1.7,wait:8},COIN_T=.07,COIN_H=.25;
+// the giants: strength, walk, half their width, what a blow takes off the hall, seconds between blows, the coins they leave; the first one comes this long after the third tower
+const BOSSES=[{hp:710,sp:.42,r:1.25,dmg:5,swing:1.7,coins:200},{hp:8500,sp:.5,r:1.6,dmg:6,swing:1.6,coins:24}],BOSS_T=8,COIN_T=.09,COIN_H=.25;
+// the great crossbow: seconds between bolts, how long one flies, how wide it bursts, what it takes off a giant
+const BOW={fire:1.5,fly:.42,r:3,boss:650};
+// how far it still is to the hall door, by way of the gate
+const LEFT=o=>o.ph?Math.hypot(o.x-DOOR.x,o.z-DOOR.z):Math.hypot(o.x-GC[0],o.z-GC[1])+Math.hypot(GC[0]-DOOR.x,GC[1]-DOOR.z);
 class Horde{
  constructor(){this.ev=[];this.state='play';this.t=0;this.id=1;this.coins=5;this.got=0;this.kills=0;this.hp=HALL_HP;this.lvl=1;this.jx=this.jz=0;
   this.p={x:START.x,z:START.z,face:2.4,move:false,cd:.5,aim:null,slow:1};
-  this.foes=[];this.drops=[];this.towers=[];this.volleys=[];this.boss=null;this.bossT=-1;this.stageT=0;this.endT=this.loot=this.spent=0;this.rout=false;this.slotT=0;
+  this.foes=[];this.drops=[];this.towers=[];this.volleys=[];this.bolts=[];this.bow=null;this.boss=null;this.slain=0;this.bossT=-1;this.stageT=0;this.endT=this.loot=this.spent=0;this.rout=false;this.slotT=0;
   this.pads=PADS.map(p=>({...p,paid:0,done:false,vis:!p.after}));this.grid=new Map();
   // the ad opens with a few soldiers already walking in along the road from the right
   for(const[x,z]of[[5.3,-3.6],[5.7,-2.2],[5.5,-5]])this.spawn(x,z);this.ev.length=0}
@@ -114,8 +121,9 @@ class Horde{
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=this.grid.get(i*1000+j);if(a)for(const f of a)if(f.hp>0&&(f.x-x)**2+(f.z-z)**2<r*r)fn(f)}}
  count(x,z,r){let n=0;this.near(x,z,r,()=>n++);return n}
  kill(f,by){if(f.hp<=0)return;f.hp=0;this.kills++;if(Math.random()<(by==='hero'?COIN_H:COIN_T))this.drop(f.x,f.z,1)}
- drop(x,z,n){for(let i=0;i<n;i++){if(this.drops.length>160)break;const a=Math.random()*6.283,r=.2+Math.random()*(n>1?2.2:.6),d={id:this.id++,x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,fly:false,t:0};this.drops.push(d);this.ev.push({k:'drop',d,fx:x,fz:z})}}
- update(dt){if(this.state!=='play')return;this.t+=dt;this.stageT+=dt;const p=this.p,ev=this.ev,B=this.boss;
+ // what a giant leaves flies to the archer by itself after a moment
+ drop(x,z,n){for(let i=0;i<n;i++){if(n<2&&this.drops.length>160)break;const a=Math.random()*6.283,r=.2+Math.random()*(n>1?2.2:.6),d={id:this.id++,x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,fly:false,t:0,far:n>1,at:n>1?1+i/n*.9:0};this.drops.push(d);this.ev.push({k:'drop',d,fx:x,fz:z})}}
+ update(dt){if(this.state!=='play')return;this.t+=dt;this.stageT+=dt;const p=this.p,ev=this.ev,B=this.boss,S=B&&BOSSES[B.i];
   // spatial grid of the living
   const grid=this.grid;grid.clear();for(const f of this.foes){const k=Math.floor(f.x)*1000+Math.floor(f.z);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(f)}
   // the archer: walks, wades slowly through the crowd, shoots the nearest
@@ -123,16 +131,16 @@ class Horde{
   if(m>.08){const ox=p.x,oz=p.z;p.x+=jx*SPEED*p.slow*dt;p.z+=jz*SPEED*p.slow*dt;p.x=Math.max(-11.5,Math.min(5.6,p.x));p.z=Math.max(-12.2,Math.min(7,p.z));
    if(sea(p.x,p.z)){p.x=ox;p.z=oz}this.block(p,ox,oz,.42);p.move=Math.hypot(p.x-ox,p.z-oz)>dt*.3;if(p.move)p.face=Math.atan2(p.x-ox,p.z-oz)}else p.move=false;
   p.cd-=dt;let tg=null,bd=RANGE;this.near(p.x,p.z,RANGE,f=>{const d=Math.hypot(f.x-p.x,f.z-p.z)-(f.ph?1.5:0);if(d<bd){bd=d;tg=f}});
-  if(B&&B.hp>0){const d=Math.hypot(B.x-p.x,B.z-p.z)-BOSS.r;if(d<RANGE&&d<bd+1.2)tg=B}
+  if(B&&B.hp>0){const d=Math.hypot(B.x-p.x,B.z-p.z)-S.r;if(d<RANGE&&d<bd+1.2)tg=B}
   p.aim=tg;if(tg&&p.cd<=0&&!this.rout){p.cd=FIRE;ev.push({k:'shot',x:p.x,z:p.z,tx:tg.x,tz:tg.z});if(tg===B)this.hitBoss(1);else{this.kill(tg,'hero');ev.push({k:'die',x:tg.x,z:tg.z})}}
-  // towers lob a volley of arrows at the thickest part of the crowd, or at the giant
-  const L=LVL[this.lvl];
-  for(const w of this.towers){w.cd-=dt;if(w.cd>0||this.rout)continue;let best=null,bs=0;
-   if(B&&B.hp>0&&Math.random()<.55&&Math.hypot(B.x-w.x,B.z-w.z)<T_RANGE+1)best={x:B.x,z:B.z};
-   else{const c=[];this.near(w.x,w.z,T_RANGE,f=>c.push(f));for(let i=0;i<14&&c.length;i++){const f=c[Math.floor(Math.random()*c.length)],s=this.count(f.x,f.z,L.r)*(f.ph?2.5:1);if(s>bs){bs=s;best=f}}}
+  // towers lob a volley of arrows at whoever has come closest to the hall, giant or soldier; nobody is shot at twice while the first volley is still in the air
+  const L=LVL[this.lvl],line=[];if(!this.rout&&(this.towers.some(w=>w.cd-dt<=0)||this.bow&&this.bow.cd-dt<=0))for(const f of this.foes)if(f.hp>0)line.push([LEFT(f)+f.w*.6,f]);line.sort((a,b)=>a[0]-b[0]);
+  const next=(w,R)=>{const b=B&&B.hp>0&&Math.hypot(B.x-w.x,B.z-w.z)<R+1?LEFT(B)-S.r:1e9;for(const[d,f]of line){if(d>b)break;if(Math.hypot(f.x-w.x,f.z-w.z)<R&&!this.volleys.some(v=>Math.hypot(f.x-v.x,f.z-v.z)<v.r*.8))return f}return b<1e9?B:null};
+  for(const w of this.towers){w.cd-=dt;if(w.cd>0||this.rout)continue;const best=next(w,T_RANGE);
    if(!best){w.cd=.25;continue}w.cd=L.fire;w.aim=Math.atan2(best.x-w.x,best.z-w.z);const v={x:best.x,z:best.z,t:.55,r:L.r,w};this.volleys.push(v);ev.push({k:'volley',v,w})}
   for(let i=this.volleys.length;i--;){const v=this.volleys[i];v.t-=dt;if(v.t>0)continue;this.volleys.splice(i,1);const dead=[];this.near(v.x,v.z,v.r,f=>dead.push(f));for(const f of dead)this.kill(f,'tower');
-   ev.push({k:'blast',x:v.x,z:v.z,r:v.r,n:dead.length,at:dead.map(f=>[f.x,f.z])});if(B&&B.hp>0&&Math.hypot(B.x-v.x,B.z-v.z)<v.r+BOSS.r)this.hitBoss(L.boss)}
+   ev.push({k:'blast',x:v.x,z:v.z,r:v.r,n:dead.length,at:dead.map(f=>[f.x,f.z])});if(B&&B.hp>0&&Math.hypot(B.x-v.x,B.z-v.z)<v.r+S.r)this.hitBoss(L.boss)}
+  if(this.bow&&!this.rout)this.crossbow(dt,next);
   if(this.state!=='play')return;
   // the horde: every soldier heads for the gate, then for the hall door; they shove each other into one mass
   const sp=(this.rout?.4:1)*(WALK[Math.min(4,this.stage)]+Math.min(.22,this.stageT*.004));
@@ -142,7 +150,7 @@ class Horde{
    // shove apart
    const gx=Math.floor(f.x),gz=Math.floor(f.z);for(let a=gx-1;a<=gx+1;a++)for(let b=gz-1;b<=gz+1;b++){const c=grid.get(a*1000+b);if(!c)continue;for(const o of c){if(o===f||o.hp<=0)continue;const ex=f.x-o.x,ez=f.z-o.z,q=ex*ex+ez*ez;if(q<D*D&&q>1e-6){const e=Math.sqrt(q),k=(D-e)/e*.28;f.x+=ex*k;f.z+=ez*k;o.x-=ex*k;o.z-=ez*k}}}
    {const ex=f.x-p.x,ez=f.z-p.z,e=Math.hypot(ex,ez);if(e<.7&&e>1e-4){const k=(.7-e)/e;f.x+=ex*k*.8;f.z+=ez*k*.8}}
-   if(B&&B.hp>0){const ex=f.x-B.x,ez=f.z-B.z,e=Math.hypot(ex,ez),R=BOSS.r+.3;if(e<R&&e>1e-4){f.x+=ex/e*(R-e);f.z+=ez/e*(R-e)}}
+   if(B&&B.hp>0){const ex=f.x-B.x,ez=f.z-B.z,e=Math.hypot(ex,ez),R=S.r+.3;if(e<R&&e>1e-4){f.x+=ex/e*(R-e);f.z+=ez/e*(R-e)}}
    this.block(f,ox,oz,.36);
    // once the giant is down nobody reaches the door any more
    if(this.rout){if(Math.hypot(f.x-DOOR.x,f.z-DOOR.z)<2.4){f.x=ox;f.z=oz}continue}
@@ -151,14 +159,14 @@ class Horde{
   if(this.state!=='play')return;
   // the giant walks through the gate to the hall and smashes it
   if(B&&B.hp>0){const tx=B.ph?DOOR.x:GC[0],tz=B.ph?DOOR.z:GC[1],dx=tx-B.x,dz=tz-B.z,d=Math.hypot(dx,dz);B.hit=Math.max(0,B.hit-dt);
-   if(!B.ph&&d<.8)B.ph=1;if(B.ph&&d<2.3){B.cd-=dt;B.at=true;if(B.cd<=0){B.cd=BOSS.swing;ev.push({k:'smash'});this.harm(BOSS.dmg,B)}}else{B.x+=dx/d*BOSS.sp*dt;B.z+=dz/d*BOSS.sp*dt;B.f=Math.atan2(dx,dz)}}
+   if(!B.ph&&d<.8)B.ph=1;if(B.ph&&d<2.3){B.cd-=dt;B.at=true;if(B.cd<=0){B.cd=S.swing;ev.push({k:'smash'});this.harm(S.dmg,B)}}else{B.x+=dx/d*S.sp*dt;B.z+=dz/d*S.sp*dt;B.f=Math.atan2(dx,dz)}}
   if(this.state!=='play')return;
-  if(this.bossT>0){this.bossT-=dt;if(this.bossT<=0){this.boss={x:-1.4,z:6.4,hp:BOSS.hp,max:BOSS.hp,ph:0,cd:.8,hit:0,f:Math.PI,at:false};ev.push({k:'boss'})}}
+  if(this.bossT>0){this.bossT-=dt;if(this.bossT<=0)this.call(0)}
   // fresh soldiers step out of the standing horde wherever there is room
   this.slotT-=dt;if(this.slotT<=0&&!this.rout&&this.t>1.2){this.slotT=.12;for(const s of SLOTS){if(this.foes.length>=MAXN)break;if(this.count(s.x,s.z,.6)===0)this.spawn(s.x+(Math.random()-.5)*.2,s.z+(Math.random()-.5)*.2)}}
   if(this.rout){this.finale(dt);if(this.state!=='play')return}
   // coins: close ones fly to the archer
-  for(let i=this.drops.length;i--;){const c=this.drops[i];c.t+=dt;if(c.t<.4)continue;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);
+  for(let i=this.drops.length;i--;){const c=this.drops[i];c.t+=dt;if(c.t<.4)continue;if(c.at&&c.t>c.at)c.fly=true;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);
    if(!c.fly&&d<3.1)c.fly=true;if(!c.fly)continue;const st=(c.far?26:Math.max(10,15-d))*dt;if(d<=st+.15){this.drops.splice(i,1);this.coins++;this.got++;ev.push({k:'coin'});continue}c.x+=dx/d*st;c.z+=dz/d*st}
   // pads: standing on one pours coins into it
   {let q=null;for(const r of this.pads)if(!r.done&&r.vis&&Math.hypot(p.x-r.x,p.z-r.z)<PAY_R){q=r;break}
@@ -166,13 +174,20 @@ class Horde{
    else{this.payAcc=(this.payAcc||0)+dt*q.cost/Math.min(1.6,.4+q.cost/40);const n=Math.min(Math.floor(this.payAcc),this.coins,q.cost-q.paid);
     if(n>0){this.payAcc-=n;this.coins-=n;q.paid+=n;ev.push({k:'pay',q,n})}
     if(q.paid>=q.cost){q.done=true;this.payAcc=0;this.stageT=0;
-     if(q.up){this.lvl=2;for(const w of this.towers)w.cd=Math.min(w.cd,.5);ev.push({k:'up',q})}
+     if(q.bow){this.bow={x:q.x,z:q.z,cd:.9,aim:0};ev.push({k:'bow',q})}
+     else if(q.up){this.lvl=2;for(const w of this.towers)w.cd=Math.min(w.cd,.5);ev.push({k:'up',q})}
      else{const w={id:q.id,x:q.x,z:q.z,cd:.7,aim:0};this.towers.push(w);ev.push({k:'build',q,w});
       // a new tower shoves the crowd off its spot
       for(const f of this.foes){const d=Math.hypot(f.x-w.x,f.z-w.z);if(d<1.1&&d>1e-4){f.x=w.x+(f.x-w.x)/d*1.1;f.z=w.z+(f.z-w.z)/d*1.1}}
-      if(this.towers.length===3)this.bossT=BOSS.wait}
-     for(const r of this.pads)if(!r.vis&&this.towers.length>=r.after){r.vis=true;ev.push({k:'pad',q:r})}}}}}
- hitBoss(d){const B=this.boss;if(!B||B.hp<=0)return;B.hp-=d;B.hit=.12;this.ev.push({k:'bosshit',d});if(B.hp<=0){B.hp=0;this.kills++;this.rout=true;this.endT=0;this.drop(B.x,B.z,24);this.ev.push({k:'bossdie',x:B.x,z:B.z})}}
+      if(this.towers.length===3)this.bossT=BOSS_T}
+     for(const r of this.pads)if(!r.vis&&this.stage>=r.after){r.vis=true;ev.push({k:'pad',q:r})}}}}}
+ call(i){const b=BOSSES[i];this.boss={i,x:-1.4,z:6.4,hp:b.hp,max:b.hp,ph:0,cd:.8,hit:0,f:Math.PI,at:false};this.ev.push({k:'boss',i})}
+ // the great crossbow: at the giant if there is one, else at whoever is closest to the hall; the bolt goes where he will be and bursts
+ crossbow(dt,next){const w=this.bow,B=this.boss;w.cd-=dt;if(w.cd<=0){const q=B&&B.hp>0?B:next(w,99);if(q){w.cd=BOW.fire;w.aim=Math.atan2(q.x-w.x,q.z-w.z);this.bolts.push({x:q.x,z:q.z,t:BOW.fly});this.ev.push({k:'bolt',x:q.x,z:q.z})}else w.cd=.2}
+  for(let i=this.bolts.length;i--;){const v=this.bolts[i];v.t-=dt;if(v.t>0)continue;this.bolts.splice(i,1);const at=[];this.near(v.x,v.z,BOW.r,f=>at.push(f));for(const f of at)this.kill(f,'tower');this.ev.push({k:'boom',x:v.x,z:v.z,r:BOW.r,at:at.map(f=>[f.x,f.z])});
+   if(B&&B.hp>0&&Math.hypot(B.x-v.x,B.z-v.z)<BOW.r+BOSSES[B.i].r)this.hitBoss(BOW.boss)}}
+ hitBoss(d){const B=this.boss;if(!B||B.hp<=0)return;B.hp-=d;B.hit=.12;this.ev.push({k:'bosshit',d});if(B.hp<=0){B.hp=0;this.kills++;this.slain++;this.drop(B.x,B.z,BOSSES[B.i].coins);this.ev.push({k:'bossdie',i:B.i,x:B.x,z:B.z});
+  if(B.i<BOSSES.length-1)this.call(B.i+1);else{this.rout=true;this.endT=0}}}
  finale(dt){const a=this.endT,b=this.endT+=dt,ev=this.ev,at=t=>t>=a&&t<b;
   for(const[t,x,z,r]of PURGE){if(at(t-.6))ev.push({k:'rain',x,z,r,t:.6});if(at(t))this.purge(x,z,r)}
   if(at(END.clear))this.purge(0,0,99);
@@ -210,7 +225,7 @@ const lamp=new THREE.PointLight(0xff9a4a,0,26,1.5);lamp.position.set(HALL.x+2.4,
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
 const Bm=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
 const vmat=new THREE.MeshLambertMaterial({vertexColors:true}),vbasic=new THREE.MeshBasicMaterial({vertexColors:true});
-const mats={woodL:M(0xb38355),dust:M(0xead2a8),spark:Bm(0xfff3c0),fire:Bm(0xffa35c),copper:Bm(0xd9874a),white:Bm(0xffffff),
+const mats={woodL:M(0xb38355),dust:M(0xead2a8),spark:Bm(0xfff3c0),fire:Bm(0xffa35c),cold:Bm(0x7ff0ff),flame:Bm(0xff7a1e),smoke:Bm(0x4a3f46),copper:Bm(0xd9874a),white:Bm(0xffffff),
  coin:M(0xe08d48,{metalness:.25,roughness:.45,emissive:0x5a2400,emissiveIntensity:.35}),ring:Bm(0xe9ff9a,{transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}),
  arrow:new THREE.MeshStandardMaterial({color:0xffd02b,emissive:0x8a6a00,emissiveIntensity:.5}),flag:new THREE.MeshLambertMaterial({color:0x1f62d2,side:THREE.DoubleSide}),flash:Bm(0xffe6e2),glass:Bm(0x6a4a2a)};
 
@@ -352,9 +367,13 @@ function padDraw(c,q){const x=c.getContext('2d'),w=c.width,h=c.height,f=q.paid/q
  const t=String(q.cost-q.paid);x.fillStyle='#fbf8f0';x.font='900 '+(t.length>1?124:146)+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w*.46,h*.44);
  const cx=w*.72,cy=h*.75,g=x.createRadialGradient(cx-5,cy-5,3,cx,cy,27);g.addColorStop(0,'#ffe07a');g.addColorStop(1,'#e8a21a');x.fillStyle=g;x.beginPath();x.arc(cx,cy,26,0,TAU);x.fill();x.strokeStyle='#a86a00';x.lineWidth=4;x.stroke();
  x.fillStyle='#94580a';x.beginPath();x.moveTo(cx-13,cy+9);x.lineTo(cx+13,cy+9);x.lineTo(cx+15,cy-8);x.lineTo(cx+7,cy-1);x.lineTo(cx,cy-11);x.lineTo(cx-7,cy-1);x.lineTo(cx-15,cy-8);x.fill()}
-const padV=new Map(),PS=2.05;
-function padMesh(q){const c=document.createElement('canvas');c.width=c.height=256;const tex=new THREE.CanvasTexture(c);padDraw(c,q);
- const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=.66;m.scale.set(PS,PS,1);m.position.set(q.x,.05,Z(q.z));m.renderOrder=2;scene.add(m);
+function bowPadDraw(c,q){const x=c.getContext('2d'),w=256,f=q.paid/q.cost;x.clearRect(0,0,w,w);const g=x.createLinearGradient(0,0,0,w);g.addColorStop(0,'#ffd84a');g.addColorStop(1,'#e88a12');x.fillStyle=g;x.fillRect(10,10,w-20,w-20);if(f>0){x.fillStyle='#1a5fd0';x.fillRect(10,10+(w-20)*(1-f),w-20,(w-20)*f)}x.strokeStyle='#fffbe6';x.lineWidth=12;x.strokeRect(10,10,w-20,w-20);x.strokeStyle='rgba(110,50,0,.55)';x.lineWidth=4;x.strokeRect(22,22,w-44,w-44);
+ // the crossbow
+ const bow=(col,l)=>{x.strokeStyle=x.fillStyle=col;x.lineWidth=l;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(62,92);x.quadraticCurveTo(128,22,194,92);x.stroke();x.lineWidth=l*.5;x.beginPath();x.moveTo(62,92);x.lineTo(128,112);x.lineTo(194,92);x.stroke();x.lineWidth=l*.9;x.beginPath();x.moveTo(128,136);x.lineTo(128,52);x.stroke();x.beginPath();x.moveTo(128,28-l*.3);x.lineTo(108-l*.2,60);x.lineTo(148+l*.2,60);x.closePath();x.fill()};bow('#5a2a00',22);bow('#fffbe6',11);
+ x.font='900 92px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=16;x.strokeStyle='#5a2a00';x.strokeText(q.cost-q.paid,128,190);x.fillStyle='#fffbe6';x.fillText(q.cost-q.paid,128,190)}
+const padV=new Map(),PS=2.05,padSize=q=>q.bow?PS*1.42:PS,padPaint=(c,q)=>q.bow?bowPadDraw(c,q):padDraw(c,q);
+function padMesh(q){const c=document.createElement('canvas');c.width=c.height=256;const tex=new THREE.CanvasTexture(c);padPaint(c,q);
+ const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=q.bow?.3:.66;m.scale.set(padSize(q),padSize(q),1);m.position.set(q.x,.05,Z(q.z));m.renderOrder=2;scene.add(m);
  const v={m,c,tex,key:'',pulse:0};padV.set(q.id,v);return v}
 
 /* Arrow-volley towers: a wooden barrel with blue hoops on a blue cog; after the rebuild a six-sided steel launcher on a stone drum.
@@ -367,6 +386,25 @@ const TW=[null,{base:(()=>{const P=[[G.cyl8,'#4d6f9f',0,.13,0,.85,.26,.85],[G.cy
 const towerV=new Map();
 function towerFill(v,lvl){if(v.base){v.g.remove(v.base);v.g.remove(v.head)}const T=TW[lvl];v.base=solid(T.base,v.g);v.head=new THREE.Group();v.head.position.y=T.y;v.g.add(v.head);v.tilt=new THREE.Group();v.head.add(v.tilt);solid(T.head,v.tilt);v.load=solid(T.load,v.tilt);v.lvl=lvl}
 function towerMesh(w,lvl){const g=new THREE.Group();g.position.set(w.x,0,Z(w.z));scene.add(g);const v={g,shot:9,x:w.x,z:Z(w.z)};towerFill(v,lvl);g.scale.setScalar(.01);towerV.set(w.id,v);return v}
+
+/* The great crossbow, the last weapon: a stone drum, a turntable, a long gilded stock and two steel arms as wide as the hall, a bolt like a tree with a burning head.
+   Its string goes back while it loads and snaps forward with the shot. */
+const boltGeo=bake([[G.cyl8,'#6b4028',0,0,0,.11,3.2,.11,Math.PI/2,0,0],[G.cone,'#f4f0e6',0,0,1.95,.3,.9,.3,Math.PI/2,0,0],[G.cyl8,'#ffc93e',0,0,1.42,.2,.22,.2,Math.PI/2,0,0],[G.box,'#e23a2a',0,.24,-1.3,.05,.46,.8],[G.box,'#e23a2a',.22,-.12,-1.3,.05,.46,.8,0,0,2.1],[G.box,'#e23a2a',-.22,-.12,-1.3,.05,.46,.8,0,0,-2.1]]),
+ boltHot=bake([[G.cone,'#ffb52e',0,0,2.05,.36,1.1,.36,Math.PI/2,0,0],[G.cone,'#fff3b0',0,0,2.2,.2,.9,.2,Math.PI/2,0,0]]);
+let bowV=null;const boltsV=[];
+function bowMesh(w){const g=new THREE.Group();g.position.set(w.x,0,Z(w.z));scene.add(g);const S='#8f837c',SD='#6a605c',W='#6b4028',WL='#8a5a3a',Y='#f0b02a',YL='#ffd85a',I='#7f8ea8',ID='#4c586e';
+ {const P=[[G.cyl,SD,0,.16,0,1.5,.32,1.5],[G.cyl,S,0,.72,0,1.3,.9,1.3],[G.cyl,SD,0,1.2,0,1.42,.16,1.42],[G.cyl,Y,0,1.33,0,1.28,.12,1.28]];for(let i=0;i<12;i++){const a=i/12*TAU;P.push([G.box,i%2?S:'#a79a92',Math.cos(a)*1.28,.5+(i%2)*.36,Math.sin(a)*1.28,.1,.32,.56,0,-a,0],[G.ball,YL,Math.cos(a)*1.4,1.26,Math.sin(a)*1.4,.1,.1,.1])}solid(bake(P),g)}
+ const top=new THREE.Group();top.position.y=1.4;g.add(top);const tilt=new THREE.Group();tilt.position.y=.95;top.add(tilt);
+ solid(bake([[G.cyl,ID,0,.1,0,.95,.2,.95],[G.box,W,-.62,.6,0,.2,1.1,.8],[G.box,W,.62,.6,0,.2,1.1,.8],[G.box,Y,-.62,1.12,0,.26,.14,.9],[G.box,Y,.62,1.12,0,.26,.14,.9],[G.cyl8,I,0,.92,0,.14,1.6,.14,0,0,Math.PI/2]]),top);
+ solid(bake([[G.box,W,0,.02,.1,.5,.34,3.9],[G.box,WL,0,.22,.1,.62,.1,3.9],[G.box,Y,0,.05,2.02,.7,.46,.24],[G.box,Y,0,.05,.9,.62,.44,.16],[G.box,Y,0,.05,-1.72,.66,.5,.24],[G.box,ID,0,.3,1.5,.9,.36,.6],[G.box,Y,0,.52,1.5,.98,.1,.7],[G.cyl8,I,-.52,.1,-1.5,.36,.12,.36,0,0,Math.PI/2],[G.cyl8,I,.52,.1,-1.5,.36,.12,.36,0,0,Math.PI/2],
+  [G.ball,YL,0,.62,1.5,.2,.2,.2],[G.cone,YL,-.3,.72,1.5,.09,.42,.09,0,0,.4],[G.cone,YL,.3,.72,1.5,.09,.42,.09,0,0,-.4]]),tilt);
+ const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.42,.3,1.5);tilt.add(a);solid(bake([[G.box,ID,s*.5,0,-.02,1.1,.3,.26,0,s*.12,0],[G.box,I,s*1.42,0,-.2,1.0,.24,.2,0,s*.28,0],[G.box,Y,s*.98,0,-.06,.16,.38,.34,0,s*.2,0],[G.ball,YL,s*1.92,0,-.36,.17,.17,.17]]),a);return a});
+ const strings=[-1,1].map(()=>mesh(G.box,mats.white,.05,.05,1,0,0,0,tilt,false)),load=new THREE.Group();tilt.add(load);load.position.set(0,.42,0);solid(boltGeo,load);solid(boltHot,load,vbasic);
+ g.scale.setScalar(.01);return{g,top,tilt,arms,strings,load,x:w.x,z:Z(w.z),shot:9,grow:0}}
+function bowFrame(v,w,dt){v.grow=Math.min(1,v.grow+dt*1.7);const q=v.grow;v.g.scale.setScalar(Math.max(.01,q*(1+.28*Math.sin(q*Math.PI))));v.shot+=dt;v.top.rotation.y=turn(v.top.rotation.y,Math.atan2(Math.sin(w.aim),Math.cos(w.aim)*K),Math.min(1,dt*9));
+ // k = how far the string is back: let go at once, then wound up again
+ const k=v.shot<.05?1-v.shot/.05:clamp((v.shot-.35)/(BOW.fire*.55),0,1),e=k*k*(3-2*k),back=lerp(1.1,-1.35,e);v.tilt.position.z=v.shot<.3?-.4*(1-v.shot/.3):0;v.load.visible=v.shot>.4;v.load.position.z=back+1.55;
+ v.arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.y=s*(.12+.5*e);const l=1.98,ang=a.rotation.y,x=s*.42+Math.cos(ang)*s*1.92+Math.sin(ang)*-.36,z=1.5-Math.sin(ang)*s*1.92+Math.cos(ang)*-.36,m=v.strings[i],d=Math.hypot(x,back-z);m.position.set(x/2,.34,(z+back)/2);m.rotation.y=Math.atan2(-x,back-z);m.scale.z=d})}
 
 /* The archer: a gold crown helm, silver plate, a blue cape that streams behind, a gold bow, a pale glowing ring under the feet */
 const heroV=(()=>{const g=new THREE.Group();scene.add(g);const ring=mesh(new THREE.RingGeometry(.8,.89,40),mats.ring,1,1,1,0,.06,0,g,false);ring.rotation.x=-Math.PI/2;ring.renderOrder=3;const halo=mesh(new THREE.RingGeometry(.7,1,40),Bm(0xd8ff7a,{transparent:true,opacity:.28,depthWrite:false}),1,1,1,0,.055,0,g,false);halo.rotation.x=-Math.PI/2;halo.renderOrder=2;
@@ -381,21 +419,28 @@ const heroV=(()=>{const g=new THREE.Group();scene.add(g);const ring=mesh(new THR
 
 /* The giant: a low iron cap, red plates over a huge torso, bare arms, and a slab of a sword with a burning edge carried over the shoulder */
 const arrowGeo=bake([[G.box,'#5d4a48',0,0,0,.035,.035,.8],[G.spike,'#e8e8f0',0,0,.48,.06,.2,.06,Math.PI/2,0,0],[G.box,'#cfcbd8',0,0,-.34,.13,.012,.2],[G.box,'#cfcbd8',0,0,-.34,.012,.13,.2]]);
-function bossMesh(){const g=new THREE.Group();scene.add(g);const parts=[],body=new THREE.Group();g.add(body);const add=(P,parent)=>{const m=solid(bake(P),parent);parts.push(m);return m};
- const SK='#d39a8f',SD='#b87a72',R='#a52a30',RD='#7d1d25',RL='#c2454a',D='#2f1d25';
+// i=1: the second one, half as big again, in black iron with horns, spikes and a cold fire in his eyes, his chest and his sword
+function bossMesh(i=0){const g=new THREE.Group(),dark=i>0;g.scale.setScalar(dark?1.36:1);scene.add(g);const parts=[],body=new THREE.Group();g.add(body);const add=(P,parent)=>{const m=solid(bake(P),parent);parts.push(m);return m};
+ const[SK,SD,R,RD,RL,D]=dark?['#5a4c60','#453a4c','#2c2836','#1b1822','#3e384c','#121016']:['#d39a8f','#b87a72','#a52a30','#7d1d25','#c2454a','#2f1d25'],glare=dark?mats.cold:mats.fire;
  const legs=[-1,1].map(s=>{const m=add([[G.taper,D,0,-.42,0,.42,.85,.42],[G.box,'#1f1319',0,-.8,.12,.62,.3,.85],[G.cyl8,RD,0,-.3,0,.46,.2,.46]],g);m.position.set(s*.58,.95,0);return m});
  add([[G.cyl8,D,0,1.15,0,1.28,.3,1.05],[G.taper,RD,0,1.65,0,1.42,1,1.15],[G.cyl8,R,0,2.05,0,1.3,.34,1.08],[G.taper,RL,0,2.5,0,1.32,.62,1.08],[G.cyl8,R,0,2.86,0,.92,.2,.78],[G.box,D,0,2.2,-.98,1.5,.18,.2],[G.box,D,-.55,2.45,.9,.22,.9,.2,.1,0,.3],[G.box,D,.55,2.45,.9,.22,.9,.2,.1,0,-.3],[G.box,'#d8a03a',0,1.15,1.02,.5,.36,.12],[G.box,RD,0,.75,.95,.8,.7,.1],[G.box,RD,0,.75,-.95,1,.7,.1],
-  [G.ball,SD,0,3.08,.16,.52,.5,.5],[G.cyl8,'#2c222f',0,3.28,0,.78,.16,.78],[G.cyl8,'#5b4b60',0,3.46,0,.66,.3,.66],[G.dome,'#6f5e74',0,3.58,0,.66,.42,.66],[G.box,'#2c222f',0,3.1,.6,.62,.14,.1],[G.box,'#8a2a30',0,2.86,.55,.5,.18,.2]],body);
- for(const s of[-1,1])mesh(G.box,mats.fire,.14,.07,.05,s*.18,3.1,.67,body,false);
+  [G.ball,SD,0,3.08,.16,.52,.5,.5],[G.cyl8,'#2c222f',0,3.28,0,.78,.16,.78],[G.cyl8,'#5b4b60',0,3.46,0,.66,.3,.66],[G.dome,'#6f5e74',0,3.58,0,.66,.42,.66],[G.box,'#2c222f',0,3.1,.6,.62,.14,.1],[G.box,dark?'#241f2c':'#8a2a30',0,2.86,.55,.5,.18,.2]],body);
+ for(const s of[-1,1])mesh(G.box,glare,dark?.2:.14,dark?.1:.07,.05,s*.18,3.1,.67,body,false);
+ if(dark){const P=[];for(const s of[-1,1])P.push([G.cone,'#d9cdb8',s*.78,3.72,0,.2,.8,.2,0,0,-s*1.05],[G.cone,'#efe6d4',s*1.2,4.2,.04,.13,.8,.13,0,0,s*.12],[G.dome,'#3a3446',s*1.34,2.72,0,.66,.5,.66],[G.cone,'#8f8aa0',s*1.5,3.3,0,.17,.8,.17,0,0,-s*.35],[G.cone,'#8f8aa0',s*1.86,2.96,.1,.14,.62,.14,0,0,-s*.95],[G.cone,'#8f8aa0',s*1.42,2.98,.52,.13,.5,.13,.9,0,-s*.3]);add(P,body);
+  // the fire that shows through the joints of his armour
+  solid(bake([[G.cyl8,'#5fe8ff',0,2.24,0,1.33,.07,1.1],[G.cyl8,'#5fe8ff',0,1.36,0,1.33,.06,1.1],[G.hex,'#d8fbff',0,2.0,1.1,.3,.1,.3,Math.PI/2,0,0],[G.box,'#5fe8ff',0,1.72,1.13,.08,.6,.06],[G.box,'#5fe8ff',-.45,2.62,1.03,.5,.06,.06,0,0,.5],[G.box,'#5fe8ff',.45,2.62,1.03,.5,.06,.06,0,0,-.5]]),body,vbasic)}
  const arm2=new THREE.Group();arm2.position.set(-1.35,2.55,0);body.add(arm2);add([[G.ball,SK,-.12,-.3,0,.5,.66,.5],[G.ball,SK,-.28,-1.05,.12,.46,.66,.46],[G.cyl8,D,-.26,-.75,.05,.45,.14,.45],[G.ball,SD,-.32,-1.6,.2,.36,.34,.36]],arm2);arm2.rotation.z=-.2;
  const arm=new THREE.Group();arm.position.set(1.3,2.6,0);body.add(arm);add([[G.ball,SK,.3,.12,0,.6,.5,.5],[G.ball,SK,.62,.72,0,.44,.66,.44],[G.cyl8,D,.5,.42,0,.47,.16,.47,0,0,-.5],[G.ball,SD,.6,1.3,0,.34,.32,.34]],arm);
  const sw=new THREE.Group();sw.position.set(.6,1.32,0);arm.add(sw);const hold=new THREE.Group();hold.rotation.set(.32,0,-.86);sw.add(hold);
  add([[G.box,'#241820',0,.2,0,.2,.9,.2],[G.box,'#3a2a34',0,.66,0,.42,.24,.36],[G.box,'#241820',0,-.3,0,1.05,.3,.36]],hold);
- solid(bake([[G.box,'#c3141c',0,-1.75,0,.52,2.7,.16],[G.box,'#ffb648',-.3,-1.75,0,.12,2.7,.2],[G.box,'#ffe08a',-.3,-1.75,0,.05,2.7,.22],[G.box,'#ffb648',-.03,-3.17,0,.66,.12,.2,0,0,.42],[G.box,'#ff7a30',.29,-1.7,0,.07,2.6,.18]]),hold,vbasic);
+ {const[a,b,c,d]=dark?['#1c2a4a','#5fe8ff','#e6fdff','#2f9ce0']:['#c3141c','#ffb648','#ffe08a','#ff7a30'];solid(bake([[G.box,a,0,-1.75,0,.52,2.7,.16],[G.box,b,-.3,-1.75,0,.12,2.7,.2],[G.box,c,-.3,-1.75,0,.05,2.7,.22],[G.box,b,-.03,-3.17,0,.66,.12,.2,0,0,.42],[G.box,d,.29,-1.7,0,.07,2.6,.18]]),hold,vbasic)}
  // arrows that stay stuck in the giant
  const quill=new THREE.InstancedMesh(arrowGeo,vmat,54);quill.count=0;quill.frustumCulled=false;body.add(quill);
- return{g,body,parts,legs,arm,sw,quill,flashOn:false,die:0,swing:0,hitT:0,flashCd:0}}
-let bossV=null;const tmp=new THREE.Object3D(),aimV=new THREE.Vector3();
+ return{g,body,parts,legs,arm,sw,quill,size:dark?1.36:1,flashOn:false,die:0,swing:0,hitT:0,flashCd:0,rise:dark?0:1}}
+let bossV=null;const felled=[];   // felled = giants who are just falling apart
+// the second giant's strength, over his head
+const barV=(()=>{const c=document.createElement('canvas');c.width=256;c.height=40;const t=new THREE.CanvasTexture(c),m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));m.scale.set(4.4,4.4*40/256,1);m.renderOrder=9;m.visible=false;scene.add(m);let was=-1;
+ return{m,set(f){const v=Math.ceil(f*240);if(v===was)return;was=v;const x=c.getContext('2d');x.clearRect(0,0,256,40);x.fillStyle='#fff';x.fillRect(2,4,252,32);x.fillStyle='#1c1014';x.fillRect(6,8,244,24);x.fillStyle='#ff3b2c';x.fillRect(8,10,v,20);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(8,10,v,6);t.needsUpdate=true}}})();const tmp=new THREE.Object3D(),aimV=new THREE.Vector3();
 function setFlash(v,on){if(v.flashOn===on)return;v.flashOn=on;for(const p of v.parts)p.material=on?mats.flash:vmat}
 function quills(v,n){for(let i=0;i<n;i++){const k=v.quill.count<54?v.quill.count++:Math.floor(rnd(0,54)),a=rnd(0,TAU),h=rnd(1.5,3.7),r=h>3.3?.6:1.15;tmp.position.set(Math.cos(a)*r*1.1,h,Math.sin(a)*r);tmp.scale.setScalar(1);aimV.set(Math.cos(a)*r*.4,h-.75,Math.sin(a)*r*.4);tmp.lookAt(aimV);tmp.updateMatrix();v.quill.setMatrixAt(k,tmp.matrix)}v.quill.instanceMatrix.needsUpdate=true}
 
@@ -415,7 +460,7 @@ const MAXG=1400,ghostIM=new THREE.InstancedMesh(ghostGeo,Bm(0xffe9e4),MAXG);ghos
 function ghost(x,z,d=0){if(ghosts.length<MAXG)ghosts.push({x,z,t:-d,f:rnd(0,TAU),life:.26})}
 
 /* Coins, copper bits, arrows in the air and arrows left standing in the sand: all instanced */
-const MAXC=260,coinGeo=new THREE.CylinderGeometry(.24,.24,.1,10),coinIM=new THREE.InstancedMesh(coinGeo,mats.coin,MAXC);coinIM.count=0;coinIM.frustumCulled=false;coinIM.castShadow=true;scene.add(coinIM);const coinFx=new Map(),flying=[];
+const MAXC=460,coinGeo=new THREE.CylinderGeometry(.24,.24,.1,10),coinIM=new THREE.InstancedMesh(coinGeo,mats.coin,MAXC);coinIM.count=0;coinIM.frustumCulled=false;coinIM.castShadow=true;scene.add(coinIM);const coinFx=new Map(),flying=[];
 // at the end every fallen soldier of the sea leaves a coin; they carpet the field and then fly to the archer
 const lootIM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.24,.12,7),mats.coin,SEA.length+MAXN+40);lootIM.count=0;lootIM.frustumCulled=false;scene.add(lootIM);const loot=[];
 const MAXB=700,bitIM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.13,.07,6),mats.copper,MAXB);bitIM.count=0;bitIM.frustumCulled=false;scene.add(bitIM);const bits=[];
@@ -433,6 +478,9 @@ function stepPts(dt){for(const p of pts){if(!p.live)continue;p.live-=dt;if(p.liv
 const streaks=[],streakMat=Bm(0xffffff,{transparent:true,opacity:.9});
 function streak(x,z,tx,tz){let s=streaks.find(s=>s.t<=0);if(!s){const m=new THREE.Mesh(G.box,streakMat);scene.add(m);s={m};streaks.push(s)}const d=Math.hypot(tx-x,tz-z);s.t=.07;s.m.visible=true;s.m.position.set((x+tx)/2,.95,(z+tz)/2);s.m.rotation.y=Math.atan2(tx-x,tz-z);s.m.scale.set(.06,.06,d)}
 const glows=[];function glow(x,z,s=1,col=0xffd75a){for(const[r,o]of[[1.1,.7],[.7,.5]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,4.2,16,1,true),Bm(col,{transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,2.1*s,z);m.scale.setScalar(s);scene.add(m);glows.push({m,t:0,s,o})}}
+// the flash of a bolt that bursts: a ring of fire on the ground and a ball of it
+const blazes=[],blazeT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,64);for(const[k,v]of[[0,'rgba(255,255,236,1)'],[.3,'rgba(255,226,110,1)'],[.62,'rgba(255,132,30,.85)'],[.86,'rgba(255,84,16,.35)'],[1,'rgba(255,60,0,0)']])g.addColorStop(k,v);x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function blaze(x,z,r){for(const up of[0,1]){const M={map:blazeT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending},m=up?new THREE.Sprite(new THREE.SpriteMaterial({...M,depthTest:false})):new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial(M));if(!up)m.rotation.x=-Math.PI/2;m.position.set(x,up?1.4:.09,z);m.renderOrder=up?8:3;scene.add(m);blazes.push({m,t:0,r:up?r*1.5:r*2.5})}}
 const arrowG=new THREE.Group();scene.add(arrowG);{const c=mesh(G.cone,mats.arrow,.32,.55,.32,0,0,0,arrowG);c.rotation.x=Math.PI;mesh(G.cyl,mats.arrow,.12,.45,.12,0,.45,0,arrowG)}
 
 /* Sound after the first touch */
@@ -466,7 +514,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* Start or restart */
 let shake=0,shownCoins=-1,ended=false,townT=0,duskT=0;
-function build(){for(const v of towerV.values())scene.remove(v.g);towerV.clear();for(const v of padV.values())scene.remove(v.m);padV.clear();if(bossV){scene.remove(bossV.g);bossV=null}
+function build(){for(const v of towerV.values())scene.remove(v.g);towerV.clear();for(const v of padV.values())scene.remove(v.m);padV.clear();if(bossV){scene.remove(bossV.g);bossV=null}for(const v of felled)scene.remove(v.g);felled.length=0;if(bowV){scene.remove(bowV.g);bowV=null}for(const b of boltsV)scene.remove(b.g);boltsV.length=0;barV.m.visible=false
  if(hallV)scene.remove(hallV.g);hallV=hallMesh(false);coinFx.clear();for(const a of[flying,puffs,flights,stuck,ghosts,bits,loot])a.length=0;for(const t of town)t.g.visible=false;for(const m of glowSpots)m.visible=false;
  game=new Horde();townT=duskT=0;fence.visible=true;seaFill();for(const q of game.pads)if(q.vis)padMesh(q);
  $('end').style.display='none';$('end').classList.remove('won');$('win').classList.remove('on');$('coins').style.opacity=1;$('hp').style.display='none';hpShow();ended=false;camAt.set(clamp(game.p.x,-5,2)-.3,0,Z(clamp(game.p.z,-7.5,3))+2.7)}
@@ -478,7 +526,7 @@ function replay(){build()}
 function hpShow(){const f=Math.max(0,game.hp)/HALL_HP,b=document.querySelector('#hp b');b.style.width=f*100+'%';b.className=f>.5?'':f>.25?'mid':'low'}
 // a win shows the town rising, dusk and the lit village for a good while before the card comes up over it
 function finish(win){if(ended)return;ended=true;const g=game;$('endH').textContent=tr(win?'win':'lose');$('end').classList.toggle('won',win);
- $('endP').textContent=win?tr('winP',{kills:g.kills,coins:g.got}):tr('loseP',{kills:g.kills,towers:g.towers.length});
+ $('endP').textContent=win?tr('winP',{kills:g.kills,coins:g.got}):tr('loseP',{kills:g.kills,towers:g.towers.length})+(g.stage>=4&&!g.bow?' '+tr('loseB'):'');
  setTimeout(()=>{if(game===g)$('end').style.display='flex'},win?11000:900);parent.postMessage({adslop:win?'win':'lose'},'*');if(!win){sfx(220,.5,'sawtooth',.07,.4);noise(.3,.5,200,'lowpass')}}
 
 /* Main loop */
@@ -486,7 +534,7 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z),camAt=V(0,0,0),pv=V(0,0,0),pw=V(0,0,0)
 // the ad shows 15.1 units across a 9:16 picture; a taller phone keeps that width and sees more above and below
 function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h);camera.aspect=a;camera.fov=2*Math.atan((a<.75?WIDE/a:20)/2/DIST)*180/Math.PI;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-const turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
+const lerp=(a,b,k)=>a+(b-a)*k,turn=(a,b,k)=>a+(((b-a+Math.PI*3)%TAU)-Math.PI)*k;
 let last=performance.now(),clock=0,readySent=false;
 /* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
    left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
@@ -514,11 +562,15 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(e.k==='up'){scene.remove(hallV.g);hallV=hallMesh(true);hallV.g.scale.setScalar(.6);glow(HALL.x,Z(HALL.z),2.4);burst(HALL.x,2,Z(HALL.z),30,mats.spark,5,.2,.9,5);shake=.5;
    for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;towerFill(v,2);v.g.scale.setScalar(.6);glow(w.x,Z(w.z),1,0xbfe0ff);burst(w.x,1.5,Z(w.z),12,mats.spark,4,.16,.6,3)}
    noise(.3,.3,150,'lowpass');sfx(330,.5,'sawtooth',.06,2);setTimeout(()=>sfx(990,.35,'triangle',.08,1.3),200);setTimeout(()=>sfx(1320,.4,'triangle',.07),380)}
-  if(e.k==='boss'){bossV=bossMesh();shake=.5;sfx(70,.9,'sawtooth',.12,.6);noise(.3,.6,120,'lowpass');setTimeout(()=>sfx(55,.7,'sawtooth',.1,.7),350)}
+  if(e.k==='bow'){const v=padV.get(e.q.id);if(v){scene.remove(v.m);padV.delete(e.q.id)}bowV=bowMesh(g.bow);const x=e.q.x,z=Z(e.q.z);glow(x,z,2.2);glow(x,z,1.3,0xfff3b0);burst(x,1.5,z,40,mats.spark,6,.22,1,7);burst(x,.4,z,18,mats.dust,4,.3,.8,3);shake=.6;
+   for(const w of g.towers)glow(w.x,Z(w.z),.9,0xffd75a);noise(.35,.35,150,'lowpass');sfx(110,.5,'sawtooth',.09,2.2);[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'triangle',.08),160+i*90))}
+  if(e.k==='bolt'&&bowV){bowV.shot=0;const m=new THREE.Group();solid(boltGeo,m);solid(boltHot,m,vbasic);scene.add(m);const a=Math.atan2(e.x-g.bow.x,Z(e.z)-bowV.z);boltsV.push({g:m,t:0,from:V(bowV.x+Math.sin(a)*2,2.8,bowV.z+Math.cos(a)*2),to:V(e.x,e.z===(g.boss&&g.boss.z)?1.6:.4,Z(e.z))});shake=Math.max(shake,.22);noise(.24,.16,900,'bandpass');sfx(170,.22,'sawtooth',.09,.35);sfx(620,.12,'triangle',.06,.5)}
+  if(e.k==='boom'){const z=Z(e.z);shake=Math.max(shake,.45);for(const[x,y]of e.at){ghost(x,Z(y),rnd(0,.08));bit(x,Z(y),.14)}burst(e.x,.8,z,26,mats.flame,8,.34,.55,6);burst(e.x,.8,z,18,mats.spark,9,.2,.5,6);burst(e.x,.5,z,14,mats.smoke,5,.2,.8,5);for(let i=0;i<7;i++)puff(e.x+rnd(-1.4,1.4),z+rnd(-1.4,1.4),.8,.45,rnd(.3,1.4));blaze(e.x,z,e.r);noise(.34,.4,220,'lowpass');sfx(70,.45,'sine',.18,.4)}
+  if(e.k==='boss'){bossV=bossMesh(e.i);shake=.5;if(e.i){const x=g.boss.x,z=Z(g.boss.z);shake=.9;bossV.g.scale.setScalar(.01);glow(x,z,1.5,0x3fb8e8);burst(x,1,z,34,mats.cold,7,.22,.9,7);burst(x,.4,z,22,mats.smoke,6,.24,1.1,6);for(let i=0;i<12;i++)puff(x+rnd(-1.8,1.8),z+rnd(-1.6,1.6),1,.7,rnd(.2,1.6));noise(.4,.9,160,'lowpass');setTimeout(()=>sfx(46,1.2,'sawtooth',.16,1.5),250)}sfx(70,.9,'sawtooth',.12,.6);noise(.3,.6,120,'lowpass');setTimeout(()=>sfx(55,.7,'sawtooth',.1,.7),350)}
   if(e.k==='bosshit'&&bossV){if(e.d>2){quills(bossV,4);if(bossV.flashCd<=0){bossV.hitT=.1;bossV.flashCd=.3}burst(g.boss.x+rnd(-.8,.8),rnd(1.8,3.6),Z(g.boss.z)+rnd(-.7,.7),6,mats.fire,3.5,.18,.45,3)}if(snd.hit<=0){snd.hit=.07;sfx(rnd(160,200),.07,'square',.05,.6);noise(.07,.05,1500)}}
   if(e.k==='smash'){shake=.45;if(bossV)bossV.swing=1;sfx(80,.3,'sine',.16,.4);noise(.35,.3,180,'lowpass');burst(DOOR.x-.4,1,Z(DOOR.z)-.8,12,mats.woodL,4,.2,.7,4)}
   if(e.k==='harm'){hpShow();$('hp').style.display='block';hallV.hit=.2;if(snd.harm<=0){snd.harm=.16;shake=Math.max(shake,.14);$('flash').style.transition='none';$('flash').style.opacity=.8;requestAnimationFrame(()=>{$('flash').style.transition='';$('flash').style.opacity=0});noise(.14,.12,320,'lowpass');sfx(140,.1,'square',.05,.6);burst(e.x,.8,Z(e.z),4,mats.woodL,2.5,.16,.5,3)}}
-  if(e.k==='bossdie'){const z=Z(e.z);shake=.8;$('hp').style.display='none';if(bossV)bossV.die=.01;for(let i=0;i<26;i++)bit(e.x+rnd(-.6,.6),z+rnd(-.6,.6),i*.03);
+  if(e.k==='bossdie'){const z=Z(e.z);shake=.8;if(e.i)$('hp').style.display='none';if(bossV){bossV.die=.01;felled.push(bossV);bossV=null}for(let i=0;i<26;i++)bit(e.x+rnd(-.6,.6),z+rnd(-.6,.6),i*.03);
    for(let i=0;i<5;i++)setTimeout(()=>{burst(e.x+rnd(-1,1),rnd(1,3),z+rnd(-1,1),14,mats.copper,5,.26,.9,7);for(let k=0;k<4;k++)puff(e.x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),.8,.5,rnd(.6,2.6));noise(.2,.2,300,'lowpass')},i*110);sfx(60,1,'sawtooth',.12,.4)}
   if(e.k==='win'){townT=.01;$('win').classList.add('on');setTimeout(()=>$('win').classList.remove('on'),2200);const notes=[523,659,784,1047];notes.forEach((f,i)=>setTimeout(()=>sfx(f,.28,'triangle',.08),i*110));setTimeout(()=>{sfx(1047,.7,'triangle',.07);sfx(1319,.7,'sine',.05)},460);finish(true)}
   if(e.k==='lose'){shake=.6;burst(HALL.x,2,Z(HALL.z),40,mats.woodL,6,.3,1.2,6);burst(HALL.x,2,Z(HALL.z),20,mats.dust,5,.4,1.2,5);finish(false)}}
@@ -530,10 +582,12 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   foeIM.count=n;foeIM.instanceMatrix.needsUpdate=true;if(playing&&n>25&&snd.march<=0&&g.state==='play'){snd.march=.42;noise(Math.min(.07,.02+n*.00012),.1,140,'lowpass')}}
  // struck soldiers flare up
  {let n=0;for(let i=ghosts.length;i--;){const q=ghosts[i];q.t+=dt;if(q.t>=q.life){ghosts[i]=ghosts[ghosts.length-1];ghosts.pop();continue}const k=Math.max(0,q.t/q.life);tmp.position.set(q.x,k*.5,q.z);tmp.rotation.set(-k*.7,q.f,0);tmp.scale.setScalar(k<.55?1+k*.5:1.28*(1-(k-.55)/.45)+.02);tmp.updateMatrix();ghostIM.setMatrixAt(n++,tmp.matrix)}ghostIM.count=n;ghostIM.instanceMatrix.needsUpdate=true}
+ // giants that fall apart
+ for(let i=felled.length;i--;){const v=felled[i];v.die+=dt;setFlash(v,true);v.g.scale.setScalar(v.size*Math.max(.01,1-v.die/.45));if(v.die>.45){scene.remove(v.g);felled.splice(i,1)}}
+ barV.m.visible=!!(g.boss&&g.boss.i&&g.boss.hp>0&&g.state==='play');if(barV.m.visible){barV.m.position.set(g.boss.x,7,Z(g.boss.z));barV.set(g.boss.hp/g.boss.max)}
  // the giant
  if(bossV&&g.boss){const B=g.boss,v=bossV;v.g.position.set(B.x,0,Z(B.z));v.g.rotation.y=turn(v.g.rotation.y,Math.atan2(Math.sin(B.f),Math.cos(B.f)*K),Math.min(1,dt*5));const w=Math.sin(clock*4.5);
-  if(v.die>0){v.die+=dt;setFlash(v,true);v.g.scale.setScalar(Math.max(.01,1-v.die/.45));if(v.die>.45){scene.remove(v.g);bossV=null}}
-  else{v.hitT=Math.max(0,v.hitT-dt);v.flashCd-=dt;setFlash(v,v.hitT>0);v.body.position.y=Math.abs(w)*.1;v.body.rotation.z=w*.06;v.legs[0].rotation.x=w*.45;v.legs[1].rotation.x=-w*.45;
+  {if(v.rise<1){v.rise=Math.min(1,v.rise+dt*1.5);const q=v.rise;v.g.scale.setScalar(v.size*Math.max(.01,q*(1+.3*Math.sin(q*Math.PI))))}v.hitT=Math.max(0,v.hitT-dt);v.flashCd-=dt;setFlash(v,v.hitT>0);v.body.position.y=Math.abs(w)*.1;v.body.rotation.z=w*.06;v.legs[0].rotation.x=w*.45;v.legs[1].rotation.x=-w*.45;
    // the sword comes over the top just as the blow lands, then goes back to the shoulder
    v.swing=Math.max(0,v.swing-dt*1.9);const k=B.at?Math.max(v.swing*v.swing*(3-2*v.swing),B.cd<.28?1-B.cd/.28:0):0;v.arm.rotation.x=k*1.7;v.sw.rotation.x=k*2.9}}
  // arrows: in flight, then standing in the sand for a moment
@@ -555,9 +609,13 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  // towers: loaded and upright, tipped over to reload after a shot
  for(const w of g.towers){const v=towerV.get(w.id);if(!v)continue;const s=v.g.scale.x;if(s<1)v.g.scale.setScalar(Math.min(1,s+dt*2.8));v.shot+=dt;const T=LVL[g.lvl].fire,k=clamp((v.shot-.12)/(T*.22),0,1)*clamp((T*.86-v.shot)/(T*.24),0,1),e=k*k*(3-2*k);
   v.head.rotation.y=turn(v.head.rotation.y,Math.atan2(Math.sin(w.aim),Math.cos(w.aim)*K),Math.min(1,dt*7));v.tilt.rotation.x=.16+e*1.15;v.load.visible=v.shot>T*.5;v.tilt.position.y=v.shot<.16?-.14*(1-v.shot/.16):0}
+ // the great crossbow and its bolts
+ if(bowV&&g.bow)bowFrame(bowV,g.bow,dt);
+ for(let i=boltsV.length;i--;){const b=boltsV[i];b.t+=dt/BOW.fly;if(b.t>=1){scene.remove(b.g);boltsV.splice(i,1);continue}const at=k=>pv.lerpVectors(b.from,b.to,k).setY(lerp(b.from.y,b.to.y,k)+Math.sin(k*Math.PI)*1.1);pw.copy(at(Math.min(1,b.t+.04)));b.g.position.copy(at(b.t));b.g.lookAt(pw);if(playing)for(let q=0;q<2;q++)burst(b.g.position.x,b.g.position.y,b.g.position.z,1,q?mats.flame:mats.spark,1,.24,.35,1)}
+ for(let i=blazes.length;i--;){const o=blazes[i];o.t+=dt;const k=o.t/.5;if(k>=1){scene.remove(o.m);o.m.material.dispose();blazes.splice(i,1);continue}o.m.material.opacity=.95*(1-k*k);o.m.scale.setScalar(o.r*(.35+.8*Math.sqrt(k)))}
  if(hallV){const s=hallV.g.scale.x;if(s<1)hallV.g.scale.setScalar(Math.min(1,s+dt*1.6));hallV.hit=Math.max(0,(hallV.hit||0)-dt);hallV.g.rotation.z=Math.sin(clock*60)*hallV.hit*.08;hallV.fl.scale.set(.92+Math.sin(clock*5)*.08,1+Math.sin(clock*7)*.12,1);hallV.fl.rotation.y=-HR+Math.sin(clock*3)*.18}
  // pads
- for(const q of g.pads){const v=padV.get(q.id);if(!v)continue;const key=q.paid+'';if(v.key!==key){v.key=key;padDraw(v.c,q);v.tex.needsUpdate=true}v.pulse=Math.max(0,v.pulse-dt*5);const s=PS*(1+v.pulse*.05);v.m.scale.set(s,s,1)}
+ for(const q of g.pads){const v=padV.get(q.id);if(!v)continue;const key=q.paid+'';if(v.key!==key){v.key=key;padPaint(v.c,q);v.tex.needsUpdate=true}v.pulse=Math.max(0,v.pulse-dt*5);const s=padSize(q)*(1+v.pulse*.05+(q.bow?.04*Math.sin(clock*5):0));v.m.scale.set(s,s,1)}
  // coins: pop out, rest on the ground, fly to the archer
  {let n=0;for(const c of g.drops){if(n>=MAXC)break;const fx=coinFx.get(c.id);let y=.12,x=c.x,z=c.z;
    if(fx&&fx.t<.4){fx.t+=dt;const k=Math.min(1,fx.t/.4);x=fx.fx+(c.x-fx.fx)*k;z=fx.fz+(c.z-fx.fz)*k;y=.12+Math.sin(k*Math.PI)*1.3}else if(c.fly)y=.7;
@@ -576,7 +634,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  glowMat.opacity=nk*.62*flick;for(const m of glowSpots)m.visible=nk>0;mats.glass.color.set(0x6a4a2a).lerp(c2.set(0xffcf6a),nk);
  stepPts(dt);
  // guide arrow over the next pad you can afford
- const pad=g.pads.filter(q=>q.vis&&!q.done&&g.coins>=q.cost-q.paid).sort((a,b)=>a.cost-b.cost)[0];arrowG.visible=!!pad&&g.state==='play'&&!g.rout;if(pad)arrowG.position.set(pad.x,1.9+Math.abs(Math.sin(clock*4))*.4,Z(pad.z));
+ const pad=g.pads.filter(q=>q.vis&&!q.done&&g.coins>=q.cost-q.paid).sort((a,b)=>a.cost-b.cost)[0];arrowG.visible=!!pad&&g.state==='play'&&!g.rout;if(pad)arrowG.position.set(pad.x,(pad.bow?2.4:1.9)+Math.abs(Math.sin(clock*4))*.4,Z(pad.z));
  // camera: 42 degrees down, following the archer; it draws back over the whole town at the end
  const pull=townT>0?Math.min(1,townT/2.8):0,ez=pull*pull*(3-2*pull),tx=townT>0?HX+1.7:clamp(p.x,-5,2)-.3,tz=townT>0?HZ+1.4:Z(clamp(p.z,-7.5,3))+2.7,cf=Math.min(1,dt*(townT>0?1.6:4));camAt.x+=(tx-camAt.x)*cf;camAt.z+=(tz-camAt.z)*cf;
  shake=Math.max(0,shake-dt);const sh=shake*.4,D=DIST*(1+ez*.32);camera.position.set(camAt.x+rnd(-sh,sh),Math.sin(VIEW)*D,camAt.z+Math.cos(VIEW)*D+rnd(-sh,sh));camera.lookAt(camAt.x,0,camAt.z);
