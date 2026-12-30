@@ -103,16 +103,16 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Watch,BOT}=new Function(s+';return WATCH')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['no tower',g=>g.t<.9?0:g.n<14&&g.front()<-7.5?-2.6:0,'lose']]){const g=new Watch(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('watch',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'tower',g.k);if(g.state!==want)throw new Error('watch broken')}}
-// skeleton road map: the bot breaks the first box, gathers cannons, frees the pirate and the giant and comes back to the gates in time; a cannon left in the middle must lose, and so must one that stays on either side
+// skeleton road map: the bot breaks the first box, gathers cannons, frees the pirate and the giant and comes back to the gates in time, then steps out of the way of the grown skeleton's sword; a cannon left in the middle must lose, and so must one that stays on either side or stands still in the last fight
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Skull,BOT}=new Function(s+';return SKULL')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['left',()=>-2.4,'lose'],['right',()=>2.2,'lose']]){const g=new Skull(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>0,'lose'],['left',()=>-2.4,'lose'],['right',()=>2.2,'lose'],['still at the end',g=>g.part===3?0:BOT(g),'lose']]){const g=new Skull(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('skull',name,g.state,'t='+t.toFixed(0)+'s','squad',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('skull broken')}}
-// pillar bridge map: the bot fells the left pillar, gathers cannons, gets out of the gorillas' way and fells the right one; a cannon that stays anywhere must lose
+// pillar bridge map: the bot fells the left pillar, gathers cannons, gets out of the gorillas' way, fells the right one and takes its +99; a cannon that stays anywhere must lose. The third gorilla cannot be beaten without a +99, not even by somebody who shoots at nothing but him
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pier,BOT}=new Function(s+';return PIER')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>-.1,'lose'],['left',()=>-2.1,'lose'],['right',()=>1.8,'lose']]){const g=new Pier(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
-  console.log('pier',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('pier broken')}}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>-.1,'lose'],['left',()=>-2.1,'lose'],['right',()=>1.8,'lose'],['never a +99',g=>{const b=BOT(g);return b>1?-.1:b},'lose']]){const g=new Pier(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+  console.log('pier',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas',g.boss.map(b=>Math.ceil(Math.max(0,b.hp))).join('/'));if(g.state!==want||name==='never a +99'&&g.boss[2].hp<2000)throw new Error('pier broken')}}
 // broken road map: after the bridge, the skeleton and the flight the bot breaks the bomb, gathers cannons, opens the pot and the box and fells both gorillas and then the grown skeleton; a cannon that never moves, stays at the boards, or stands still in the last fight must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Rift,BOT}=new Function(s+';return RIFT')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
