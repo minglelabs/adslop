@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Parking Lot Escape</title>
-<meta name="claude:search" content="Portrait 3D car-jam puzzle seen from a slanted aerial camera in the rain. Thousands of round-headed orange and blue people fill the top of the screen behind a red rope, a blue crowd on the left and an orange crowd on the right, with a single-file line in the lane between them. In front are five slanted grey P parking slots, a purple bus sign and a road with a dashed line. Below the road a lot packed to the edges of the screen with orange saloon cars and buses, blue ones only in the upper right corner, each with a white arrow on its roof. Tap a car whose way out is clear and it drives out along its arrow, round to a free P slot and opens its roof; people from the very front of the line walk over and sit in it, and a full car drives away. A car with another car in its way bumps and honks. If all five slots hold cars the front of the line cannot board, or the time runs out, you lose. Opens on a close-up of the line shouting HEY! MOVE! before the camera pulls back.">
+<meta name="claude:search" content="Portrait 3D car-jam puzzle seen from a slanted aerial camera in the rain. Thousands of round-headed orange and blue people fill the top of the screen behind a red rope, a blue crowd on the left and an orange crowd on the right, with a single-file line in the lane between them. In front are five slanted grey P parking slots, a purple bus sign and a road with a dashed line. Below the road a lot packed to the edges of the screen with orange saloon cars and buses, blue and orange mixed, all blue in the upper right corner, each with a white arrow on its roof. Tap a car whose way out is clear and it drives out along its arrow, round to a free P slot and opens its roof; people from the very front of the line walk over and sit in it, and a full car drives away. A car with another car in its way bumps and honks. If all five slots hold cars the front of the line cannot board, or the time runs out, you lose. Opens on a close-up of the line shouting HEY! MOVE! before the camera pulls back.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#c6d0dd;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#1d2330;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -54,7 +54,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],HEAD=[-Math.PI/2,0,Math.PI/2,Math.PI];
 // k: how far the camera stands back (1 = the ad), so how much lot is on screen; b: where the blue corner starts
 const LEVELS=[{k:1,b:9.2,seed:4},{k:1.08,b:8.4,seed:12},{k:1.16,b:7.4,seed:31}];
-const NSLOT=5,SLOTX0=6.17,SLOTGAP=1.484,SLOTY=-5.15,ROADY=-2.25,ROPEY=-7.7,LANE=8.8,SP=.46,V=17,BOARD=.11,PACE=[1.8,1.73,1.65,1.6];   // PACE: seconds allowed per car, less on every level
+const NSLOT=5,SLOTX0=6.17,SLOTGAP=1.484,SLOTY=-5.15,ROADY=-2.25,ROPEY=-7.7,LANE=8.8,SP=.46,V=17,BOARD=.11,HURRY=[80,.055],BLUE=.4,PACE=[1.72,1.7,1.65,1.6];   // BOARD: seconds between two people who get on; HURRY: once only so many are left they get on this fast; BLUE: how many of the cars outside the blue corner are blue too; PACE: seconds allowed per car, less on every level
 const SLANT=.4217,PARKA=Math.atan2(-1,-SLANT);   // slots lean: a step toward the road is SLANT steps to the right
 const AX=6.4,AZ=-.35,X0=-9,GW=34,GH=19;          // the spot in the middle of the screen; the grid that holds the lot
 // is this point of the ground on screen in the ad's framing, k times further away? (corners measured from the ad)
@@ -72,22 +72,24 @@ class Lot{
    for(const[up,n]of[[v,len],[v,5-len],[!v,3],[!v,2]]){
     const car={x,y,len:n,dir:up?(R()<.6?0:2):(R()<.5?1:3)},cs=this.cellsOf(car);
     if(cs.some(([a,b])=>b>=GH||a>=X0+GW||this.at(a,b)>=0)||cs.filter(([a,b])=>!inn(a,b)).length>1)continue;
-    const[cx,cy]=this.center(car);car.col=cx>L.b+cy*.35?1:0;this.put(car,this.cars.length);this.cars.push(car);break}}
+    const[cx,cy]=this.center(car);car.col=cx>L.b+cy*.35||R()<BLUE?1:0;this.put(car,this.cars.length);this.cars.push(car);break}}
   /* Empty it once, car by car, and remember the order. When no car of the wanted colour can leave, one that could leave
      backwards is turned round. This never gets stuck: in the topmost row that still holds a car, either a car standing
      upright has nothing above it, or all lie flat and the leftmost has nothing to its left. So every lot can be cleared.
-     Colours are wanted in turns, long orange runs with a few blue, so the blue corner is spread over the whole line. */
-  const left=new Set(this.cars),out=[];let col=0,run=1;
+     Wanted is the colour of which more is left, never more than two cars in a row, so the line stays mixed to its very end. */
+  const left=new Set(this.cars),out=[],all2=[0,0],had=[0,0];for(const c of this.cars)all2[c.col]+=c.len;let col=1,run=0;
   while(left.size){const all=[...left],own=c=>!this.blocker(c),back=c=>!this.blocker({x:c.x,y:c.y,len:c.len,dir:c.dir^2}),mine=c=>c.col===col;
+   {const last=out.length?out[out.length-1].col:-1;run=out.length>1&&out[out.length-2].col===last?2:1;const f=k=>1-had[k]/Math.max(1,all2[k]);col=f(1)+(R()-.5)*.08>f(0)?1:0;if(run>1&&col===last&&all.some(c=>c.col!==last))col=1-last}
    let turn=false,m=all.filter(c=>mine(c)&&own(c));
    if(!m.length){m=all.filter(c=>mine(c)&&back(c));turn=m.length>0}
    if(!m.length)m=all.filter(own);
    if(!m.length){m=all.filter(back);turn=true}
    const c=m[Math.floor(R()*m.length)];if(turn)c.dir^=2;
-   left.delete(c);out.push(c);this.put(c,-1);
-   if(--run<=0){col=1-col;run=col?1+Math.floor(R()*2):3+Math.floor(R()*4)}}
-  // The line holds exactly the seats of the cars in that order, so taking them in that order always works, even with one slot.
-  this.queue=[];for(const c of out){c.cap=c.len===3?8:4;for(let i=0;i<c.cap;i++)this.queue.push(c.col)}
+   left.delete(c);out.push(c);had[c.col]+=c.len;this.put(c,-1)}
+  /* The line holds exactly the seats of the cars in that order, four people of a colour at a time. Two cars of different colours that
+     follow each other share their stretch of it, four of one, four of the other, so both have to be parked; taking the cars in that order always works with two free slots. */
+  this.queue=[];const four=c=>{for(let i=0;i<4;i++)this.queue.push(c.col)};for(const c of out)c.cap=c.len===3?8:4;
+  for(let i=0;i<out.length;i++){const a=out[i],b=out[i+1];if(b&&a.col!==b.col&&a.cap+b.cap>8){for(let k=0;k<2;k++)for(const c of[a,b])if(k*4<c.cap)four(c);i++}else for(let k=0;k<a.cap;k+=4)four(a)}
   this.cars=out.reverse();   // the car to take first has the highest id
   this.cars.forEach((c,i)=>{const[px,py]=this.center(c);Object.assign(c,{id:i,st:'lot',seats:0,pend:0,slot:-1,v:0,wp:null,bump:0,bd:0,px,py,a:HEAD[c.dir]});this.put(c,i)});
   this.xl=Math.min(...this.cars.map(c=>c.x))-1.2;this.xr=Math.max(...this.cars.map(c=>c.x+(c.dir%2?c.len:1)))+1.2;this.yb=Math.max(...this.cars.map(c=>c.y+(c.dir%2?1:c.len)))+1.2;
@@ -118,6 +120,8 @@ class Lot{
   this.slots[s]=id;c.slot=s;this.put(c,-1);
   c.st='drive';c.v=4;c.wp=this.route(c,s);this.taps++;this.ev.push({k:'go',id});return 1}
  left(){return this.queue.length-this.qi}
+ // who comes next: [colour, how many] of the front of the line and of the groups behind it
+ groups(n){const o=[];for(let i=this.qi;i<this.queue.length;i++){const c=this.queue[i];if(o.length&&o[o.length-1][0]===c)o[o.length-1][1]++;else{if(o.length===n)break;o.push([c,1])}}return o}
  update(dt){this.t+=dt;if(this.state!=='play')this.endT+=dt;else this.time=Math.max(0,this.time-dt);
   for(const c of this.cars){if(c.bump>0)c.bump=Math.max(0,c.bump-dt*2.6);
    if(c.st!=='drive'&&c.st!=='leave')continue;c.v=Math.min(V,c.v+60*dt);let step=c.v*dt*(c.wp.length?c.wp[0][2]:1);
@@ -132,7 +136,7 @@ class Lot{
   this.cd-=dt;
   while(this.cd<=0&&this.qi<this.queue.length){const col=this.queue[this.qi],car=this.cars.find(c=>c.st==='park'&&c.col===col&&c.seats+c.pend<c.cap);
    if(!car){this.cd=0;break}
-   this.walk.push({i:this.qi,col,id:car.id,t:0,d:.4+.05*Math.abs(this.slotX(car.slot)-LANE),seat:car.seats+car.pend});car.pend++;this.qi++;this.cd+=BOARD}
+   this.walk.push({i:this.qi,col,id:car.id,t:0,d:.4+.05*Math.abs(this.slotX(car.slot)-LANE),seat:car.seats+car.pend});car.pend++;this.qi++;this.cd+=this.left()<HURRY[0]?HURRY[1]:BOARD}
   for(let i=this.walk.length-1;i>=0;i--){const w=this.walk[i];w.t+=dt;if(w.t<w.d)continue;this.walk.splice(i,1);
    const c=this.cars[w.id];c.seats++;c.pend--;this.ev.push({k:'board',id:c.id});
    if(c.seats===c.cap){c.st='leave';c.v=2;c.wp=[[this.gateX(c.slot),ROADY,.8,1],[this.xr+16,ROADY,1.1]];this.slots[c.slot]=-1;this.ev.push({k:'full',id:c.id,go:1})}}
@@ -185,7 +189,7 @@ flat(300,1.66,0,.012,ROADY,0x97989d);flat(300,.05,0,.02,ROADY+.86,0x8b8d96);flat
 {const d=[];for(let x=-60;x<70;x+=.78)d.push([new THREE.PlaneGeometry(.4,.06).rotateX(-Math.PI/2).translate(x,.022,ROADY),0xf4f5f8]);scene.add(new THREE.Mesh(join(d),new THREE.MeshBasicMaterial({vertexColors:true})))}
 {const m=new THREE.Mesh(new THREE.BoxGeometry(300,.07,.11),new THREE.MeshLambertMaterial({color:0xf1f4fa}));m.position.set(0,.035,ROPEY+.46);m.receiveShadow=true;scene.add(m)}   // white kerb in front of the rope
 // dark floor between packed people, and beyond the last row a sheet at head height
-flat(200,160,LANE+100.35,.015,ROPEY-81,0xa9641c,false);flat(200,160,LANE-100.35,.015,ROPEY-81,0x155c9f,false);
+const SEAS=[[flat(200,160,LANE+100.35,.015,ROPEY-81,0xa9641c,false),0xa9641c],[flat(200,160,LANE-100.35,.015,ROPEY-81,0x155c9f,false),0x155c9f]];
 const FARZ=-45;flat(300,150,LANE+150.3,1.3,FARZ-75,0xe08f1f,false);flat(300,150,LANE-150.3,1.3,FARZ-75,0x1e7cc9,false);
 
 function paint(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
@@ -219,15 +223,17 @@ const LOW=join([[ball(.21,9,7,0,1.28,.01,1,1.1,1)],[lathe([[.12,.42],[.145,.6],[
 const FAR=join([[ball(.215,7,5,0,1.28,0,1,1.1,1)],[lathe([[.14,.6],[.07,1.08]],5)]]);
 const uT={value:0};
 // each person sways on their own beat; anim=[beat, stride], a stride above 0 swings legs and arms
-function manMat(M){M.onBeforeCompile=s=>{s.uniforms.uT=uT;s.vertexShader='attribute vec2 limb;attribute vec2 anim;uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+// lit=[orange, blue]: how bright each of the two crowds is; the one whose turn it is stands in the light, the other in the shade
+const lit={value:new THREE.Vector2(1,1)};
+function manMat(M,sea){M.onBeforeCompile=s=>{s.uniforms.uT=uT;if(sea){s.uniforms.lit=lit;s.vertexShader='uniform vec2 lit;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz*=instanceColor.b>instanceColor.r?lit.y:lit.x;')}s.vertexShader='attribute vec2 limb;attribute vec2 anim;uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  if(limb.y!=0.){float sw=sin(uT*15.+anim.x)*anim.y*limb.y,yy=transformed.y-limb.x,zz=transformed.z;transformed.y=limb.x+yy*cos(sw)-zz*sin(sw);transformed.z=yy*sin(sw)+zz*cos(sw);}
  transformed.x+=sin(uT*2.1+anim.x)*.022*position.y;transformed.z+=sin(uT*1.7+anim.x*1.7)*.014*position.y;`)};return M}
-const matHi=manMat(new THREE.MeshPhongMaterial({shininess:22,specular:0x2a2620})),matLo=manMat(new THREE.MeshLambertMaterial());
+const phong=()=>new THREE.MeshPhongMaterial({shininess:22,specular:0x2a2620}),matHi=manMat(phong()),matSea=manMat(phong(),true),matLo=manMat(new THREE.MeshLambertMaterial(),true);matSea.customProgramCacheKey=()=>'sea';matLo.customProgramCacheKey=()=>'seaLo';
 function people(geo,mat,max,shadow){const g=geo.clone(),an=new THREE.InstancedBufferAttribute(new Float32Array(max*2),2);g.setAttribute('anim',an);
  const m=new THREE.InstancedMesh(g,mat,max);m.setColorAt(0,COL.setHex(0xffffff));m.frustumCulled=false;m.castShadow=shadow;m.count=0;m.anim=an;m.max=max;scene.add(m);return m}
 function person(m,x,y,z,ry,s,col,beat,stride){if(m.count>=m.max)return;const i=m.count++;Q.setFromEuler(E.set(0,ry,0));M4.compose(PV.set(x,y,z),Q,SV.set(s,s,s));m.setMatrixAt(i,M4);m.setColorAt(i,COL.setHex(col));m.anim.setXY(i,beat,stride)}
 const done=m=>{m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.anim.needsUpdate=true};
-const front=people(HI,matHi,420,true),mid=people(LOW,matLo,6500,false),far=people(FAR,matLo,9000,false),act=people(HI,matHi,320,true);   // act: the line, people walking to a car, passengers
+const front=people(HI,matSea,420,true),mid=people(LOW,matLo,6500,false),far=people(FAR,matLo,9000,false),act=people(HI,matHi,320,true);   // act: the line, people walking to a car, passengers
 // The two waiting crowds: everyone the camera can see. Those seen only in the opening shot are dropped after it.
 function crowd(){front.count=mid.count=far.count=0;const vp=[1,0,.3,.55,.8].map(t=>{setCam(t);return new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)});
  const sees=(m,x,z)=>{PV.set(x,1,z).applyMatrix4(m);return Math.abs(PV.x)<1.06&&Math.abs(PV.y)<1.09&&PV.z<1};
@@ -283,12 +289,16 @@ function smoke(x,y,z,r,life){if(puffs.length<PUFFS)puffs.push({x,y,z,r,life,t:0}
 function drawPuffs(dt){let n=0;for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>p.life){puffs.splice(i,1);continue}const k=p.t/p.life,s=p.r*(k<.3?.6+k*2:1.2*(1-(k-.3)/.7)+.02);
   M4.makeScale(s,s,s);M4.setPosition(p.x,p.y+k*.25,p.z);puffMesh.setMatrixAt(n++,M4)}puffMesh.count=n;puffMesh.instanceMatrix.needsUpdate=true}
 
-// the front person stands on a glowing ring, so it's clear who gets on first
-const ring=new THREE.Group();ring.add(new THREE.Mesh(new THREE.CircleGeometry(.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe25a,transparent:true,opacity:.6,depthWrite:false})),new THREE.Mesh(new THREE.RingGeometry(.38,.46,28).rotateX(-Math.PI/2).translate(0,.005,0),new THREE.MeshBasicMaterial({color:0xffffff})));ring.position.set(LANE,.04,ROPEY-.2);scene.add(ring);
+// the front person stands on a wide glowing disc in the colour of the car they want
+const disc=(r0,r1,col,o)=>new THREE.Mesh((r0?new THREE.RingGeometry(r0,r1,36):new THREE.CircleGeometry(r1,36)).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:o,depthWrite:false}));
+const ring=new THREE.Group(),glow=disc(0,.78,0xffffff,1),edge=disc(.76,.9,0xffffff,1);edge.position.y=.005;ring.add(glow,edge);ring.position.set(LANE,.045,ROPEY+.12);scene.add(ring);
+const WHO=[new THREE.Color(PAL[0].car),new THREE.Color(PAL[1].car)],turn={c:0,t:9};   // whose turn it is, and since when
+function light(dt){const c=game.left()?game.queue[game.qi]:-1;if(c!==turn.c){turn.c=c;turn.t=0}turn.t+=dt;const on=intro<0&&game.state==='play'&&c>=0,k=Math.min(1,dt*5);
+ lit.value.x+=((on?c?.6:1.12:1)-lit.value.x)*k;lit.value.y+=((on?c?1.12:.6:1)-lit.value.y)*k;SEAS.forEach(([m,hex],i)=>m.material.color.setHex(hex).multiplyScalar(i?lit.value.y:lit.value.x));if(c>=0)glow.material.color.copy(WHO[c])}
 function drawLine(dt){act.count=0;
  if(game.qi!==seenQi){shuf=Math.min(4,shuf+(game.qi-seenQi)*SP);seenQi=game.qi}shuf=Math.max(0,shuf-dt*(2.5+shuf*3));
- const n=Math.min(100,game.left());for(let j=0;j<n;j++){const[x,z]=game.spot(j);person(act,x,0,z-shuf,0,j?1:1.12,PAL[game.queue[game.qi+j]].man,(game.qi+j)*2.4,shuf>.02?.6:0)}
- ring.visible=n>0;ring.scale.setScalar(1+.12*Math.sin(T*6));
+ const n=Math.min(100,game.left());for(let j=0;j<n;j++){const[x,z]=game.spot(j);person(act,x,0,z-shuf,0,j?1:1.5,PAL[game.queue[game.qi+j]].man,(game.qi+j)*2.4,shuf>.02?.6:0)}
+ light(dt);ring.visible=n>0;ring.scale.setScalar(1+.08*Math.sin(T*6)+.5*Math.max(0,1-turn.t*4));
  // out of the lane, along to the car's nose, then a hop up into the seat
  for(const w of game.walk){const c=game.cars[w.id],k=clamp(w.t/w.d,0,1),co=Math.cos(c.a),si=Math.sin(c.a),nx=c.px+co*(c.len/2+.25),nz=c.py+si*(c.len/2+.25),[x0,z0]=game.spot(0),[sx,sz]=seatOf(c,w.seat),ex=c.px+co*sx-si*sz,ez=c.py+si*sx+co*sz;
   if(k<.68){const q=k/.68;person(act,mix(x0,nx,q),Math.abs(Math.sin(q*9))*.06,mix(z0,nz,q),Math.atan2(nx-x0,nz-z0),1,PAL[w.col].man,w.i*2.4,.75)}
@@ -380,9 +390,9 @@ function drawParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=
 const RAIN=Array.from({length:110},(_,i)=>({x:R(),y:R(),d:i%9===0?1:R()*.55}));
 function rain(dt){for(const f of RAIN){f.y+=(1.5+f.d*1.6)*dt;f.x+=.05*dt;if(f.y>1.15){f.y=-.1-R()*.1;f.x=R()*1.05-.05}
   const x=f.x*W,y=f.y*H,l=(24+f.d*85)*U*(H/fh);cx.strokeStyle=`rgba(255,255,255,${.3+f.d*.32})`;cx.lineWidth=(1.5+f.d*7)*U;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-l*.05,y-l);cx.stroke()}}
-function firstTip(k){const[x,z]=game.spot(0),[sx,sy]=scr(x,1.95,z);bubble(sx,sy-Math.max(15,30*U)*1.7,tr('first'),k*.62)}
+function firstTip(k){const[x,z]=game.spot(0),[sx,sy]=scr(x,2.45,z);bubble(sx,sy-Math.max(24,50*U)*1.5,tr('first'),k*.62)}
 // a bouncing arrow in the passenger's colour over the front of the line
-function frontArrow(){const[x,z]=game.spot(0),[sx,sy]=scr(x,1.8,z),s=Math.max(15,30*U),b=Math.abs(Math.sin(T*5))*s*.4;cx.save();cx.translate(sx,sy-s*.35-b);cx.scale(s,s);cx.fillStyle=PAL[game.queue[game.qi]].css;cx.strokeStyle='#fff';cx.lineWidth=.16;cx.lineJoin='round';
+function frontArrow(){const[x,z]=game.spot(0),[sx,sy]=scr(x,2.45,z),s=Math.max(24,50*U)*(1+.5*Math.max(0,1-turn.t*4)),b=Math.abs(Math.sin(T*5))*s*.3;cx.save();cx.translate(sx,sy-s*.35-b);cx.scale(s,s);cx.fillStyle=PAL[game.queue[game.qi]].css;cx.strokeStyle='#fff';cx.lineWidth=.16;cx.lineJoin='round';
  cx.beginPath();cx.moveTo(-.2,-.75);cx.lineTo(.2,-.75);cx.lineTo(.2,-.4);cx.lineTo(.42,-.4);cx.lineTo(0,.1);cx.lineTo(-.42,-.4);cx.lineTo(-.2,-.4);cx.closePath();cx.stroke();cx.fill();cx.restore()}
 function bubble(x,y,s,k){cx.save();cx.font='800 26px '+FONT;const w=cx.measureText(s).width+34;k=Math.min(k,(W-16)/w);const X=clamp(x,w*k/2+6,Math.max(w*k/2+6,W-w*k/2-6)),tip=clamp((x-X)/Math.max(k,.01),-w/2+26,w/2-26);cx.translate(X,y);cx.scale(k,k);
  cx.fillStyle='#fff';cx.strokeStyle='#1d2330';cx.lineWidth=3;cx.lineJoin='round';cx.beginPath();cx.roundRect(-w/2,-62,w,46,23);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(tip-10,-17);cx.lineTo(tip,0);cx.lineTo(tip+10,-17);cx.fill();cx.stroke();
@@ -402,7 +412,15 @@ function hand(x,y){const b=(T*1.6)%1,press=b<.25?b/.25:b<.45?1-(b-.25)/.2:0,s=Ma
 function hud(){const t=tr('level',{n:level+1});cx.font='800 17px '+FONT;
  cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(14,14,cx.measureText(t).width+28,36,18);cx.fill();cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,28,33);
  const n=String(game.left()),w=cx.measureText(n).width+50;cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(W-14-w,14,w,36,18);cx.fill();
- cx.fillStyle='#ffb34f';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
+// the board under the clock: a big badge in the colour of the people who get on now, with how many they are, and the groups after them
+function man(x,y,r){cx.beginPath();cx.arc(x,y-r*.42,r*.4,0,TAU);cx.fill();cx.beginPath();cx.moveTo(x-r*.62,y+r*.82);cx.arc(x,y+r*.6,r*.62,Math.PI,0);cx.lineTo(x+r*.62,y+r*.82);cx.closePath();cx.fill()}
+// in the middle where there is room; on a wide screen, where the front of the line stands high up, on the left. The right edge is kept free for the restart button
+function board(){const s=clamp(Math.min(W/390,H/640),1,1.35),w0=92,w1=44,g=6,wide=W>H*.8,G=game.groups(wide?6:clamp(Math.floor((W-76)/s/(w1+g)-1.4),2,6));if(!G.length)return;const w=w0+(G.length-1)*(w1+g)+18+(G.length>1?2:0),k=s*(1+.1*Math.max(0,1-turn.t*4));
+ cx.save();cx.translate(wide?14:Math.min(W/2-w*s/2,W-62-w*s),wide?60:64);cx.scale(s,s);cx.fillStyle='rgba(29,35,48,.85)';cx.beginPath();cx.roundRect(0,0,w,62,20);cx.fill();
+ G.forEach(([c,n],i)=>{const big=!i,bw=big?w0:w1,bh=big?52:38,x=big?5:9+w0+8+(i-1)*(w1+g),y=big?5:12;cx.save();if(big){cx.translate(x+bw/2,y+bh/2);cx.scale(k/s,k/s);cx.translate(-x-bw/2,-y-bh/2)}
+  cx.globalAlpha=big?1:.95-.1*i;cx.fillStyle=PAL[c].css;cx.beginPath();cx.roundRect(x,y,bw,bh,big?16:12);cx.fill();if(big){cx.strokeStyle='#fff';cx.lineWidth=3.5;cx.stroke()}
+  cx.fillStyle='#fff';man(x+(big?26:14),y+bh/2,big?17:9);cx.font=`800 ${big?27:16}px ${FONT}`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,x+(big?62:31),y+bh/2+1);cx.restore()});cx.restore()}
 // the clock in the middle; the last ten seconds are red and tick
 let tickAt=99;function clockHud(){const n=Math.ceil(game.time),low=n<=10&&game.state==='play',t=Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),k=low?1+.1*Math.max(0,1-(n-game.time)*4):1;
  if(low&&n>0&&n<tickAt)sfx(880,.07,'sine',.07);tickAt=low?n:99;
@@ -429,7 +447,7 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);rain(dt);
  if(intro>=0){if(intro>.2&&intro<HOLD+.15){const[x,z]=game.spot(0),[sx,sy]=scr(x+.12,1.5,z);shout(sx+20*U,sy,clamp((intro-.2)*5,0,1)*clamp((HOLD+.15-intro)*7,0,1)*(1+Math.sin(intro*14)*.02))}
   if(intro>HOLD+.9)firstTip(clamp((intro-HOLD-.9)*5,0,1))}
- else{const on=game.state==='play'&&game.left()>0&&!DEMO;if(on)frontArrow();faces();drawParts(dt);hud();clockHud();
+ else{const on=game.state==='play'&&game.left()>0&&!DEMO;if(on)frontArrow();faces();drawParts(dt);hud();if(on)board();clockHud();
   if(level===0&&game.qi===0&&on)firstTip(1);
   if(on&&(firstHint||idle>4)){const id=game.next();if(id>=0){const c=game.cars[id],[x,y]=scr(c.px,.8,c.py);hand(x,y)}}
   if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?1:1.2))showEnd()}

@@ -746,7 +746,7 @@ const GZ=-5.95,HW=1.62,XL=-2.95,XR=2.4,DIV=-1.7,          // where the gate stan
  MAN=.5,DEPTH=9.3,FAR=-33,SHADE=8,SPEED=12.5,TIMES=99,LANE=.8,    // points a red man costs; how deep an arrow gets into the horde: that far beyond the line where it stood when the arrow came through the gate, where arrows drop, how far behind a giant who is near the gate they still get, how fast they are, what one becomes in the gate, and the room between two rows of those
  DMG=[2,5],COOL=[1.07,.75],LIFE=[1,3],MAX=[12,30],              // an archer and a knight: points of an arrow, seconds between two shots, red men it takes to bring him down; most men in the squad before and after the knight has joined
  KEGS=[106,1726],WOOD=[2,15],KX=-3.02,KZ=[-7.9,-18.1],KING=-8.45,HOP=2.7,      // the barrels: points, what an archer's and a knight's arrow takes off the wood, where they stand, where the second one ends up when the first is gone, how long that takes: one hop, then it glides
- HP=[6737,13529],BZ=[-36.65,-72.7],BW=[.93,1.15],PLATE=[[.16,7.5],[.3,.65]],GV=[1.95,1.85],RUSH=6.5,SLOW=[1.25,1.70],STAND=[1.55,2.9],WIND=.5,REACH=2.3,   // the giants: points, where they start, half their width, points that one of the ninety-nine arrows takes off their steel, an archer's and a knight's (an arrow that was not split counts in full), how fast they walk behind the gate (the men overtake them), how fast the second one comes when he hears that the king is free, how fast they walk on the square, how far from the gate they strike, how long they lift their arms, how near they come
+ HP=[6737,17588],BZ=[-36.65,-72.7],BW=[.93,1.15],PLATE=[[.16,7.5],[.3,.65]],GV=[1.95,1.85],RUSH=6.5,SLOW=[1.25,1.70],STAND=[1.55,2.9],WIND=.5,REACH=2.3,   // the giants: points, where they start, half their width, points that one of the ninety-nine arrows takes off their steel, an archer's and a knight's (an arrow that was not split counts in full), how fast they walk behind the gate (the men overtake them), how fast the second one comes when he hears that the king is free, how fast they walk on the square, how far from the gate they strike, how long they lift their arms, how near they come
  PRESS=2.2,HEAL=.5,AJAR=1.2,OUT=1.5,                                // seconds the gate holds when the horde leans on it, seconds until it is whole again, seconds it stays open; how fast they squeeze through the open gate
  PX=2.6,PGAP=2.03,PV=3.7,PULL=16.5,PEND=12,                  // the +1 boards: where they roll, room between two, how fast they roll by themselves and when somebody takes them, where they are gone
  SWING=1.3,WAVE=15,CUT=9,KDMG=320,PARRY=2,BACK2=2.4,DAZE=.9;                         // the king: seconds between two blows, how fast the golden wave flies, how deep it cuts, points it takes off a giant; how many blows of the giant he parries, how far that throws him back, how long he staggers
@@ -855,10 +855,10 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const NC=51,FX=.0784,X=Array.from({length:NC},(_,c)=>(c-(NC-1)/2)*FX),HW=2,GZ=-5.28,DIV=-3.83,              // files; half the middle lane; the gate; where the low walls between the lanes begin
  RATE=.46,SP=3.18,BORN=-1.9,MULT=99,MAXN=14,XMIN=-2.62,XMAX=3.07,                                            // seconds between shots; a man's walk; where he lands; most cannons; how far the squad goes
  BX=-2.69,GAP=1.942,ROLL=[.395,1.385,.94],ROLL0=-3.95,PULL=10.2,TAKE=-2.15,TZ=-.45,                                                  // the lane of boards; how far apart they are; how fast they come to one cannon, to a few and to all fourteen; where the first one is at the start; how fast they come while the squad stands in their way; from where on it does; where a board is taken
- TX=3.07,DOOR=-5.0,NEED=[20,165,300],RISE=.75,                                                               // the tower; its door; men for each of its stages; how long it takes to change
+ TX=3.07,DOOR=-5.0,NEED=[25,200,360],RISE=.75,                                                               // the tower; its door; men for each of its stages; how long it takes to change
  ARROW=3,ARROWR=1.4,FLY=.55,BOLT=3.3,BOLTZ=4,SWEEP=.7,BOLTH=290,ZAP=2.6,ZAPZ=9,ZAPT=.45,ZAPH=420,            // the archer: seconds between arrows, how far the blast reaches, the flight; the crossbow: seconds, depth of the strip it clears, how long it sweeps, what it costs the giant; the crystal the same
  LINE=-9.05,FAR=-66,RR=.209,BR=.15,MEET=.17,MARCH=.7,DUEL=.14,ODDS=.3,TOL=.25,WIDE=7,            // the red line at first; where the reds come from; room of a red and a blue man in his file; how near two men fight; the reds' walk; seconds a duel takes; how often the blue man wins it
- BOSS_T=22,BOSS_Z=-55.7,STRIDE=3.85,HP=[2400,5300],WADE=2.2,TEMPER=[.9,.6],LIFT=.45,RING=30,REST=[1.35,1.05],CUTZ=-9.7,BACK=-11.8,STAB=-5.15,NEXT=1,MEND=1.3,   // the giants: when and where the first sets out; his walk; their health; his walk through men; how long he bears them the first time and after that; raising his fists; how fast the blow runs; his rest after it; from where he reaches the gate; where he steps back to; where he stabs; seconds until the second one sets out, and until the gate stands again
+ BOSS_T=17,BOSS_Z=[-55.7,-36],STRIDE=3.85,HP=[2100,4400],WADE=2.2,TEMPER=[.9,.6],LIFT=.45,RING=30,REST=[1.35,1.05],CUTZ=-9.7,BACK=-11.8,STAB=-5.15,NEXT=.2,MEND=1.3,   // the giants: when the first sets out, and where each of them does (the second one is in sight as soon as the first has fallen); his walk; their health; his walk through men; how long he bears them the first time and after that; raising his fists; how fast the blow runs; his rest after it; from where he reaches the gate; where he steps back to; where he stabs; seconds until the second one sets out, and until the gate stands again
  AIM=[1.9,1.5],LOCK=.55,POINT=1.22;                                                                          // seconds he aims the first time and after that; how long before the thrust he has made up his mind; how far around the point of the lance everything breaks
 const need=k=>NEED[k]||0;
 /* How n cannons stand together: columns .336 apart, the ones in a column .52 apart, every other column half a place further on, 2-3-2 for seven and 2-3-4-3-2 for fourteen as in the ad. */
@@ -927,7 +927,7 @@ class Watch{
    // those who wait in the gate
    if(this.gate)for(let g=0;g<3&&f.wait>0;g++){const l=B[B.length-1],z=l?Math.max(l.z+BR,GZ-.35):GZ-.35;if(z>GZ-.12)break;f.wait--;B.push({z,j:this.rnd(),t:0,o:0});this.count++}}}
  giant(dt){if(this.gone)this.gone.a+=dt;if(this.mend>0&&(this.mend-=dt)<=0){this.gate=true;this.ev.push({k:'mend'})}
-  let b=this.b;if(!b){if(this.t>=this.next&&this.nthBoss<HP.length&&this.state==='play'){const i=this.nthBoss++;b=this.b={i,x:0,z:BOSS_Z,hp:HP[i],max:HP[i],hit:0,act:'come',a:0,mad:0,since:9,slams:0,aims:0,ax:0};this.ev.push({k:'boss',i})}else return}
+  let b=this.b;if(!b){if(this.t>=this.next&&this.nthBoss<HP.length&&this.state==='play'){const i=this.nthBoss++;b=this.b={i,x:0,z:BOSS_Z[i],hp:HP[i],max:HP[i],hit:0,act:'come',a:0,mad:0,since:9,slams:0,aims:0,ax:0};this.ev.push({k:'boss',i})}else return}
   b.hit=Math.max(0,b.hit-dt*5);b.a+=dt;b.since+=dt;
   // the men around him: whoever is under his feet falls, whoever stands near strikes at him and is kicked away
   let n=0;for(const f of this.files){const d=Math.abs(f.x-b.x);if(d>1.55)continue;const B=f.B,h=d<1.05?.5*Math.sqrt(1-(d/1.05)**2):0;for(let i=B.length-1;i>=0;i--){const m=B[i],q=m.z-b.z;if(q>1.25)continue;n++;if(d<1.05&&q<h-.02||m.one&&q<h+.12||this.rnd()<1.2*dt){B.splice(i,1);this.count--;this.fall(f.x,m.z,false,{hard:1,dx:(f.x-b.x)*.8,dz:.7});this.ev.push({k:'nick',x:f.x,z:m.z});this.hurt(1);if(b.hp<=0)return}}}
@@ -959,14 +959,14 @@ class Watch{
 /* What the ad's player does: where the squad stands at each second. */
 const AD=[[0,-.07],[.75,-.05],[1,.36],[1.25,.85],[1.5,1.4],[1.75,2],[2,2.47],[2.25,2.77],[2.5,2.83],[5.25,2.84],[5.5,2.75],[5.75,2.35],[6,1.63],[6.25,.95],[6.5,.25],[6.75,-.05],[7.5,-.19],[7.75,-.68],[8,-1.42],[8.25,-2.07],[8.5,-2.5],[9.3,-2.6],[9.5,-2.1],[9.75,-1.55],[10,-.53],[10.25,.28],[10.5,1.25],[10.75,1.97],[11,2.55],[11.25,2.8],[11.5,3],[13.5,3],[13.75,2.73],[14,2.09],[14.25,1.4],[14.5,.64],[14.75,.2],[15,.1],[16.5,0],[16.75,-.25],[17,-.68],[17.25,-1.28],[17.5,-2.14],[17.75,-2.5],[18.9,-2.6],[19,-1.76],[19.25,-1.14],[19.5,-.36],[19.75,.4],[20,1.17],[20.25,1.8],[20.5,2.37],[20.75,2.8],[23,2.87],[23.25,2.33],[23.5,1.57],[23.75,.8],[24,.15],[24.25,-.05],[26,0],[26.25,.3],[26.5,.81],[26.75,1.46],[27,2.09],[27.25,2.58],[27.5,2.94],[34.25,2.96],[34.5,2.79],[34.75,2.47],[35,1.99],[35.25,1.47],[35.5,.88],[35.75,.42],[36,.05],[60,0]];
 const adPlay=t=>{let i=1;while(i<AD.length-1&&AD[i][0]<t)i++;const[a,p]=AD[i-1],[b,q]=AD[i];return p+(q-p)*clamp((t-a)/(b-a),0,1)};
-/* Plays by itself: the first shots in the middle, men for the archer, cannons, then wherever it is needed most. */
+/* Plays by itself: the first shots in the middle, men for the archer, all fourteen cannons, then the tower. */
 const BOT=g=>{const f=g.front(),b=g.b,blue=g.count+g.waiting,due=b?(f-b.z)/STRIDE:g.t>BOSS_T-6?9:99,s=g.bot||(g.bot={go:'mid',until:.7});
  const thin=blue<500+900*(g.t>12),bad=f>-7.6||thin&&f>-9.6;
  if(b&&(due<1.6||!g.gate||b.z>f-1))s.go='mid';
  else if(g.t>=s.until){
   if(bad){s.go='mid';s.until=g.t+1.5}
   else if(g.k<1)s.go='right';
-  else if(g.n<7||g.k>1&&g.n<MAXN||g.k===1&&g.n<13&&g.t>12)s.go='left';
+  else if(g.n<MAXN)s.go='left';
   else if(g.k<3)s.go='right';
   else s.go='mid'}
  if(b&&b.act==='aim'&&b.set)return b.ax>0?-1.6:1.6;
@@ -1195,7 +1195,7 @@ const FX=.26,NF=23,X=Array.from({length:NF},(_,c)=>-2.84+c*FX),RR=.27,FAR=-62,  
  NIGH=-1,VR=1.9, GL=-1.42,GR=1.18,ZF=[-5.25,-5.40],ZB=-7.05,                                          // the gap between the pillars; the front of their feet; the reds behind a pillar stand here
  START=-6.12,MARCH=.45,RUSH=3.5,BOWL=8,MEET=.28,                                        // where the reds stand at first; how fast they walk, and how many times as fast once the right pillar has fallen; how many a man takes with him; how near he has to be
  RUN=5.2,SIDE=2.7,COOL=[.8,.4],FULL=5,FIRST=.34,                                      // how fast a man runs, how fast he bends aside; seconds between volleys of one cannon and of five (FULL) or more; the first shot
- NUM=[3,1000],CHIP=[1,9.55],TOPPLE=.50,                                               // the pillars: what they are worth, what a man takes off, how long they need to fall
+ NUM=[3,1000],CHIP=[1,7.8],TOPPLE=.50,                                               // the pillars: what they are worth, what a man takes off, how long they need to fall
  CARD=[-32.3,-32.9],GAP=3,ROLL=4.25,ROLL1=6.4,PULL=8.6,TOUCH=[-1.5,1.42],TZ=-.45,     // the cards: where the first one waits, room between two, how fast they roll, how fast until the first one is here and while the squad stands in their lane; a cannon this far to the side touches them; where one is taken
  MAX=10,MAX9=2,XMIN=-2.25,XMAX=2.0,                                                   // most cannons without a +99, most +99 cards; how far the squad goes
  HP=[150,500,9999],Z0=[-31.5,-43.3,-20],GO=[0,3.5,0],VS=[2.47,1.67,1.1],BITE=4.2,WIDE=[.72,.72,1.05],SKY=[1.1,.62,1.5],HEAVY=.95,                 // the gorillas: numbers, where they wait, when they start, their walk, what a man takes off, half their width; the third one: how long after the second he comes, how long he falls, how long he roars, how long he lifts his arms
@@ -1719,13 +1719,13 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
 const TICK=1/60,FX=.17,FZ=.15,NC=115,MID=57,NR=182,ZT=-1.34,N=NR*NC,                             // the places of the men: files and rows
  MOUTH=-9.06,DOOR=-5.6,SIDE=3.5,FEN=1.5,BEND=-9.6,LEAN=.45,WIDE=9.75,                   // the front of the big hedges, the far end of the fences between the lanes, the railings and where they lean outwards
  LANE=[[-3.43,-1.64],[-1.38,1.38],[1.64,3.43]],BOARD=[[-4.14,-5.2,-6.26],[-2.85],[-3.23,-4.9]],NUM=[99,20,20],
- CUT=-1.1,COLS=8,CW=.235,CD=[.222,0,.2425],DEEP=[9,0,4],                                // the hedge across a side lane: columns, how wide and deep one bite is, how many bites one behind another
+ CUT=-1.1,COLS=8,CW=.235,CD=[.1816,0,.2425],DEEP=[11,0,4],                                // the hedge across a side lane: columns, how wide and deep one bite is, how many bites one behind another
  HX=.24,HZ=.25,HC=82,HR=79,                                                            // the big hedges in bites
  COOL=.8333,FIRST=.03,SHOT=4,VC=3.7,VB=3.9,VR=1.3,VL=1.75,XMAX=3.1,HACK=1.5,SHINE=.34,RIP=26,  // a volley of four every COOL seconds; how fast the men of the cannon run, those of the gates, the reds, the reds who got out; how long a man chops at the hedge; how long a new man shines
  DUEL=.143,ODDS=.318,PUSH=29.8,STEPUP=25.5,TRAIL=[.2,.3],LIVES=8,GRIP=.75,
  EAT=[.0114,.0408],GNAW=.35,TREAD=4,                                                           // the more men abreast the faster they eat into the side of a hedge; how fast into its back
  BITE=1.4,
- HOUR=7,HALF=9.5,EVE=.2,REST=1.9,LAG=.5,GH=[1900,30000],DRAG=6,BODY=[1.3,1.5],SWING=[1.13,1.18],CROWD=29,RAISE=.65,SWEEP=.32,ARM=[1.9,2.3],VG=[1.36,1.36],VI=[.5,.6],
+ HOUR=7,HALF=9.5,EVE=.2,REST=1.9,LAG=.5,GH=[2200,30000],DRAG=6,BODY=[1.3,1.5],SWING=[1.13,1.18],CROWD=29,RAISE=.65,SWEEP=.32,ARM=[2.1,2.3],VG=[1.36,1.36],VI=[.5,.6],
  OUT=[500,2600,3200];
 const px=new Float32Array(N),pz=new Float32Array(N),zone=new Uint8Array(N),cel=new Int32Array(N).fill(-1);
 const half=z=>Math.min(SIDE-.06+Math.max(0,BEND-z)*LEAN,WIDE),gap=z=>{const L=[[-9,.47],[-11.8,.5],[-13.4,.78],[-15.2,1.34],[-17,1.88],[-29,5.6]];let i=1;while(i<L.length-1&&L[i][0]>z)i++;const[a,p]=L[i-1],[b,q]=L[i];return lerp(p,q,clamp((z-a)/(b-a),0,1.2))};
