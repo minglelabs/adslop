@@ -44,17 +44,17 @@ html:lang(th),html:lang(th) body{line-height:1.5}
 <script id="i18n">
 /* i18n. I18N holds every string this page shows, in 11 languages; the code under it is the same in every site/*.html (see wool.html). Call tr() from the drawing script, not from #logic. */
 const I18N={
-en:{title:"Caveman Gears",start:"Tap to start",level:"Level {n}",tip:"Drag the gear next to the turning one",tip2:"Pale gears are idle. Link them to a face gear",tip3:"Put the dropped gear on an empty peg",tip4:"Put two equal numbers together to double them!",boss:"The chief is here!",boss2:"An even bigger chief!",win:"VICTORY!",lose:"FAILED",score:"{n} enemies beaten",winP:"You knocked down the red flag.",loseP:"Link every number gear and face gear in one chain and your men come out much faster.",next:"Next level",again:"Play again",retry:"Try again"},
-ko:{title:"톱니바퀴 원시인",start:"탭해서 시작",level:"레벨 {n}",tip:"톱니를 끌어서 돌아가는 톱니 옆에 끼우세요",tip2:"흐린 톱니는 쉬고 있어요. 얼굴 톱니까지 이어 주세요",tip3:"떨어진 톱니를 빈 자리에 끼우세요",tip4:"같은 숫자끼리 겹치면 두 배가 돼요!",boss:"대장이 나타났다!",boss2:"더 큰 대장이 왔다!",win:"승리!",lose:"실패",score:"쓰러뜨린 적 {n}명",winP:"붉은 깃발을 무너뜨렸어요.",loseP:"숫자 톱니와 얼굴 톱니를 모두 하나로 이으면 병사가 훨씬 빨리 나와요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
-ja:{title:"歯車と原始人",start:"タップでスタート",level:"レベル {n}",tip:"歯車をドラッグして、回っている歯車の隣にはめよう",tip2:"薄い歯車は休み中。顔の歯車までつなげよう",tip3:"落ちた歯車を空いた場所にはめよう",tip4:"同じ数字を重ねると2倍になるよ！",boss:"親分が現れた！",boss2:"もっと大きな親分だ！",win:"勝利！",lose:"失敗",score:"倒した敵 {n}人",winP:"赤い旗を倒した。",loseP:"数字の歯車と顔の歯車を全部ひとつにつなぐと、仲間がずっと早く出てくるよ。",next:"次へ",again:"もう一回",retry:"もう一度"},
-'zh-Hans':{title:"齿轮原始人",start:"点击开始",level:"第 {n} 关",tip:"把齿轮拖到转动的齿轮旁边",tip2:"变淡的齿轮在休息，把它连到有人脸的齿轮上",tip3:"把掉落的齿轮装到空位上",tip4:"相同的数字叠在一起就会翻倍！",boss:"首领来了！",boss2:"更大的首领来了！",win:"胜利！",lose:"失败",score:"击倒敌人 {n} 名",winP:"你推倒了红旗。",loseP:"把数字齿轮和人脸齿轮全部连成一串，士兵会出来得快很多。",next:"下一关",again:"再玩一次",retry:"再来一次"},
-'zh-Hant':{title:"齒輪原始人",start:"點擊開始",level:"第 {n} 關",tip:"把齒輪拖到轉動的齒輪旁邊",tip2:"變淡的齒輪在休息，把它連到有人臉的齒輪上",tip3:"把掉落的齒輪裝到空位上",tip4:"相同的數字疊在一起就會加倍！",boss:"首領來了！",boss2:"更大的首領來了！",win:"勝利！",lose:"失敗",score:"擊倒敵人 {n} 名",winP:"你推倒了紅旗。",loseP:"把數字齒輪和人臉齒輪全部連成一串，士兵會出來得快很多。",next:"下一關",again:"再玩一次",retry:"再來一次"},
-vi:{title:"Bánh răng người tiền sử",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo bánh răng tới cạnh bánh răng đang quay",tip2:"Bánh răng mờ đang nghỉ. Hãy nối nó với bánh răng có khuôn mặt",tip3:"Gắn bánh răng rơi ra vào chỗ trống",tip4:"Chồng hai số giống nhau để nhân đôi!",boss:"Thủ lĩnh tới rồi!",boss2:"Thủ lĩnh còn to hơn!",win:"CHIẾN THẮNG!",lose:"THẤT BẠI",score:"Đã hạ {n} địch",winP:"Bạn đã hạ được lá cờ đỏ.",loseP:"Nối tất cả bánh răng số và bánh răng khuôn mặt thành một chuỗi, quân sẽ ra nhanh hơn nhiều.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
-th:{title:"เฟืองมนุษย์ถ้ำ",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเฟืองไปวางข้างเฟืองที่กำลังหมุน",tip2:"เฟืองสีจางกำลังพักอยู่ ต่อให้ถึงเฟืองที่มีหน้าคน",tip3:"วางเฟืองที่ตกลงมาในช่องว่าง",tip4:"วางเลขเดียวกันซ้อนกันแล้วจะเพิ่มเป็นสองเท่า!",boss:"หัวหน้ามาแล้ว!",boss2:"หัวหน้าตัวใหญ่กว่าเดิม!",win:"ชนะแล้ว!",lose:"ล้มเหลว",score:"ล้มศัตรู {n} คน",winP:"คุณล้มธงแดงได้แล้ว",loseP:"ต่อเฟืองตัวเลขกับเฟืองหน้าคนให้เป็นสายเดียวกันทั้งหมด ทหารจะออกมาเร็วขึ้นมาก",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
-id:{title:"Roda Gigi Manusia Gua",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Seret roda gigi ke sebelah yang berputar",tip2:"Roda yang pucat sedang diam. Sambungkan ke roda berwajah",tip3:"Pasang roda yang jatuh di tempat kosong",tip4:"Tumpuk dua angka yang sama untuk menggandakannya!",boss:"Kepala suku datang!",boss2:"Kepala suku yang lebih besar!",win:"MENANG!",lose:"GAGAL",score:"{n} musuh dikalahkan",winP:"Bendera merah berhasil dirobohkan.",loseP:"Sambungkan semua roda angka dan roda berwajah dalam satu rangkaian, pasukanmu keluar jauh lebih cepat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
-tl:{title:"Mga Gear ng Caveman",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag ang gear sa tabi ng umiikot",tip2:"Nagpapahinga ang maputlang gear. Idugtong sa gear na may mukha",tip3:"Ilagay ang nahulog na gear sa bakanteng puwesto",tip4:"Pagpatungin ang magkaparehong numero para madoble!",boss:"Nandito na ang pinuno!",boss2:"Mas malaking pinuno!",win:"PANALO!",lose:"BIGO",score:"{n} kalaban ang natalo",winP:"Napatumba mo ang pulang bandila.",loseP:"Pagdugtungin ang lahat ng gear na may numero at mukha para mas mabilis lumabas ang mga tauhan mo.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
-ar:{title:"تروس رجال الكهف",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب الترس إلى جانب الترس الدوّار",tip2:"التروس الباهتة متوقفة. صِلها بترس عليه وجه",tip3:"ضع الترس الساقط في مكان فارغ",tip4:"ضع رقمين متساويين فوق بعضهما ليتضاعفا!",boss:"وصل الزعيم!",boss2:"زعيم أكبر وصل!",win:"انتصرت!",lose:"فشلت",score:"هزمت {n} من الأعداء",winP:"أسقطت الراية الحمراء.",loseP:"صِل كل تروس الأرقام والوجوه في سلسلة واحدة وسيخرج رجالك أسرع بكثير.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
-arz:{title:"تروس رجالة الكهف",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب الترس جنب الترس اللي بيلف",tip2:"التروس الباهتة واقفة. وصّلها بترس عليه وش",tip3:"حط الترس اللي وقع في مكان فاضي",tip4:"حط رقمين زي بعض فوق بعض عشان يبقوا الضعف!",boss:"الزعيم وصل!",boss2:"زعيم أكبر وصل!",win:"كسبت!",lose:"خسرت",score:"غلبت {n} من الأعداء",winP:"العلم الأحمر وقع.",loseP:"وصّل كل تروس الأرقام والوشوش في سلسلة واحدة ورجالتك هتطلع أسرع بكتير.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
+en:{title:"Caveman Gears",start:"Tap to start",level:"Level {n}",tip:"Drag the gear next to the turning one",tip2:"Pale gears are idle. Link them to a face gear",tip3:"Put the dropped gear on an empty peg",tip4:"Put two equal numbers together to double them!",boss:"The chief is here!",boss2:"An even bigger chief!",win:"VICTORY!",lose:"FAILED",score:"{n} enemies beaten",winP:"The last chief fell, and the red flag fell with him.",loseP:"Link every number gear and face gear in one chain and your men come out much faster.",next:"Next level",again:"Play again",retry:"Try again"},
+ko:{title:"톱니바퀴 원시인",start:"탭해서 시작",level:"레벨 {n}",tip:"톱니를 끌어서 돌아가는 톱니 옆에 끼우세요",tip2:"흐린 톱니는 쉬고 있어요. 얼굴 톱니까지 이어 주세요",tip3:"떨어진 톱니를 빈 자리에 끼우세요",tip4:"같은 숫자끼리 겹치면 두 배가 돼요!",boss:"대장이 나타났다!",boss2:"더 큰 대장이 왔다!",win:"승리!",lose:"실패",score:"쓰러뜨린 적 {n}명",winP:"마지막 대장이 쓰러지자 붉은 깃발도 무너졌어요.",loseP:"숫자 톱니와 얼굴 톱니를 모두 하나로 이으면 병사가 훨씬 빨리 나와요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
+ja:{title:"歯車と原始人",start:"タップでスタート",level:"レベル {n}",tip:"歯車をドラッグして、回っている歯車の隣にはめよう",tip2:"薄い歯車は休み中。顔の歯車までつなげよう",tip3:"落ちた歯車を空いた場所にはめよう",tip4:"同じ数字を重ねると2倍になるよ！",boss:"親分が現れた！",boss2:"もっと大きな親分だ！",win:"勝利！",lose:"失敗",score:"倒した敵 {n}人",winP:"最後の親分が倒れて、赤い旗も倒れた。",loseP:"数字の歯車と顔の歯車を全部ひとつにつなぐと、仲間がずっと早く出てくるよ。",next:"次へ",again:"もう一回",retry:"もう一度"},
+'zh-Hans':{title:"齿轮原始人",start:"点击开始",level:"第 {n} 关",tip:"把齿轮拖到转动的齿轮旁边",tip2:"变淡的齿轮在休息，把它连到有人脸的齿轮上",tip3:"把掉落的齿轮装到空位上",tip4:"相同的数字叠在一起就会翻倍！",boss:"首领来了！",boss2:"更大的首领来了！",win:"胜利！",lose:"失败",score:"击倒敌人 {n} 名",winP:"最后的首领倒下，红旗也跟着倒了。",loseP:"把数字齿轮和人脸齿轮全部连成一串，士兵会出来得快很多。",next:"下一关",again:"再玩一次",retry:"再来一次"},
+'zh-Hant':{title:"齒輪原始人",start:"點擊開始",level:"第 {n} 關",tip:"把齒輪拖到轉動的齒輪旁邊",tip2:"變淡的齒輪在休息，把它連到有人臉的齒輪上",tip3:"把掉落的齒輪裝到空位上",tip4:"相同的數字疊在一起就會加倍！",boss:"首領來了！",boss2:"更大的首領來了！",win:"勝利！",lose:"失敗",score:"擊倒敵人 {n} 名",winP:"最後的首領倒下，紅旗也跟著倒了。",loseP:"把數字齒輪和人臉齒輪全部連成一串，士兵會出來得快很多。",next:"下一關",again:"再玩一次",retry:"再來一次"},
+vi:{title:"Bánh răng người tiền sử",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo bánh răng tới cạnh bánh răng đang quay",tip2:"Bánh răng mờ đang nghỉ. Hãy nối nó với bánh răng có khuôn mặt",tip3:"Gắn bánh răng rơi ra vào chỗ trống",tip4:"Chồng hai số giống nhau để nhân đôi!",boss:"Thủ lĩnh tới rồi!",boss2:"Thủ lĩnh còn to hơn!",win:"CHIẾN THẮNG!",lose:"THẤT BẠI",score:"Đã hạ {n} địch",winP:"Thủ lĩnh cuối cùng gục ngã, lá cờ đỏ cũng đổ theo.",loseP:"Nối tất cả bánh răng số và bánh răng khuôn mặt thành một chuỗi, quân sẽ ra nhanh hơn nhiều.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
+th:{title:"เฟืองมนุษย์ถ้ำ",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเฟืองไปวางข้างเฟืองที่กำลังหมุน",tip2:"เฟืองสีจางกำลังพักอยู่ ต่อให้ถึงเฟืองที่มีหน้าคน",tip3:"วางเฟืองที่ตกลงมาในช่องว่าง",tip4:"วางเลขเดียวกันซ้อนกันแล้วจะเพิ่มเป็นสองเท่า!",boss:"หัวหน้ามาแล้ว!",boss2:"หัวหน้าตัวใหญ่กว่าเดิม!",win:"ชนะแล้ว!",lose:"ล้มเหลว",score:"ล้มศัตรู {n} คน",winP:"หัวหน้าคนสุดท้ายล้มลง ธงแดงก็ล้มตามไปด้วย",loseP:"ต่อเฟืองตัวเลขกับเฟืองหน้าคนให้เป็นสายเดียวกันทั้งหมด ทหารจะออกมาเร็วขึ้นมาก",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
+id:{title:"Roda Gigi Manusia Gua",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Seret roda gigi ke sebelah yang berputar",tip2:"Roda yang pucat sedang diam. Sambungkan ke roda berwajah",tip3:"Pasang roda yang jatuh di tempat kosong",tip4:"Tumpuk dua angka yang sama untuk menggandakannya!",boss:"Kepala suku datang!",boss2:"Kepala suku yang lebih besar!",win:"MENANG!",lose:"GAGAL",score:"{n} musuh dikalahkan",winP:"Kepala suku terakhir tumbang, bendera merah pun ikut roboh.",loseP:"Sambungkan semua roda angka dan roda berwajah dalam satu rangkaian, pasukanmu keluar jauh lebih cepat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
+tl:{title:"Mga Gear ng Caveman",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag ang gear sa tabi ng umiikot",tip2:"Nagpapahinga ang maputlang gear. Idugtong sa gear na may mukha",tip3:"Ilagay ang nahulog na gear sa bakanteng puwesto",tip4:"Pagpatungin ang magkaparehong numero para madoble!",boss:"Nandito na ang pinuno!",boss2:"Mas malaking pinuno!",win:"PANALO!",lose:"BIGO",score:"{n} kalaban ang natalo",winP:"Bumagsak ang huling pinuno, at kasama niyang bumagsak ang pulang bandila.",loseP:"Pagdugtungin ang lahat ng gear na may numero at mukha para mas mabilis lumabas ang mga tauhan mo.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
+ar:{title:"تروس رجال الكهف",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب الترس إلى جانب الترس الدوّار",tip2:"التروس الباهتة متوقفة. صِلها بترس عليه وجه",tip3:"ضع الترس الساقط في مكان فارغ",tip4:"ضع رقمين متساويين فوق بعضهما ليتضاعفا!",boss:"وصل الزعيم!",boss2:"زعيم أكبر وصل!",win:"انتصرت!",lose:"فشلت",score:"هزمت {n} من الأعداء",winP:"سقط الزعيم الأخير وسقطت معه الراية الحمراء.",loseP:"صِل كل تروس الأرقام والوجوه في سلسلة واحدة وسيخرج رجالك أسرع بكثير.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
+arz:{title:"تروس رجالة الكهف",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب الترس جنب الترس اللي بيلف",tip2:"التروس الباهتة واقفة. وصّلها بترس عليه وش",tip3:"حط الترس اللي وقع في مكان فاضي",tip4:"حط رقمين زي بعض فوق بعض عشان يبقوا الضعف!",boss:"الزعيم وصل!",boss2:"زعيم أكبر وصل!",win:"كسبت!",lose:"خسرت",score:"غلبت {n} من الأعداء",winP:"آخر زعيم وقع، والعلم الأحمر وقع معاه.",loseP:"وصّل كل تروس الأرقام والوشوش في سلسلة واحدة ورجالتك هتطلع أسرع بكتير.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};
 const LANG=(()=>{const a=[];try{a.push(new URLSearchParams(location.search).get('lang'))}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -80,7 +80,10 @@ const KIND={
  club:{hp:[40,20],dmg:[12,8],every:[.8,.68],reach:[70,70],wide:[1,1],v:[46,54]},
  spear:{hp:[24,12],dmg:[9,7],every:[1.5,1.1],reach:[340,340],wide:[1,1],v:[46,52]},
  sword:{hp:[44,26],dmg:[18,12],every:[.9,.8],reach:[86,74],wide:[6,2],v:[50,56]},
- boss:{hp:[0,1500],dmg:[0,45],every:[1.9,1.9],reach:[0,112],wide:[0,99],v:[0,34]}};
+ boss:{hp:[0,1500],dmg:[0,45],every:[1.9,1.9],reach:[0,112],wide:[0,99],v:[0,34]},
+ // the bigger chief: his club shakes the ground, and everybody within WAVE of the place it comes down on is hit and thrown back
+ king:{hp:[0,1500],dmg:[0,70],every:[1.7,1.7],reach:[0,170],wide:[0,999],v:[0,38]}};
+const WAVE=190,WADE=13,girth=k=>k==='boss'?46:k==='king'?64:0,CHIEF=k=>k==='boss'||k==='king';
 const FOES='club spear club sword spear club club spear club sword spear club'.split(' ');
 const START=1960,LEAD=2.75;                                    // where a red man starts, and seconds from there to his first step on the field
 const PRESS=60,PUSH=.12;                                       // how close enemies stand, how hard the crowds press
@@ -96,10 +99,10 @@ const LV=[
   rate:[[11.3,1.9],[14,2.3],[17,3],[18.5,4.7],[21,6.3],[24,7.6],[60,7.8]],flag:[600,420],boss:[1000],much:1.5},
  {start:[[3,3,'club'],[1,3,'spear'],[2,1,1]],gap:[[0,0],[4,0],[0,4],[4,4]],drops:[1,2,1,'sword',2,4,2,'club',4,'spear',4,2,'sword',8,4,'club',8,8,4,8],
   first:[[0,'club',560],[1.6,'club'],[1.7,'spear'],[2,'club'],[3.4,'club'],[3.9,'sword'],[5.2,'club'],[5.6,'club'],[6.4,'spear'],[7,'sword'],[7.6,'club'],[8.1,'club'],[8.6,'spear'],[9.1,'club']],
-  rate:[[9.1,2.3],[12,3],[15,4],[18,6.4],[21,8.4],[24,9.8],[60,10.6]],flag:[600,520],boss:[1100,1500],much:3.15},
+  rate:[[9.1,2.3],[12,3],[15,4],[18,6.4],[21,8.4],[24,9.8],[60,10.6]],flag:[600,520],boss:[1100,3200],much:3.15},
  {start:[[3,3,'sword'],[1,3,1]],gap:[[1,1],[3,1],[0,4],[4,4]],drops:[1,2,'club',1,2,4,'spear',2,4,'sword',4,8,'club',4,8,'spear',8,8,4,8],
   first:[[0,'club',560],[1.5,'spear'],[1.6,'club'],[1.9,'club'],[3,'sword'],[3.6,'club'],[4.6,'club'],[5.2,'spear'],[5.7,'club'],[6.2,'sword'],[6.8,'club'],[7.3,'club'],[7.8,'spear'],[8.3,'sword']],
-  rate:[[8.3,2.5],[12,3.4],[15,4.6],[18,7],[21,9],[24,10.6],[60,11.6]],flag:[600,620],boss:[1300,2000],much:2.2}];
+  rate:[[8.3,2.5],[12,3.4],[15,4.6],[18,7],[21,9],[24,10.6],[60,11.6]],flag:[600,620],boss:[1300,4000],much:2.2}];
 class Gears{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
   this.grid=PX.map(()=>PY.map(()=>null));this.loose=[];this.men=[[],[]];this.air=[];this.spears=[];this.a=-47;this.since=1e3;this.pushes=0;this.sides=0;
@@ -146,16 +149,16 @@ class Gears{
  /* ---- the field ---- */
  put(s,k,x,y){const K=KIND[k],m={s,k,x,y,hp:K.hp[s],max:K.hp[s],cd:.17+this.r()*.12,t:this.r()*9,hit:-1,hurt:-9,sum:0,bar:K.hp[s],tg:null,look:0,id:this.id++,kx:0,lo:TOP+this.r()*16,hi:BOT-this.r()*20};this.men[s].push(m);return m}
  // the red men come running along the ground from far off on the right and leap in over the edge of the ad's picture
- foe(k,late=0){if(k!=='boss')this.sent++;this.air.push({s:1,k,x:START-470*late,y:0,ly:TOP+this.r()*(BOT-TOP),vx:-470,vy:0,a:0,spin:0,st:'run',wait:0,t:this.r()*9,id:this.id++})}
+ foe(k,late=0){if(!CHIEF(k))this.sent++;this.air.push({s:1,k,x:START-470*late,y:0,ly:TOP+this.r()*(BOT-TOP),vx:-470,vy:0,a:0,spin:0,st:'run',wait:0,t:this.r()*9,id:this.id++})}
  want(t){const R=this.L.rate,k=this.L.much||1;if(t<=R[0][0])return 0;for(let i=1;i<R.length;i++)if(t<R[i][0]){const[a,b]=R[i-1],[c,d]=R[i];return k*(b+(d-b)*(t-a)/(c-a))}return k*R[R.length-1][1]}
  flying(dt){const A=this.air;for(let i=A.length-1;i>=0;i--){const m=A[i];if(m.wait>0){m.wait-=dt;continue}m.t=(m.t||0)+dt;
    const end=m.s?EDGE[0]:0;
    if(m.st==='fall'){m.vy+=GRAV*dt;m.y+=m.vy*dt;m.a+=m.spin*dt;if(m.to&&m.vy>0)m.x+=(m.to-m.x)*Math.min(1,dt*7);
     const floor=m.to?EDGE[1]+(m.x-EDGE[0])*SLOPE-34:1e9;if(m.to&&m.y>=floor){m.y=floor;m.st='run';m.vx=-370;m.a=0;continue}
     if(!m.to&&m.y>700&&!m.ly){this.hop(m,m.x-20+this.r()*50,.2+this.r()*.03)}}
-   else if(m.st==='run'){if(m.s){m.x+=m.vx*dt;m.y=m.ly-34;if(m.x<=884)this.hop(m,m.k==='boss'?545:652+this.r()*50,m.k==='boss'?.62:.46,m.ly)}else{m.vx-=900*dt;m.x+=m.vx*dt;m.y=EDGE[1]+(m.x-EDGE[0])*SLOPE-34;if(m.x<=EDGE[0])this.hop(m,74+this.r()*78,.42)}}
-   if(m.st==='hop'){m.f+=dt/m.d;const f=Math.min(1,m.f),e=1-(1-f)*(1-f);m.x=m.x0+(m.lx-m.x0)*(e*.6+f*.4);m.y=m.s?m.ly-34-(m.k==='boss'?300:190)*Math.sin(Math.PI*f):m.y0+(m.ly-34-m.y0)*(f*f*.8+f*.2)-30*Math.sin(Math.PI*f)*(1-f);m.a=m.spin?m.a*(1-f):0;
-    if(f>=1){A.splice(i,1);const n=this.put(m.s,m.k,m.lx,m.ly);n.land=this.t;this.say('land',{x:m.lx,y:m.ly,s:m.s,k:m.k});if(m.k==='boss'){this.boss=n;n.hp=n.max=n.bar=this.L.boss[this.bosses++];this.quake(n,150,20)}}}}}
+   else if(m.st==='run'){if(m.s){m.x+=m.vx*dt;m.y=m.ly-34;if(m.x<=884)this.hop(m,CHIEF(m.k)?545:652+this.r()*50,CHIEF(m.k)?.62:.46,m.ly)}else{m.vx-=900*dt;m.x+=m.vx*dt;m.y=EDGE[1]+(m.x-EDGE[0])*SLOPE-34;if(m.x<=EDGE[0])this.hop(m,74+this.r()*78,.42)}}
+   if(m.st==='hop'){m.f+=dt/m.d;const f=Math.min(1,m.f),e=1-(1-f)*(1-f);m.x=m.x0+(m.lx-m.x0)*(e*.6+f*.4);m.y=m.s?m.ly-34-(CHIEF(m.k)?300:190)*Math.sin(Math.PI*f):m.y0+(m.ly-34-m.y0)*(f*f*.8+f*.2)-30*Math.sin(Math.PI*f)*(1-f);m.a=m.spin?m.a*(1-f):0;
+    if(f>=1){A.splice(i,1);const n=this.put(m.s,m.k,m.lx,m.ly);n.land=this.t;this.say('land',{x:m.lx,y:m.ly,s:m.s,k:m.k});if(CHIEF(m.k)){this.boss=n;n.hp=n.max=n.bar=this.L.boss[this.bosses++];if(m.k==='king')this.quake(n,WAVE,40);else this.quake(n,150,20)}}}}}
  // everyone round the giant is thrown back
  quake(b,r,d){for(const o of this.men[0])if(o.hp>0&&Math.hypot(o.x-b.x,(o.y-b.y)*1.6)<r){this.hurt(o,d,b);o.kx-=420}}
  hop(m,x,d,y){m.st='hop';m.f=0;m.d=d;m.x0=m.x;m.y0=m.y;m.lx=x;m.ly=y||TOP+this.r()*(BOT-TOP)}
@@ -164,49 +167,54 @@ class Gears{
   for(let i=lo;i<O.length;i++){const e=O[i],x=e.x-m.x;if(x>=d)break;const f=x+Math.abs(e.y-m.y)*.7;if(f<d&&e.hp>0){d=f;b=e}}
   for(let i=lo-1;i>=0;i--){const e=O[i],x=m.x-e.x;if(x>=d)break;const f=x+Math.abs(e.y-m.y)*.7;if(f<d&&e.hp>0){d=f;b=e}}return b}
  hurt(m,d,by){if(m.hp<=0)return;m.hp-=d;m.sum=this.t-m.hurt<.45?m.sum+d:d;if(this.t-m.hurt>.3)m.bar=m.hp+d;m.hurt=this.t;
-  if(m.hp>0)return;const s=m.s;if(m.k==='boss'){this.boss=null;this.bossT=this.t;this.say('bossdown',{x:m.x,y:m.y})}
-  if(s){this.kills++;this.say('dead',{x:m.x,y:m.y,s,k:m.k,sum:m.sum});if(this.t-this.dropT>=DROP&&this.dropN<this.L.drops.length&&this.loose.length<5)this.drop(m)}else{this.lost++;this.say('dead',{x:m.x,y:m.y,s,k:m.k,sum:m.sum,fly:by&&by.k==='boss'?by.s?-1:1:0})}}
+  if(m.hp>0)return;const s=m.s;if(CHIEF(m.k)){this.boss=null;this.bossT=this.t;this.say('bossdown',{x:m.x,y:m.y,k:m.k});if(this.bosses>=this.L.boss.length)this.flag[1]=0}
+  if(s){this.kills++;this.say('dead',{x:m.x,y:m.y,s,k:m.k,sum:m.sum});if(this.t-this.dropT>=DROP&&this.dropN<this.L.drops.length&&this.loose.length<5)this.drop(m)}else{this.lost++;this.say('dead',{x:m.x,y:m.y,s,k:m.k,sum:m.sum,fly:by&&CHIEF(by.k)?by.s?-1:1:0})}}
  drop(m){this.dropT=this.t;const g=this.L.drops[this.dropN++];let x=lim(m.x,64,656);for(let i=0;i<8;i++){const o=this.loose.find(o=>o.y>700&&Math.abs(o.x0-x)<104);if(!o)break;x=o.x0<360?o.x0+106:o.x0-106}
   this.loose.push({x:m.x,y:m.y-20,x0:x,y0:852,fx:m.x,fy:m.y-20,t:0,g:typeof g==='number'?num(g):man(g)});this.say('drop',{x,y:852})}
  fight(dt){const M=this.men,t=this.t;for(const L of M){for(let i=1;i<L.length;i++){const m=L[i];let j=i-1;while(j>=0&&L[j].x>m.x){L[j+1]=L[j];j--}L[j+1]=m}}
   for(let s=0;s<2;s++){const O=M[1-s],dir=s?-1:1;for(const m of M[s]){if(m.hp<=0)continue;const K=KIND[m.k];m.t+=dt;m.cd-=dt;
     // at his blow
-    if(m.hit>=0){m.hit+=dt;const w=m.k==='boss'?.55:.13;if(m.hit>=w&&!m.done){m.done=true;this.blow(m,K,O,dir)}if(m.hit>=w+(m.k==='boss'?.45:.2))m.hit=-1;continue}
+    if(m.hit>=0){m.hit+=dt;const w=CHIEF(m.k)?.55:.13;if(m.hit>=w&&!m.done){m.done=true;this.blow(m,K,O,dir)}if(m.hit>=w+(CHIEF(m.k)?.45:.2))m.hit=-1;continue}
     if((m.look-=dt)<=0||!m.tg||m.tg.hp<=0){m.tg=this.near(m,O);m.look=.2+this.r()*.1;const fx=Math.abs(FLAG[1-s]-m.x);if(!m.tg||fx<(m.k==='spear'?60:150)&&fx<Math.abs(m.tg.x-m.x)+Math.abs(m.tg.y-m.y)*.7)m.tg=null}
     const e=m.tg,fx=FLAG[1-s];let gx,gy,go=true;
     if(e){const dx=e.x-m.x,dy=e.y-m.y,ax=Math.abs(dx),r=K.reach[s];gx=dx;gy=dy;
-     if(ax<r&&Math.abs(dy)<(r>200?200:m.k==='boss'?70:30)){go=r>200&&ax>NEAR&&m.cd>.25;if(go)gy*=.3;m.look=Math.min(m.look,.1);if(m.cd<=0){m.hit=0;m.done=false;m.cd=K.every[s]*(.94+this.r()*.12)}}
+     if(ax<r&&Math.abs(dy)<(r>200?200:CHIEF(m.k)?70:30)){go=r>200&&ax>NEAR&&m.cd>.25;if(go)gy*=.3;m.look=Math.min(m.look,.1);if(m.cd<=0){m.hit=0;m.done=false;m.cd=K.every[s]*(.94+this.r()*.12)}}
      else if(ax<r*.8)gx=0}
     else{gx=fx-dir*30-m.x;gy=(FLAGY-m.y)*.2;if(Math.abs(gx)<34){go=false;if(m.cd<=0){m.hit=0;m.done=false;m.cd=K.every[s]*(.94+this.r()*.12)}}}
+    // nothing stops the bigger chief: between two blows he wades on through the crowd towards the flag
+    if(!go&&m.k==='king'&&e){m.x+=dir*WADE*dt;m.wade=true}else m.wade=false;
     if(go){const d=Math.hypot(gx,gy)||1,v=K.v[s];m.x+=gx/d*v*dt;m.y=lim(m.y+gy/d*v*.75*dt,m.lo,m.hi)}m.go=go;
     if(m.kx){m.x+=m.kx*dt;m.kx*=Math.exp(-dt*9);if(Math.abs(m.kx)<2)m.kx=0}m.x=s?lim(m.x,8,1400):lim(m.x,-400,716)}}
   // nobody stands inside another man
-  for(const L of M)for(let i=0;i<L.length;i++){const a=L[i],ra=a.k==='boss'?46:0;for(let j=i+1;j<L.length;j++){const b=L[j],R=ROOM[0]+ra+(b.k==='boss'?46:0),x=b.x-a.x;if(x>R)break;const y=(b.y-a.y)*ROOM[0]/ROOM[1],d=Math.hypot(x,y);if(d>=R)continue;
-    const p=(R-d)*STIFF,ux=d>.01?x/d:.6,uy=d>.01?y/d:(a.id&1?.8:-.8),wa=a.go===false?.3:1,wb=b.go===false?.3:1,k=p*2/(wa+wb);if(!ra)a.x-=ux*k*wa,a.y=lim(a.y-uy*k*wa*ROOM[1]/ROOM[0],a.lo,a.hi);if(b.k!=='boss')b.x+=ux*k*wb,b.y=lim(b.y+uy*k*wb*ROOM[1]/ROOM[0],b.lo,b.hi)}}
+  for(const L of M)for(let i=0;i<L.length;i++){const a=L[i],ra=girth(a.k);for(let j=i+1;j<L.length;j++){const b=L[j],R=ROOM[0]+ra+girth(b.k),x=b.x-a.x;if(x>R)break;const y=(b.y-a.y)*ROOM[0]/ROOM[1],d=Math.hypot(x,y);if(d>=R)continue;
+    const p=(R-d)*STIFF,ux=d>.01?x/d:.6,uy=d>.01?y/d:(a.id&1?.8:-.8),wa=a.go===false?.3:1,wb=b.go===false?.3:1,k=p*2/(wa+wb);if(!ra)a.x-=ux*k*wa,a.y=lim(a.y-uy*k*wa*ROOM[1]/ROOM[0],a.lo,a.hi);if(!CHIEF(b.k))b.x+=ux*k*wb,b.y=lim(b.y+uy*k*wb*ROOM[1]/ROOM[0],b.lo,b.hi)}}
   // and where the two crowds meet they press on each other: the one with more men behind it gains ground
-  const B=M[0],E=M[1];if(B.length&&E.length){let j=0;for(const a of B){while(j<E.length&&E[j].x<a.x-PRESS)j++;for(let i=j;i<E.length;i++){const b=E[i];if(b.x>a.x+PRESS)break;const y=(b.y-a.y)*1.6,x=Math.max(b.x-a.x,2),d=Math.hypot(x,y);if(d>=PRESS||a.hp<=0||b.hp<=0)continue;const p=(PRESS-d)*PUSH;if(b.k!=='boss')b.x=Math.min(1400,b.x+p);a.x=Math.max(-400,a.x-(b.k==='boss'?2*p:p))}}}
+  const B=M[0],E=M[1];if(B.length&&E.length){let j=0;for(const a of B){while(j<E.length&&E[j].x<a.x-PRESS)j++;for(let i=j;i<E.length;i++){const b=E[i];if(b.x>a.x+PRESS)break;const y=(b.y-a.y)*1.6,x=Math.max(b.x-a.x,2),d=Math.hypot(x,y);if(d>=PRESS||a.hp<=0||b.hp<=0)continue;const p=(PRESS-d)*PUSH;if(!CHIEF(b.k))b.x=Math.min(1400,b.x+p);a.x=Math.max(-400,a.x-(CHIEF(b.k)?2*p:p))}}}
   for(let s=0;s<2;s++)if(M[s].some(m=>m.hp<=0))M[s]=M[s].filter(m=>m.hp>0)}
  blow(m,K,O,dir){const e=m.tg;if(m.k==='spear'){if(e){if(e.hp<=0)return;const d=Math.abs(e.x-m.x);this.spears.push({s:m.s,x0:m.x+dir*20,y0:m.y-52,x1:e.x+(this.r()-.5)*14,y1:e.y-26,yb:e.y,t:0,d:.42+d*.0013,h:110+d*.42,dmg:K.dmg[m.s]});this.say('throw',{x:m.x})}else this.ram(m,K);return}
+  // the club of the bigger chief comes down on the ground before him
+  if(m.k==='king'){const x=m.x+dir*70;for(const o of O)if(o.hp>0&&Math.hypot(o.x-x,(o.y-m.y)*1.5)<WAVE){this.hurt(o,K.dmg[m.s],m);o.kx+=dir*320}if(Math.abs(FLAG[0]-m.x)<WAVE)this.ram(m,K);this.say('stomp',{x,y:m.y});return}
   if(!e){this.ram(m,K);return}if(e.hp<=0)return;
-  let n=K.wide[m.s];const reach=K.reach[m.s];const hit=o=>{this.hurt(o,K.dmg[m.s],m);if(o.k!=='boss')o.kx+=dir*(m.k==='boss'?190:46);n--};
+  let n=K.wide[m.s];const reach=K.reach[m.s];const hit=o=>{this.hurt(o,K.dmg[m.s],m);if(!CHIEF(o.k))o.kx+=dir*(m.k==='boss'?190:46);n--};
   if(Math.abs(e.x-m.x)<reach*1.35)hit(e);
   if(n>0)for(const o of O){if(n<=0)break;if(o===e||o.hp<=0)continue;const dx=(o.x-m.x)*dir;if(dx>-24&&dx<reach*1.15&&Math.abs(o.y-m.y)<(m.k==='boss'?84:44))hit(o)}
   this.say('hit',{x:e.x,y:e.y,s:m.s,k:m.k})}
  // no one left to fight: down with their flag
- ram(m,K){const o=1-m.s;if(Math.abs(FLAG[o]-m.x)>90)return;this.flag[o]-=K.dmg[m.s];this.flagT[o]=this.t;this.say('flag',{s:o,x:FLAG[o]})}
+ // the red flag stands as long as one of its chiefs does; it falls with the last of them
+ ram(m,K){const o=1-m.s;if(Math.abs(FLAG[o]-m.x)>(m.k==='king'?WAVE:90))return;if(!o)this.flag[o]-=K.dmg[m.s];this.flagT[o]=this.t;this.say('flag',{s:o,x:FLAG[o]})}
  throws(dt){const A=this.spears;for(let i=A.length-1;i>=0;i--){const p=A[i];p.t+=dt;if(p.t<p.d)continue;A.splice(i,1);let b=null,d=36;for(const e of this.men[1-p.s]){if(e.hp<=0)continue;const f=Math.abs(e.x-p.x1)+Math.abs(e.y-p.yb)*.6;if(f<d){d=f;b=e}}if(b){this.hurt(b,p.dmg,p);this.say('stab',{x:b.x,y:b.y})}else this.say('miss',{x:p.x1,y:p.yb})}}
  tick(dt=1/60){if(this.state!=='play'){this.endT+=dt;this.t+=dt;this.after(dt);return}
   this.t+=dt;const t=this.t,L=this.L;this.motor(dt);
   while(this.sent<L.first.length&&L.first[this.sent][0]-LEAD<=t)this.foe(L.first[this.sent][1],t-(L.first[this.sent][0]-LEAD));
-  if(this.sent>=L.first.length){this.owed+=this.want(t+LEAD)*dt;while(this.owed>=1){this.owed-=1;if(this.men[1].length+this.air.length<430)this.foe(FOES[this.sent%FOES.length])}}
+  if(this.sent>=L.first.length&&!(L.boss.length>1&&this.bosses>=L.boss.length)){this.owed+=this.want(t+LEAD)*dt;while(this.owed>=1){this.owed-=1;if(this.men[1].length+this.air.length<430)this.foe(FOES[this.sent%FOES.length])}}
   for(const o of this.loose){o.t+=dt;if(o.fx!==undefined&&o.t<.75){const f=o.t/.75,u=Math.max(0,(f-.4)/.6),e=1-(1-u)*(1-u);o.x=o.fx+(o.x0-o.fx)*e;o.y=o.fy+(o.y0-o.fy)*e;o.sc=f<.45?.84*Math.min(1,f/.2):.84+.16*e}else{o.x+=(o.x0-o.x)*Math.min(1,dt*10);o.y+=(o.y0-o.y)*Math.min(1,dt*10);o.sc=1}}
   this.flying(dt);this.fight(dt);this.throws(dt);this.lead();
   if(this.flag[0]<=0)this.end('lose');else if(this.flag[1]<=0)this.end('win')}
  lead(){const B=this.men[0],R=this.men[1],L=this.L;this.front=[B.length?B[B.length-1].x:0,R.length?R[0].x:720];
   if(!this.up[0]&&this.front[1]<250&&this.t>6){this.up[0]=this.t;this.say('plant',{s:0})}if(!this.up[1]&&this.front[0]>470){this.up[1]=this.t;this.say('plant',{s:1})}
   // a giant guards the red flag: he jumps in when the first blue men get near it, the next one some seconds after he fell
-  if(this.bosses<L.boss.length&&!this.boss&&this.front[0]>(this.bosses?0:490)&&this.t-this.bossT>3&&!this.air.some(m=>m.k==='boss')){this.foe('boss');this.say('bosscall',{n:this.bosses})}}
- end(s){this.state=s;this.endT=0;this.say(s,{})}
+  if(this.bosses<L.boss.length&&!this.boss&&this.front[0]>(this.bosses?0:490)&&this.t-this.bossT>3&&!this.air.some(m=>CHIEF(m.k))){this.foe(this.bosses?'king':'boss');this.say('bosscall',{n:this.bosses})}}
+ end(s){for(const q of[0,1])this.men[q]=this.men[q].filter(m=>m.hp>0);this.state=s;this.endT=0;this.say(s,{})}
  after(dt){const w=this.state==='win'?0:1,d=w?-1:1;this.motor(dt);this.flying(dt);this.throws(dt);for(const m of this.men[1-w]){m.flee=true;m.x+=d*(150+(m.id*37%80))*dt;m.t+=dt*2.2}for(const m of this.men[w]){m.joy=true;m.t+=dt;m.hit=-1}}
 }
 /* the player for the home page and for the hint of the hand: tries every gear on every peg and takes the place that brings the most men a second.
@@ -236,7 +244,9 @@ const moved=(c,x,y,f)=>{c.save();c.translate(x,y);f();c.restore()};
 
 /* ---- the one with the club ---- */
 const CLUBC=[{hair:'#00485f',lit:'#0a5a73',low:'#003c50',brow:'#0a4457',dark:'#06222d',dress:'#015d6f',dress2:'#0c7a83',dress3:'#004a5b',spot:0,skin:'#ffb088',skin2:'#f0977a',blush:'#c8707c',mouth:'#052a38'},
- {hair:'#a3000c',lit:'#bb0310',low:'#a5000b',brow:'#470004',dark:'#330004',dress:'#b4020e',dress2:'#c30a12',dress3:'#72020a',spot:'#ff5c1f',skin:'#ffb48e',skin2:'#f4977c',blush:'#d0626e',mouth:'#6d0008'}];
+ {hair:'#a3000c',lit:'#bb0310',low:'#a5000b',brow:'#470004',dark:'#330004',dress:'#b4020e',dress2:'#c30a12',dress3:'#72020a',spot:'#ff5c1f',skin:'#ffb48e',skin2:'#f4977c',blush:'#d0626e',mouth:'#6d0008'},
+ // the bigger chief: black hair, a purple hide, gold
+ {hair:'#1b1326',lit:'#32244a',low:'#140d1e',brow:'#05030a',dark:'#0a0610',dress:'#35204f',dress2:'#4a2f6b',dress3:'#1d1030',spot:'#ffb61e',skin:'#ffb48e',skin2:'#f4977c',blush:'#d0626e',mouth:'#2a0010'}];
 const HEAD='M183 120C164 140 158 160 158 190L160 232 152 262 144 319 170 323 176 349 201 339 220 365 246 345 273 360 299 331 323 344 343 315 366 314C375 280 381 230 380 190C378 150 368 118 340 99C310 82 262 78 230 82C210 80 200 66 191 53C176 66 171 94 183 120Z';
 function clubHead(c,p,boss,bare){
  // the bone in his hair
@@ -350,7 +360,7 @@ function swordMan(c,side,o){const p=SWORDC[side],f=o.f||[0,0,0,0];
  paint(c,'M286 276Q306 246 330 248 350 258 362 284L336 322Z',p.collar);paint(c,'M284 282L334 318 362 286',0,20);paint(c,'M286 284L334 316 360 287',0,9,'#ffd9a0');
  c.restore()}
 
-const MAN={club:clubMan,spear:spearMan,sword:swordMan,boss:(c,s,o)=>clubMan(c,s,Object.assign({},o,{boss:true}))};
+const MAN={club:clubMan,spear:spearMan,sword:swordMan,boss:(c,s,o)=>clubMan(c,s,Object.assign({},o,{boss:true})),king:(c,s,o)=>clubMan(c,2,Object.assign({},o,{boss:true}))};
 
 /* The gears, the ledge, the land behind. In pixels of the world. */
 // a gear with n teeth: ro the tips, ri between them, wo and wi half the width of a tooth at its tip and at its foot
@@ -442,29 +452,36 @@ function ground(){bg=sheet(cv.width,cv.height);const g=bg.getContext('2d'),k=S*D
 const W4=[[0,0,0,0],[-14,-16,10,0],[0,0,0,0],[12,0,-14,-16]];
 const POSE={club:[...W4.map((f,i)=>({f,arm:[0,.05,0,-.05][i],back:[0,-.08,0,.08][i]})),{f:W4[0],arm:.16,club:.42,back:.2},{f:[-22,0,16,0],arm:-.5,club:-1.05,back:-.4}],
  spear:[...W4.map((f,i)=>({f,arm:[0,.04,0,-.04][i]})),{f:W4[0],arm:.3,arm2:-.2},{f:[-22,0,16,0],arm:-.35,arm2:.5,spear:false}],
- sword:[...W4.map((f,i)=>({f,arm:[0,.05,0,-.05][i]})),{f:W4[0],arm:.2,club:.75},{f:[-22,0,16,0],arm:-.4,club:-1.15}]};POSE.boss=POSE.club;
-const BIG=2.55;
-function manPic(k,s,p,white){return spr('m'+k+s+p+(white?'w':''),...(k==='boss'?[-86*BIG,-98*BIG,172*BIG,118*BIG]:[-86,-98,172,118]),(g,q)=>{const z=(k==='boss'?BIG:1)/UNIT;g.save();g.scale(s?z:-z,z);MAN[k](g,s,POSE[k][p]);g.restore();if(white){g.globalCompositeOperation='source-atop';g.fillStyle='#fff';g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,9999,9999)}})}
+ sword:[...W4.map((f,i)=>({f,arm:[0,.05,0,-.05][i]})),{f:W4[0],arm:.2,club:.75},{f:[-22,0,16,0],arm:-.4,club:-1.15}]};POSE.boss=POSE.king=POSE.club;
+const SIZE={boss:2.55,king:3.4},sizeOf=k=>SIZE[k]||1,CO=['#1c8dff','#ff2d2d'];
+// war paint: whatever is skin on a man takes the colour of his side, light where it was light and dark where it was dark
+const PAINT=[[[24,84,176],[150,214,255]],[[150,14,20],[255,128,104]]];
+function dye(g,s){const m=g.canvas,D=g.getImageData(0,0,m.width,m.height),a=D.data,[A,B]=PAINT[s];for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;const r=a[i],u=a[i+1],b=a[i+2],d=r-Math.min(u,b),h=(u-b)/(r-b||1),t=d/(r||1);if(r<140||u>r||b>r||t<.15||t>.72||r>b&&(h<-.3||h>.68))continue;const l=(.3*r+.59*u+.11*b)/255,k=cl((l-.42)/.44);for(let q=0;q<3;q++)a[i+q]=a[i+q]*.14+(A[q]+(B[q]-A[q])*k)*.86}g.putImageData(D,0,0)}
+function manPic(k,s,p,white){return spr('m'+k+s+p+(white?'w':''),...[-86,-98,172,118].map(v=>v*sizeOf(k)),(g,q)=>{const z=sizeOf(k)/UNIT;g.save();g.scale(s?z:-z,z);MAN[k](g,s,POSE[k][p]);g.restore();if(!white)dye(g,s);if(white){g.globalCompositeOperation='source-atop';g.fillStyle='#fff';g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,9999,9999)}})}
 const shade=()=>spr('sh',-28,-8,56,16,g=>{g.fillStyle='rgba(70,70,72,.5)';g.beginPath();g.ellipse(0,0,25,6.2,0,0,7);g.fill()});
+// what a man stands on: his shadow with a ring in the colour of his side
+const stand=s=>spr('st'+s,-32,-11,64,22,g=>{g.beginPath();g.ellipse(0,0,26,7.4,0,0,7);g.globalAlpha=.5;g.fillStyle=s?'#7c1010':'#0b3f86';g.fill();g.globalAlpha=1;g.lineWidth=4;g.strokeStyle=CO[s];g.stroke()});
 // white 0 to 1: how much of him is the white of a blow
 function stamp(k,s,p,white){if(white<1)put(manPic(k,s,p));if(white>0){if(white<1)c.globalAlpha=white;put(manPic(k,s,p,true));c.globalAlpha=1}}
-function drawMan(m){const d=m.s?-1:1,big=m.k==='boss',h=T0-m.hurt;let p=0,a=0,x=m.x,y=m.y,sy=1;
+function drawMan(m){const d=m.s?-1:1,big=CHIEF(m.k),h=T0-m.hurt;let p=0,a=0,x=m.x,y=m.y,sy=1;
  if(m.hit>=0){const w=big?.55:.13,t=m.hit;if(t<w){p=4;a=-.21*ease(t/(w*.7))}else{const q=(t-w)/(big?.45:.2);p=q<.62?5:0;a=(big?.42:.8)*(1-ease((q-.25)/.75));x+=d*(big?16:9)*(1-q)}}
- else if(m.go||m.flee){const w=m.t*(big?5:9);p=Math.floor(w/1.5708)&3;a=Math.sin(w)*.05+.03;y-=Math.abs(Math.sin(w))*(big?6:3.2)}
+ else if(m.go||m.flee||m.wade){const w=m.t*(big?5:9);p=Math.floor(w/1.5708)&3;a=Math.sin(w)*.05+.03;y-=Math.abs(Math.sin(w))*(big?6:3.2)}
  else if(m.joy){const w=m.t*10+m.id;y-=Math.abs(Math.sin(w))*16;a=Math.sin(w)*.1;p=4}
  else{const w=m.t*5.4;a=Math.sin(w)*.035;sy=1+Math.sin(w*2)*.014}
  if(m.flee)a=.1;
  if(big&&m.hurt-(m.fl??-9)>.7)m.fl=m.hurt;const g=big?T0-(m.fl??-9):h,flash=big?(g<.05?.75:g<.14?.75*(1-(g-.05)/.09):0):g<.1?1:g<.25?1-(g-.1)/.15:0;if(h<.16&&!big)a-=.34*(1-h/.16);
  if(m.land!==undefined&&T0-m.land<.16){const q=(T0-m.land)/.16;sy*=mix(.74,1,q)}
- const sh=shade();if(big){c.drawImage(sh.m,m.x-70,m.y-16,140,34)}else put(sh,m.x+d*-2,m.y);
+ const sh=stand(m.s);if(big){const z=sizeOf(m.k)/2.55;c.drawImage(sh.m,m.x-78*z,m.y-20*z,156*z,42*z)}else put(sh,m.x+d*-2,m.y);
+ // where the club of the bigger chief is about to come down
+ if(m.k==='king'&&m.hit>=0&&m.hit<.55&&!m.done){const q=m.hit/.55;c.save();c.translate(m.x-70,m.y);c.scale(1,.42);c.globalAlpha=.25+.45*q;c.fillStyle='#ff5a1e';c.beginPath();c.arc(0,0,WAVE*q,0,7);c.fill();c.globalAlpha=.9;c.lineWidth=6;c.strokeStyle='#ffd23a';c.beginPath();c.arc(0,0,WAVE,0,7);c.stroke();c.restore()}
  c.save();c.translate(x,y);if(a)c.rotate(a*d);if(sy!==1||m.flee)c.scale(m.flee?-(2-sy):2-sy,sy);stamp(m.k,m.s,p,flash);c.restore()}
 let T0=0;
-function drawAir(m){if(m.wait>0)return;const big=m.k==='boss',d=m.s?-1:1;c.save();
+function drawAir(m){if(m.wait>0)return;const big=CHIEF(m.k),d=m.s?-1:1;c.save();
  if(m.st==='hop'||m.st==='run'&&m.s){const f=m.st==='hop'?m.f:0,sh=shade();if(m.s||m.f>.35){c.globalAlpha=m.s?1:f;c.drawImage(sh.m,(m.st==='hop'?mix(m.x,m.lx,.5):m.x)-25*(big?2.4:1),m.ly-6*(big?2.4:1),50*(big?2.4:1),13*(big?2.4:1));c.globalAlpha=1}}
  const run=m.st==='run',w=(m.t||0)*15;c.translate(m.x,m.y);if(m.st==='fall'||m.st==='hop'&&!m.s)c.rotate(m.a*Math.PI/180);else if(run)c.rotate(d*(m.s?1:-1)*.16);if(run&&!m.s)c.scale(-1,1);c.translate(0,34-(run?Math.abs(Math.sin(w))*5:0));
  stamp(m.k,m.s,run?Math.floor(w/1.5708)&3:m.st==='hop'?1:0,0);c.restore()}
 // the bar over a man's head: red what he has, white what he just lost
-function bar(x,y,w,h,v,was){c.fillStyle='#121016';c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();const iw=w-6,ih=h-6,X=x-w/2+3,Y=y-ih/2;c.save();c.beginPath();c.roundRect(X,Y,iw,ih,ih/2);c.clip();if(was>v){c.fillStyle='#fff';c.fillRect(X,Y,iw*was,ih)}if(v>0){c.fillStyle='#f21d22';c.fillRect(X,Y,iw*v,ih);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(X,Y,iw*v,ih*.4)}c.restore()}
+function bar(x,y,w,h,v,was,s=1){c.fillStyle='#121016';c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();const iw=w-6,ih=h-6,X=x-w/2+3,Y=y-ih/2;c.save();c.beginPath();c.roundRect(X,Y,iw,ih,ih/2);c.clip();if(was>v){c.fillStyle='#fff';c.fillRect(X,Y,iw*was,ih)}if(v>0){c.fillStyle=s?'#f21d22':'#1f95ff';c.fillRect(X,Y,iw*v,ih);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(X,Y,iw*v,ih*.4)}c.restore()}
 const number=(n,x,y,h,al=1,z=1)=>{if(al<=0)return;c.save();c.globalAlpha=al;c.translate(x,y);if(z!==1)c.scale(z,z);figures(c,n,h,S*DPR);c.restore()};
 
 /* ---- gears ---- */
@@ -501,7 +518,8 @@ function drawFx(f){const q=f.t/f.life;c.save();c.translate(f.x,f.y);
   if(f.t>.13){const u=(f.t-.13)/(f.life-.13);c.globalAlpha=cl(1.5-u*1.6);c.fillStyle='#f4ffff';for(let i=0;i<7;i++){const w=f.a+i/7*TAU+u*1.3,r=60+u*26+(i%3)*8,l=.8-(i%2)*.24,h=(17-(i%3)*4)*(1-u*.85);c.beginPath();c.arc(0,0,r,w,w+l);c.arc(Math.cos(w+l*.4)*h*-.9,Math.sin(w+l*.4)*h*-.9,r,w+l,w,true);c.fill()}}}
  else if(f.k==='num')number(f.n,0,-6*ease(q*3),f.h||40,q>.75?(1-q)*4:1,f.t<.06?1.25-f.t*4:1);
  else if(f.k==='chip'){c.fillStyle=f.c;c.rotate(f.a+f.t*9);c.globalAlpha=cl(3-q*3);c.fillRect(-f.w/2,-f.w/3,f.w,f.w*.66)}
- else if(f.k==='wave'){c.strokeStyle=`rgba(255,255,255,${.8*(1-q)})`;c.lineWidth=16*(1-q);c.beginPath();c.ellipse(0,0,40+q*210,(40+q*210)*.34,0,0,7);c.stroke()}
+ else if(f.k==='toss'){c.translate(f.dx*q,-f.up*4*q*(1-q));c.globalAlpha=q>.7?(1-q)/.3:1;c.translate(0,-40);c.rotate(f.spin*q);c.translate(0,40);put(manPic(f.m,f.s,5));c.globalAlpha=1}
+ else if(f.k==='wave'){if(f.z)c.scale(f.z,f.z);c.strokeStyle=`rgba(${f.c||'255,255,255'},${.8*(1-q)})`;c.lineWidth=16*(1-q);c.beginPath();c.ellipse(0,0,40+q*210,(40+q*210)*.34,0,0,7);c.stroke()}
  c.restore()}
 function chips(x,y,n,cols,v=260){for(let i=0;i<n;i++){const a=rnd(-Math.PI,0),w=rnd(.4,1)*v;add('chip',x,y,rnd(.4,.8),{vx:Math.cos(a)*w,vy:Math.sin(a)*w*1.3,g:1100,w:rnd(5,11),c:cols[i%cols.length]})}}
 
@@ -535,10 +553,10 @@ function draw(){T0=game.t;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);view()
  for(const m of L)if(m.f!==undefined)drawFlag(m.f);else if(m.air)drawAir(m.air);else drawMan(m);
  for(const f of fx)if(f.k!=='num')drawFx(f);
  for(const p of g.spears)drawSpear(p);
- for(const s of[0,1]){for(const m of M[s]){const h=T0-m.hurt;if(m.k!=='boss'&&h<2.2&&m.hp<m.max)bar(m.x,m.y-97,53,17,m.hp/m.max,h<.4?m.bar/m.max:0)}
-  if(g.up[s]&&g.flag[s]>0&&T0-g.flagT[s]<3)bar(FLAG[s]+(s?-14:14),FLAGY-140,74,18,g.flag[s]/g.L.flag[s],0)}
- if(g.boss){const b=g.boss;bar(b.x,b.y-98*BIG+2,170,24,b.hp/b.max,T0-b.hurt<.4?b.bar/b.max:0)}
- for(const s of[0,1])for(const m of M[s]){const h=T0-m.hurt;if(h<.42)number(m.sum,m.x+(m.s?6:-6),m.y-(m.k==='boss'?98*BIG+30:131),40,h>.32?(.42-h)*10:1,h<.05?1.22-h*4:1)}
+ for(const s of[0,1]){for(const m of M[s]){const h=T0-m.hurt;if(!CHIEF(m.k)&&h<2.2&&m.hp<m.max)bar(m.x,m.y-97,53,17,m.hp/m.max,h<.4?m.bar/m.max:0,s)}
+  if(g.up[s]&&g.flag[s]>0&&T0-g.flagT[s]<3)bar(FLAG[s]+(s?-14:14),FLAGY-140,74,18,g.flag[s]/g.L.flag[s],0,s)}
+ if(g.boss){const b=g.boss;bar(b.x,b.y-98*sizeOf(b.k)+2,b.k==='king'?230:170,b.k==='king'?30:24,b.hp/b.max,T0-b.hurt<.4?b.bar/b.max:0)}
+ for(const s of[0,1])for(const m of M[s]){const h=T0-m.hurt;if(h<.42)number(m.sum,m.x+(m.s?6:-6),m.y-(CHIEF(m.k)?98*sizeOf(m.k)+30:131),40,h>.32?(.42-h)*10:1,h<.05?1.22-h*4:1)}
  for(const f of fx)if(f.k==='num')drawFx(f);
  // gears that lie about, the one in the hand, the hand
  for(const o of g.loose){const w=o.t<.75?0:Math.sin(T*3.2+o.x0)*4;if(o.y>640){const sh=shade();c.globalAlpha=.7;c.drawImage(sh.m,o.x-30,o.y+58,60,15);c.globalAlpha=1}if(o.t>2.6&&!held){const q=(T*.9)%1;c.strokeStyle=`rgba(255,255,255,${.7*(1-q)})`;c.lineWidth=5*(1-q);c.beginPath();c.arc(o.x,o.y+w,56+q*22,0,7);c.stroke()}drawGear(o.g,o.x,o.y+w,true,'',(o.sc??1))}
@@ -551,14 +569,19 @@ function spearAt(p,q){const x=mix(p.x0,p.x1,q),y=mix(p.y0,p.y1,q)-p.h*4*q*(1-q);
 function drawSpear(p){const q=cl(p.t/p.d),[x,y]=spearAt(p,q),[u,v]=spearAt(p,q+.02),a=Math.atan2(v-y,u-x),s=spr('sp'+p.s,-46,-12,92,24,g=>{g.save();g.rotate(-Math.atan2(170,220)+Math.PI);g.rotate(0);g.scale(1/UNIT,1/UNIT);g.translate(-272,-358);spearOnly(g,SPEARC[p.s]);g.restore()});c.save();c.translate(x,y);c.rotate(a);put(s);c.restore()}
 
 /* what just happened: pictures and sounds for it */
-function events(){for(const e of game.ev){const k=e.e;
+let thrown=0;
+function events(){thrown=0;for(const e of game.ev){const k=e.e;
  if(k==='push'){if(e.live)snd('push',.12,()=>{sfx(170,.05,'triangle',.05,.6);noise(.022,.03,2600)})}
  else if(k==='pop')snd('pop',.05,()=>sfx(300,.12,'sine',.075,2.1));
- else if(k==='land'){add('puff',e.x,e.y,.28);if(e.k==='boss'){shake=1;add('wave',e.x,e.y,.5);chips(e.x,e.y,16,['#bdbdbd','#8f8f8f','#e2e2e2'],420);sfx(70,.4,'sine',.3,.5);noise(.22,.3,120)}}
+ else if(k==='land'){add('puff',e.x,e.y,.28);if(CHIEF(e.k)){shake=1;add('wave',e.x,e.y,.5);if(e.k==='king'){add('wave',e.x,e.y,.8,{z:1.7});sfx(46,.9,'sine',.34,.45)}chips(e.x,e.y,16,['#bdbdbd','#8f8f8f','#e2e2e2'],420);sfx(70,.4,'sine',.3,.5);noise(.22,.3,120)}}
  else if(k==='hit')snd('hit',.045,()=>{if(e.k==='sword'){noise(.05,.05,3800);sfx(900,.05,'triangle',.02,.6)}else{noise(.075,.05,500);sfx(e.k==='boss'?80:165,e.k==='boss'?.2:.06,'triangle',e.k==='boss'?.2:.075,.55)}if(e.k==='boss')shake=.7});
+ else if(k==='stomp'){shake=1.3;add('wave',e.x,e.y,.45,{z:1.05,c:'255,190,60'});add('wave',e.x,e.y,.7,{z:1.3});chips(e.x,e.y,20,['#ffd23a','#ff7a1e','#bdbdbd','#8f8f8f'],560);sfx(58,.5,'sine',.34,.4);noise(.24,.32,140)}
  else if(k==='throw')snd('throw',.08,()=>noise(.03,.13,1900));
  else if(k==='stab')snd('stab',.05,()=>{sfx(250,.05,'square',.025,.5);noise(.03,.03,1500)});
- else if(k==='dead'){score+=e.s;add('dead',e.x,e.y-34,.29,{s:e.s,m:e.k==='boss'?'club':e.k,fly:e.fly,flip:fx.length&1});add('num',e.x,e.y-131,.42,{n:e.sum});snd('dead',.05,()=>{sfx(230,.12,'sine',.05,.4);noise(.035,.07,900)})}
+ else if(k==='dead'){score+=e.s;
+  // whom a chief hits is thrown through the air; the others go up in smoke
+  if(e.fly){const n=thrown++;add('toss',e.x,e.y,rnd(.5,.8),{s:e.s,m:e.k,dx:e.fly*rnd(60,300),up:rnd(60,230),spin:rnd(-7,7)});if(n<7)add('num',e.x,e.y-131,.42,{n:e.sum})}
+  else{add('dead',e.x,e.y-34,.29,{s:e.s,m:CHIEF(e.k)?'club':e.k,fly:e.fly,flip:fx.length&1});add('num',e.x,e.y-131,.42,{n:e.sum})}snd('dead',.05,()=>{sfx(230,.12,'sine',.05,.4);noise(.035,.07,900)})}
  else if(k==='bossdown'){shake=1;for(let i=0;i<9;i++)add('dead',e.x+rnd(-70,70),e.y-rnd(20,190),.3+i*.05,{s:1,m:'club',big:1.3,flip:i&1});add('wave',e.x,e.y,.6);chips(e.x,e.y-90,26,['#ffd36a','#c30a12','#8f3a18','#fff3c9'],620);sfx(60,.6,'sine',.32,.4);noise(.25,.4,200)}
  else if(k==='bosscall'){toast={s:tr(e.n?'boss2':'boss'),t:0,life:1.7};sfx(92,.8,'sawtooth',.07,1.12);sfx(138,.8,'sawtooth',.05,1.12)}
  else if(k==='drop'){sfx(988,.09,'triangle',.07,1.2);sfx(1480,.16,'triangle',.06,1.1,.08);idle=0}
