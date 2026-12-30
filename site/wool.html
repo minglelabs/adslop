@@ -14,9 +14,6 @@ canvas{display:block;position:fixed;top:0;left:0}
 #dk{background:#180e0e}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:min(56%,30vh);background:rgba(40,24,12,.12);cursor:pointer}
 #start{flex-direction:column;gap:min(34px,4.4vh)}
-#pick{display:flex;gap:9px;direction:ltr}
-#pick button{width:min(60px,16.4vw);aspect-ratio:60/92;padding:0;border:3px solid #fff;border-radius:12px;background:#f8dfd2 url(/assets/wool/boards.webp?v=1) 0 0/500% 100%;box-shadow:0 3px 9px rgba(40,20,10,.35);cursor:pointer}
-#pick button.on{border-color:#ffcf2e;box-shadow:0 0 0 3px #ffcf2e,0 5px 12px rgba(40,20,10,.4);transform:translateY(-5px)}
 #start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
 @keyframes pop{50%{transform:scale(1.07)}}
 #end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:rgba(24,14,14,.42)}
@@ -34,7 +31,7 @@ html:lang(th),html:lang(th) body{line-height:1.45}
 <canvas id="g"></canvas>
 <canvas id="c"></canvas>
 <div id="dk"></div>
-<div id="start"><span data-tr="start"></span><div id="pick"></div></div>
+<div id="start"><span data-tr="start"></span></div>
 <div id="end"><div id="endX"><b id="endT">FAIL</b></div><p id="endP"></p><button id="endB"></button></div>
 
 <script>addEventListener('error',e=>parent.postMessage({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
@@ -81,14 +78,15 @@ function open1(x,z){const[fx,fy]=flat(x,z);return Math.abs(fx-180)>198||Math.hyp
 // Level 2: a small heap of blocks on the island
 const HEAP=[[2,12],[2,12],[0,12],[0,12],[2,9],[2,9],[3,8]];
 function open2(x,z){const c=Math.floor((x+86)/CX),r=HEAP[Math.floor((z-14)/CZ)];return!r||c<r[0]||c>=r[1]}
+// again: how the blocks of the coil are laid when it comes round again; most layouts of it cannot be won in time, these are about as hard as the first
 const LV=[
- {C:30,R:35,x0:-210,z0:-345,L:55,trk:59.5,p0:34,N:400,slots:2,v:3.8,rage:.6,reach:57,two:.42,loose:.05,open:open1,seed:7},
+ {C:30,R:35,x0:-210,z0:-345,L:55,trk:59.5,p0:34,N:400,slots:2,v:3.8,rage:.6,reach:57,two:.42,loose:.05,open:open1,seed:7,again:[22,30,39]},
  {C:12,R:7,x0:-86,z0:14,L:31,trk:35.5,p0:2,N:720,slots:4,v:5.4,rage:2.8,reach:1e9,two:.5,loose:0,open:open2,seed:21}];
 
 class Wool{
- constructor(l=0,L=LV[Math.min(l,LV.length-1)],round=0){this.L=L;const R=this.R=rng(L.seed+round*131);
+ constructor(l=0,L=LV[Math.min(l,LV.length-1)],round=0){this.L=L;const A=L.again,R=this.R=rng(L.seed+(!round?0:A?A[(round-1)%A.length]:round*131));
   this.l=l;this.state='play';this.t=0;this.endT=0;this.taps=0;this.ev=[];this.wave=0;this.pulling=0;this.danger=false;
-  this.hard=1+.12*round;this.burn=this.mixing=this.mixT=this.lookT=0;
+  this.hard=1+(A?.04:.12)*round;this.burn=this.mixing=this.mixT=this.lookT=0;
   // the snake: runs of one colour, from a single stitch to a long stretch, never the same colour twice in a row
   this.seg=[];this.cnt=Array(NC).fill(0);let col=-1;const add=(c,n)=>{col=c;for(let i=0;i<n&&this.seg.length<L.N;i++){this.seg.push(c);this.cnt[c]++}};
   if(L.rope)for(const[,c,n]of L.rope.matchAll(/(\w)(\d+)/g))add(HUES.indexOf(c),+n);
@@ -256,10 +254,12 @@ class Yarn extends Wool{
  hint(){if(this.slots.indexOf(-1)<0||this.mixing>0)return -1;const n=this.seg.length,near=this.sight();let best=-1,bs=-99;for(const b of this.blocks)if(b.st==='fly'||b.st==='slot')near[b.col]-=b.left;
   for(const b of this.blocks){if(b.st!=='lot'||n>WILD&&near[b.col]<1)continue;const s=n<=WILD?b.cap:Math.min(b.cap,near[b.col])-.4*Math.max(0,b.cap-near[b.col]);if(s>bs&&this.blocker(b)<0){bs=s;best=b.id}}return best}
 }
-/* the boards in the order they are played: the coil, the island, the hill, the sea, the desert. After the last one the three newer ones come round again, harder every time */
+/* the boards: the coil, the island, the hill, the sea, the desert. They come from three ads, and an ad keeps to its own (the owner's wish: other games of the same kind are other ads,
+   with a place of their own on the home page). ADS: the boards of each ad in its order; after the last one they come round again, harder every time */
 for(const L of LV)Object.assign(L,{CAM,CT,ST,flat,ground});
 const BOARDS=[...LV,...MORE];
-function newGame(l){const n=BOARDS.length,k=l<n?l:2+(l-n)%3,round=l<n?0:1+Math.floor((l-n)/3);return new(k<2?Wool:Yarn)(k,BOARDS[k],round)}
+const ADS={wool:[0,1],hill:[2],sea:[3,4],sand:[4,3]};
+function newGame(l,own=[0,1,2,3,4]){const k=own[l%own.length];return new(k<2?Wool:Yarn)(k,BOARDS[k],Math.floor(l/own.length))}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -550,8 +550,8 @@ function events(){if(game.l>1)return LAND.events();const L=game.L,l=lv();
   else if(e.k==='lose'){noise(.2,1,300);sfx(150,.8,'sawtooth',.06,.4);setTimeout(()=>{sfx(740,.35,'triangle',.07,.5);catBurnt(true);for(let i=0;i<12;i++)parts.push({k:'smoke',x:CAT[l][0]+(Math.random()-.5)*20,y:CAT[l][1]-10,vx:(Math.random()-.5)*24,vy:-60-Math.random()*50,t:0,life:.6+Math.random()*.6,c:'rgba(70,60,60,.5)',s:4+Math.random()*4,r:0})},380)}}
  game.ev.length=0}
 function showEnd(win){endShown=true;const x=$('endX'),t=$('endT');x.className=win?'ok':'';t.textContent=win?tr('clear'):'FAIL';t.style.fontSize='66px';
- $('endP').textContent=win?tr('winP',{n:level-FIRST+1,taps:game.taps}):tr(game.l>1?'loseB':'loseP');$('endB').textContent=tr(win?'next':'retry');x.style.animation='none';$('end').style.display='flex';void x.offsetWidth;x.style.animation='';
- for(let f=62;f>18&&t.offsetWidth>172;f-=4)t.style.fontSize=f+'px';if(!win)sfx(196,.25,'square',.07,.6);parent.postMessage({adslop:win?'win':'lose',l:Math.max(0,level-FIRST)},'*')}
+ $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr(game.l>1?'loseB':'loseP');$('endB').textContent=tr(win?'next':'retry');x.style.animation='none';$('end').style.display='flex';void x.offsetWidth;x.style.animation='';
+ for(let f=62;f>18&&t.offsetWidth>172;f-=4)t.style.fontSize=f+'px';if(!win)sfx(196,.25,'square',.07,.6);parent.postMessage({adslop:win?'win':'lose',l:level},'*')}
 /* ======== The three newer boards: the hill, the sea, the desert ========
    The ground is a picture made in Blender (tools/art/wool/land.py). What moves in front of it is real shapes, seen by the camera of that picture: rope, dragon, blocks,
    reels, threads and cats. One piece of shader, lit(), knits them all with the tile of tools/art/wool/knit.py. Words, numbers, fire and sparks are drawn on canvas #c. */
@@ -814,10 +814,10 @@ function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0),up=here();last=ts;T+=
  if(fullT>0)fullT-=dt;draw();
  if(!endShown&&game.state!=='play'&&game.endT>1.05)showEnd(game.state==='win');
  if(!ready&&up){ready=true;parent.postMessage({adslop:'ready'},'*')}requestAnimationFrame(tick)}
-const MAP=new URLSearchParams(location.search).get('m'),FIRST=Math.max(0,BOARDS.findIndex(b=>b.key===MAP));   // ?m=hill, sea or sand begins there
+const OWN=ADS[new URLSearchParams(location.search).get('m')]||ADS.wool;   // ?m=hill or sea is another ad's game (sand: that of the sea, from its second board)
 let soon=0;   // the next board's pictures are fetched while this one is played
-function start(l){level=l;game=newGame(l);parts=[];glow=[];idle=0;tapped=0;endShown=false;fireT=0;fullT=0;alarm=0;hintId=-1;hd.s=undefined;ropeDirty=true;seen=game.blocks.length;waveFirst=1e9;$('end').style.display='none';build();
- clearTimeout(soon);const k=BOARDS[l+1]?.key;if(k&&!DEMO)soon=setTimeout(()=>LAND.load(k).catch(()=>{}),2500)}
+function start(l){level=l;game=newGame(l,OWN);parts=[];glow=[];idle=0;tapped=0;endShown=false;fireT=0;fullT=0;alarm=0;hintId=-1;hd.s=undefined;ropeDirty=true;seen=game.blocks.length;waveFirst=1e9;$('end').style.display='none';build();
+ clearTimeout(soon);const k=BOARDS[OWN[(l+1)%OWN.length]].key;if(k&&!DEMO)soon=setTimeout(()=>LAND.load(k).catch(()=>{}),2500)}
 
 /* sound */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(out);o.start(t);o.stop(t+d)}
@@ -835,17 +835,15 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
-// the five boards as small pictures under it: a tap on one begins there
-for(let i=0;i<BOARDS.length;i++){const b=document.createElement('button');b.type='button';b.style.backgroundPosition=i*25+'% 0';b.setAttribute('aria-label',i+1);if(i===FIRST)b.className='on';b.onclick=()=>{for(const q of $('pick').children)q.className=q===b?'on':'';if(level!==i)start(i)};$('pick').append(b)}
 $('endB').addEventListener('click',()=>start(game.state==='win'?level+1:level));
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;demoT=0;if(!self)unlock();start(FIRST);playing=true}
+function feed(self){DEMO=self;demoT=0;if(!self)unlock();start(0);playing=true}
 // start this round over, without the opening (again.js)
 function replay(){start(level)}
 cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const x=(e.clientX-LX-OX)/S,y=(e.clientY-OY)/S,id=game.blockAt(...(game.l>1?game.L.ground(x,y,game.L.W*.82):ground(x,y,BH*.7)));if(id>=0){game.tap(id);idle=0;hintId=-1;tapped++}});
 
 if(DEMO)$('start').style.display='none';
-resize();start(FIRST);requestAnimationFrame(tick);
+resize();start(0);requestAnimationFrame(tick);
 </script>
 </body>
 </html>

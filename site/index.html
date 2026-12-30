@@ -354,7 +354,7 @@ $('lang').value=LANG;$('lang').onchange=e=>{try{localStorage.setItem('adslop-lan
    A round that is over lets go by itself. The games are held, handed over and wound up through frame.js. */
 // v: its pictures in /assets/feed and its texts. The cherry castle first and the ice village second (the owner's wish); games that look alike are kept apart
 const MAPS=['sand','cliff','snow','gorge','fork','keg','watch','skull','pier','rift','burg','hedge','gold'];   // the ads that are maps of the cannon game, in the order of its maps
-const YARN={hill:3,sea:4};   // and the ads that are later boards of the wool game: the number of the board (the desert, board 5, follows the sea as in its ad)
+const YARN={hill:3,sea:4};   // and the ads that are later boards of the wool game: the number of the board (the desert, board 5, follows the sea as in its ad). An ad's game never goes on into another ad's (the owner's wish)
 const slots='castle ice gorge king gear gold pour hedge hill rift carjam burg cart pier sea watch net skull army keg wool cliff bridge fork horde sand pumpkin snow'.split(' ').map(v=>{const m=MAPS.indexOf(v)+1,y=YARN[v];
  return{v,k:m?'shooter':y?'wool':v,m:m||y,mode:m>1?'cannon.'+m:m?'cannon':y?v:'',name:tr(v+'Name'),ad:v==='carjam'?'“HEY! MOVE!”':tr(v+'Ad'),hint:tr(v+'Hint')}});
 const slotOf=(k,mode)=>slots.find(s=>s.k===k&&s.mode===(mode||(k==='shooter'?'cannon':'')));
