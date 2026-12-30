@@ -30,7 +30,7 @@ const gls=new Set(),C=HTMLCanvasElement.prototype,get=C.getContext;
 C.getContext=function(k,...a){const c=get.call(this,k,...a);if(c&&/webgl/.test(k))gls.add(c);return c};
 
 const css=document.createElement('style');
-css.textContent='.feed #start,.feed #kind,.feed button#lv,.feed #endM{display:none!important}.demo #tip,.demo #stick,.demo #end{visibility:hidden!important}';document.head.append(css);
+css.textContent='.feed #start,.feed button#lv,.feed #endM{display:none!important}.demo #tip,.demo #stick,.demo #end{visibility:hidden!important}';document.head.append(css);
 // the end card: the feed lets go of the game when it comes up. A game that plays by itself starts over instead
 if(!solo)addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('end');if(e)new MutationObserver(()=>{const on=e.style.display==='flex';if(on===ended)return;ended=on;
  if(!self)parent.postMessage({adslop:'end',on},'*');else if(on)W.setTimeout(()=>{if(self&&ended)W.feed(true)},1500)}).observe(e,{attributes:true,attributeFilter:['style']})});

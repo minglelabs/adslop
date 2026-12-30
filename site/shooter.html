@@ -18,7 +18,7 @@ canvas.gray{filter:grayscale(1) brightness(.75)}
 #wait{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:5px solid rgba(255,255,255,.22);border-top-color:#fff;animation:spin .9s linear infinite;display:none;z-index:4}
 @keyframes spin{to{transform:rotate(1turn)}}
 #lv{position:fixed;top:12px;left:12px;z-index:6;display:none;color:#fff;background:rgba(10,16,30,.55);border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:6px 11px;font:inherit;font-size:15px;cursor:pointer}
-[dir=rtl] #lv{left:auto;right:12px}
+[dir=rtl] #lv{left:auto;right:12px}.own #lv,.own #endM{display:none!important}
 #tip{position:fixed;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;transition:opacity .5s}
 [data-mode=cannon] #tip{bottom:5%}
 #tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:92%}
@@ -5593,7 +5593,7 @@ return{scene,camera,build:()=>start(),frame,resize,grab:()=>game.tx,steer:(tx,d)
 resize();
 const MAP0=(H[2]||ASKMAP||1)-1||0;
 if(DEMO){open(MODES[ASK]?ASK:'cannon',MAP0);playing=true}
-else if(MODES[ASK]){open(ASK,MAP0);$('start').style.display='flex'}
+else if(MODES[ASK]){open(ASK,MAP0);$('start').style.display='flex';document.body.classList.add('own')}   // a map is the game of one ad: opened by its address, it stays on its own
 else pick(true);
 requestAnimationFrame(loop);
 </script>
