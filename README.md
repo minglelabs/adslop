@@ -162,3 +162,13 @@ npm test
 2. 아이폰: `cd app/ios && xcodegen && xcodebuild -project AdSlop.xcodeproj -scheme AdSlop -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
 3. 안드로이드: `cd app/android`에서 Gradle 9.0.0으로 `:app:bundleRelease`. 올릴 때 쓰는 키는 저장소 밖 `app/android/keystore.properties`에 둡니다. `aapt2`가 없다고 하면 `-Pandroid.aapt2FromMavenOverride=<SDK>/build-tools/36.0.0/aapt2`.
 4. 아이콘은 `app/icon.html`에서 만듭니다.
+
+## 공개 서버
+
+주소는 https://adslop.minglelabs.app (`adslope.minglelabs.app`도 같은 곳). 사용자의 윈도 컴퓨터(WSL의 Docker)에서 돌고, 해시챗과 같은 기계다. 추가 요금은 없다.
+
+- 올리기: main에 머지한 뒤 `scripts/deploy.sh`. 이미지를 만들어 바꿔 끼우고 `/health`가 안 뜨면 앞 버전으로 되돌린다. 로컬 서버(4173)와 달리 **머지만으로는 바뀌지 않는다.**
+- 광고 영상은 저장소에 없으므로 따로 보낸다: `scripts/deploy.sh films`(`data/ads/feed` 전체). 영상은 하루 동안 저장(캐시)되니 같은 이름으로 바꾸면 늦게 바뀐다.
+- 컨테이너: `adslop`(`127.0.0.1:8110`)과 자기만의 Cloudflare 터널 `adslop-tunnel`(설정 `~/adslop/tunnel`). 서버 접속은 `ssh hashchat-win`. **`hashchat-*`, `hashrush`, `hash-seoul`은 다른 서비스다. 건드리지 않는다.**
+- 통계는 `/stats`. 비밀번호는 서버의 `~/adslop/app.env`에 있는 `STATS_KEY`(저장소나 대화에 적지 않는다). 방문 기록은 `~/adslop/data`.
+- 내리기: `ssh hashchat-win 'docker stop adslop'`
