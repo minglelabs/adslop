@@ -628,7 +628,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 $('start').addEventListener('click',()=>{unlock();if(!ready)return;$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;if(!self)unlock();start(0);playing=true}
+function feed(self,l=0){DEMO=self;if(!self)unlock();start(l);playing=true}
 // start this round over, without the opening (again.js)
 function replay(){start(level)}
 /* a gear is taken with the finger, put on a peg by letting go. Under a finger it is held a little higher, so it can be seen */
