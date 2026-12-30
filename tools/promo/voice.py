@@ -19,7 +19,7 @@ LINES = [  # name, how fast, what is said, how it sounds
  ('times', .97, 'Times ninety-nine is really times ninety-nine.', 'tˈImz nˌInti nˈIn ɪz ɹˈili tˈImz nˌInti nˈIn.'),
  ('fake', .97, 'No fake fails. No pop-ups.', 'nˌO fˈAk fˈAlz. nˌO pˈɑpˌʌps.'),
  ('win', .95, 'You can actually win.', 'ju kæn ˈækʧuəli wˈɪn.'),
- ('all', .97, 'Twenty-eight ads. All playable.', 'twˌɛnti ˈAt ˈædz. ˈɔl plˈAəbᵊl.'),
+ ('all', .97, 'All game ads. All playable.', 'ˈɔl ɡˈAm ˈædz. ˈɔl plˈAəbᵊl.'),
  ('name', .92, 'AdSlop.', 'ˈæd slˌɑp.'),
  ('play', .97, 'Play the game from the ad.', 'plˈA ðə ɡˈAm fɹʌm ði ˈæd.'),
  ('free', .95, 'It’s free.', 'ɪts fɹˈi.')]
