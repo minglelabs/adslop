@@ -1,0 +1,17 @@
+apply plugin: "com.android.application"
+// the upload key lives outside the repository: app/android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
+def keys = new Properties(), keyFile = rootProject.file("keystore.properties")
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+android {
+  namespace "com.minglelabs.adslop"
+  compileSdk 36
+  defaultConfig { applicationId "com.minglelabs.adslop"; minSdk 26; targetSdk 36; versionCode 1; versionName "1.0.0" }
+  if (keyFile.exists()) signingConfigs { upload { storeFile rootProject.file(keys.storeFile); storePassword keys.storePassword; keyAlias keys.keyAlias; keyPassword keys.keyPassword } }
+  buildTypes { release { minifyEnabled false; if (keyFile.exists()) signingConfig signingConfigs.upload } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir("web").get().asFile] } }
+  androidResources { noCompress "mp4", "webp", "png", "jpg" }
+  lint { checkReleaseBuilds false }
+}
+tasks.register("web", Copy) { from("../../www") { into "www" }; into layout.buildDirectory.dir("web") }
+preBuild.dependsOn "web"

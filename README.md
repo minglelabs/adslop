@@ -153,3 +153,12 @@ npm test
 화면 글자는 영어, 한국어, 일본어, 중국어 간체·번체, 베트남어, 태국어, 인도네시아어, 타갈로그어, 아랍어, 이집트 아랍어 11개로 나옵니다. 기기 언어를 따르고, 지원하지 않는 언어면 영어입니다. 주소에 `?lang=ja`처럼 붙이거나 첫 화면 위쪽 언어 선택으로 바꿉니다. 아랍어는 오른쪽에서 왼쪽 배치입니다.
 
 각 `site/*.html` 안에 사전 `I18N`과 `tr('key',{n:1})`이 들어 있습니다(게임은 `<script id="i18n">`, 첫 화면은 게임 스크립트 맨 위). 고정 글자는 `data-tr="key"`로 채웁니다. 새 글자는 11개 언어 줄에 모두 넣습니다. 미리보기가 단일 파일이라 헬퍼를 파일마다 그대로 둡니다.
+
+## 앱 (`app/`)
+
+웹 전체를 앱 안에 넣은 아이폰·안드로이드 앱입니다. 서버가 없어도 돌고, 네이티브 쪽은 외부 패키지 없이 파일 하나씩입니다(`app/ios/Sources/App.swift`, `Main.java`). 앱 ID는 둘 다 `com.minglelabs.adslop`(스토어에 등록하기 전까지는 바꿀 수 있음), 애플 팀은 해시챗과 같습니다.
+
+1. `node app/build.js`: 웹을 `app/www`에 모읍니다. `--ads`를 붙이면 `data/ads/feed`의 광고 영상까지 넣습니다(남의 영상이라 스토어용에는 넣지 않는 것이 기본. 336MB라 안드로이드는 이대로는 한도를 넘음). 통계(`/e`)는 버리고, 광고 찾기(`/match`)는 `match.js`의 키워드 검색을 폰에서 돌립니다. three.js는 `app/vendor/three.min.js`(r128)가 있으면 앱에 넣고, 없으면 인터넷에서 받습니다.
+2. 아이폰: `cd app/ios && xcodegen && xcodebuild -project AdSlop.xcodeproj -scheme AdSlop -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
+3. 안드로이드: `cd app/android`에서 Gradle 9.0.0으로 `:app:bundleRelease`. 올릴 때 쓰는 키는 저장소 밖 `app/android/keystore.properties`에 둡니다. `aapt2`가 없다고 하면 `-Pandroid.aapt2FromMavenOverride=<SDK>/build-tools/36.0.0/aapt2`.
+4. 아이콘은 `app/icon.html`에서 만듭니다.
