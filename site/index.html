@@ -638,7 +638,7 @@ const boot=d=>{if(d?.kind&&SMALL[d.kind])start(d.kind,d.level||0)};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 /* ---------- Beaten games: stars, records, the collection, the party after an ending, the hall of fame ----------
    won: {slot:[seconds of the best round of each level beaten, first to last]}, kept on this device. A game is finished when all its levels are; its record is the sum.
-   The server (ranks.js) only learns of a record when the player puts a name to it. */
+   Every record goes into the ranking (ranks.js) by itself, under a made-up name (nick) until the player picks their own. */
 window.prize=(()=>{
 const games=slots.filter(s=>s.k),M=games.length,LV=v=>LEVELS[v][0],img=s=>s.film?film(s.v,'jpg'):picture(s.v,'tall');
 const read=k=>{try{const o=JSON.parse(store.get(k));return o&&typeof o==='object'?o:{}}catch{return{}}};
@@ -653,7 +653,16 @@ let me=store.get('adslop-player');if(!/^[a-f0-9]{32}$/.test(me||'')){me=Array.fr
 const post=async(u,d)=>{const r=await fetch(u,{method:'POST',body:JSON.stringify({p:me,...d})});if(r.status!==200&&r.status!==422)throw Error(r.status);return r.json()};
 // the records that already stand under the player's name
 const sent=read('adslop-ranked'),fresh=v=>{const a=sent[v];return n(v)>0&&(!a||n(v)>a[0]||n(v)===a[0]&&sum(v)<a[1]-.05)};
-const send=async(v,name)=>{const r=await post('/rank/add',{v,n:name,t:won[v].map(x=>Math.round(x*10)/10)});if(r.error)return r;if(!sent[v])track('rank',{k:slots.find(s=>s.v===v).k,m:slots.find(s=>s.v===v).m});sent[v]=[n(v),sum(v)];store.set('adslop-ranked',JSON.stringify(sent));store.set('adslop-name',name);chips();return r};
+// the made-up name: an English word and three digits. adslop-auto says that the name in use is one of those
+const WORDS='Tiger Panda Rocket Mango Falcon Pixel Ninja Comet Waffle Dragon Koala Turbo Lucky Cookie Shark Bandit Mochi Thunder Otter Wizard Pickle Phoenix Noodle Cactus Raptor Biscuit Meteor Penguin Maple Viper Donut Knight Badger Cosmo Pirate Taco Lynx Blaze Walrus Pepper Storm Gecko Nacho Hero Yeti Bubble Racoon Sonic Moose Jelly Hawk Orbit Pretzel Fox Kiwi Samurai Toast Bear Zebra Flash'.split(' ');
+const auto=()=>store.get('adslop-auto')==='1',nick=()=>{let s=store.get('adslop-name');if(!s){const r=crypto.getRandomValues(new Uint32Array(2));s=WORDS[r[0]%WORDS.length]+(100+r[1]%900);store.set('adslop-name',s);store.set('adslop-auto','1')}return s};
+const at={},spot=(v,r)=>{if(r?.me){at[v]=[r.me.at,r.count];chips()}};
+// own: the player typed this name
+const send=async(v,name,own)=>{const r=await post('/rank/add',{v,n:name,t:won[v].map(x=>Math.round(x*10)/10)});if(r.error)return r;sent[v]=[n(v),sum(v)];store.set('adslop-ranked',JSON.stringify(sent));
+ if(own){if(auto()||!store.get('adslop-own'))track('rank',{k:slots.find(s=>s.v===v).k,m:slots.find(s=>s.v===v).m});store.set('adslop-name',name);store.set('adslop-auto','');store.set('adslop-own','1')}spot(v,r);chips();return r};
+// what is not in the ranking yet goes there: right after a win, and what is left from before (no connection, or won when names still had to be typed) when the page opens
+const enlist=async()=>{for(const s of games)if(fresh(s.v))try{await send(s.v,nick())}catch{return}};
+setTimeout(async()=>{await enlist();for(const s of games)if(n(s.v)&&!at[s.v])try{spot(s.v,await post('/rank',{v:s.v}))}catch{return}},2500);
 
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.2 6.8.9-5 4.7 1.3 6.8L12 17.5l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z"/></svg>';
@@ -661,7 +670,7 @@ const stars=(a,b)=>{const e=el('span','stars');e.setAttribute('role','img');e.se
 
 /* on every ad: how far the player is in its game, and the way to its records once a level is beaten */
 function chips(){for(const s of games){const w=s.won||=s.el.appendChild(el('div','won')),a=n(s.v),b=LV(s.v),l=el('span');l.append(stars(a,b),el('b','',tr(b>1&&a&&a<b?'wonN':a?'won1':'won0',{n:a,m:b})));w.replaceChildren(l);w.classList.toggle('done',a>=b);
-  if(a){const f=fresh(s.v),r=btn(f?'fresh':'',tr(f?'rankIn':'rank'),e=>{e.stopPropagation();ranks(s)});w.append(r)}}
+  if(a){const p=at[s.v],r=btn('',p?tr('place',{n:p[0],m:p[1]}):tr('rank'),e=>{e.stopPropagation();ranks(s)});w.append(r)}}
  $('cupN').textContent=got()+'/'+M;$('cup').setAttribute('aria-label',tr('book')+' '+tr('bookN',{n:got(),m:M}))}
 
 /* the records of one game */
@@ -669,11 +678,11 @@ const sheet=$('rank');sheet.onclick=e=>{if(e.target===sheet)sheet.close()};
 function ranks(s){let edit=false,data=null,say='',typed=null;
  const X=btn('x','',()=>sheet.close());X.setAttribute('aria-label',tr('addNo'));X.innerHTML='<svg width="18" height="18" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
  const draw=()=>{const b=LV(s.v),out=[X,el('h2','',tr('rankT',{name:s.name}))];
-  if(fresh(s.v)||edit){const f=el('form'),i=el('input'),g=el('button','gold',tr('put'));i.value=typed??(store.get('adslop-name')||'');i.maxLength=24;i.placeholder=tr('yourName');i.setAttribute('aria-label',tr('yourName'));i.enterKeyHint='done';i.autocomplete='off';f.append(i,g);
-   f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim())return i.focus();g.disabled=true;typed=i.value;let r=null;try{r=await send(s.v,i.value.trim())}catch{}if(r&&!r.error){data=r;edit=false;say='';snd.ding(3)}else say=tr(r?.error==='name'?'badName':'noNet');draw()};
+  if(fresh(s.v)||edit||auto()&&n(s.v)){const f=el('form'),i=el('input'),g=el('button','gold',tr(auto()?'rename':'put'));i.value=typed??(auto()?'':store.get('adslop-name')||'');i.maxLength=24;i.placeholder=auto()?nick():tr('yourName');i.setAttribute('aria-label',tr('yourName'));i.enterKeyHint='done';i.autocomplete='off';f.append(i,g);
+   f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim())return i.focus();g.disabled=true;typed=i.value;let r=null;try{r=await send(s.v,i.value.trim(),true)}catch{}if(r&&!r.error){data=r;edit=false;say='';snd.ding(3)}else say=tr(r?.error==='name'?'badName':'noNet');draw()};
    out.push(el('p','',tr('endTime',{t:clock(sum(s.v))})+(data?.at?' · '+tr('place',{n:data.at,m:data.of}):'')),f,say?el('small','bad',say):el('small','',tr('nameNote')))}
   if(!data)out.push(el('p','none','…'));else if(data==='off'){if(!say)out.push(el('p','none',tr('noNet')))}else if(!data.count)out.push(el('p','none',tr('rankNone')));
-  else{const o=el('ol','rows'),row=r=>{const l=el('li',r.me?'me':'');l.append(el('b','',r.at),el('em','',r.n));if(b>1)l.append(stars(r.l,b));l.append(el('span','',clock(r.t)));return l};o.append(...data.top.map(row));if(data.me&&data.me.at>data.top.length)o.append(el('li','more','⋯'),row(data.me));out.push(o);if(data.me&&!fresh(s.v)&&!edit)out.push(btn('lnk',tr('rename'),()=>{edit=true;draw()}))}
+  else{const o=el('ol','rows'),row=r=>{const l=el('li',r.me?'me':'');l.append(el('b','',r.at),el('em','',r.n));if(b>1)l.append(stars(r.l,b));l.append(el('span','',clock(r.t)));return l};o.append(...data.top.map(row));if(data.me&&data.me.at>data.top.length)o.append(el('li','more','⋯'),row(data.me));out.push(o);if(data.me&&!fresh(s.v)&&!edit&&!auto())out.push(btn('lnk',tr('rename'),()=>{edit=true;draw()}))}
   sheet.replaceChildren(...out)};
  draw();if(!sheet.open)sheet.showModal();post('/rank',{v:s.v,t:won[s.v]?.map(x=>Math.round(x*10)/10)}).then(r=>data=r,()=>data='off').then(()=>{if(!sheet.querySelector('input')?.matches(':focus'))draw();else{const v=sheet.querySelector('input').value;draw();const i=sheet.querySelector('input');if(i){i.value=v;i.focus()}}})}
 
@@ -751,13 +760,13 @@ function party(s,isNew,time){const[I,id]=stage(),b=LV(s.v),g=got(),lft=el('div',
  at_(T+(isNew?1100:400),async()=>{if(end){at_(1300,()=>grand());return}
   const d=await Promise.race([table,new Promise(r=>setTimeout(r,2500))]);if(id!==show)return;
   const G=el('div','go');G.append(btn('alt',tr('goOn'),()=>close()),btn('alt',tr('seeBook'),()=>close(()=>{tab='got';go('book')})));FX.shoot(.8);
-  if(!d){I.append(G);if(fresh(s.v))G.prepend(btn('gold',tr('rankIn'),()=>close(()=>ranks(s))));return}
+  if(!d){I.append(G);if(fresh(s.v))G.prepend(btn('gold',tr('rank'),()=>close(()=>ranks(s))));return}
   // the prize makes room and the ranking comes in beside it
   const P=[...lft.children],was=P.map(e=>e.getBoundingClientRect());I.classList.add('two');I.append(G);const B=board(s,d,id);I.append(B);
   if(!calm){P.forEach((e,j)=>{const n=e.getBoundingClientRect(),o=was[j];e.animate([{transform:`translate(${o.left+o.width/2-n.left-n.width/2}px,${o.top+o.height/2-n.top-n.height/2}px) scale(${n.width?o.width/n.width:1})`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.3,1.2,.4,1)'})});B.animate([{opacity:0,transform:`translate${innerWidth<760?'Y(60vh)':'X(60vw)'}`},{opacity:1,transform:'none'}],{duration:560,easing:'cubic-bezier(.2,1.1,.3,1)'});snd.whoosh(.5)}})}
 // the ranking after an ending: the player's row starts at the bottom and overtakes everybody it is faster than. d: what /rank says about this record
-function board(s,d,id){const b=LV(s.v),N=innerWidth>=760?Math.min(8,Math.max(4,Math.floor((innerHeight-250)/38))):Math.max(3,Math.min(6,Math.floor((innerHeight-450)/38))),B=el('div','board'),head=el('div','top'),place=el('b'),L=el('ol','tbl'),nm=store.get('adslop-name')||'',mine=!!sent[s.v];
- const rows=d.at<=N||N<5?d.board.filter(x=>d.at<=N?x.at<=N:x.at>d.at-N&&x.at<=d.at):[...d.board.filter(x=>x.at<=2),0,...d.board.filter(x=>x.at>d.at-(N-3)&&x.at<=d.at)],li=rows.map(x=>{if(!x)return el('li','gap','⋯');const e=el('li',x.me?'me':x.at<4?'g'+x.at:''),t=el('b','',x.at);e.append(t,el('em','',x.me?nm||tr('you'):x.n));if(b>1)e.append(stars(x.l,b));e.append(el('span','',clock(x.t)));return e});
+function board(s,d,id){const b=LV(s.v),N=innerWidth>=760?Math.min(8,Math.max(4,Math.floor((innerHeight-250)/38))):Math.max(3,Math.min(6,Math.floor((innerHeight-450)/38))),B=el('div','board'),head=el('div','top'),place=el('b'),L=el('ol','tbl'),nm=nick(),made=auto();
+ const rows=d.at<=N||N<5?d.board.filter(x=>d.at<=N?x.at<=N:x.at>d.at-N&&x.at<=d.at):[...d.board.filter(x=>x.at<=2),0,...d.board.filter(x=>x.at>d.at-(N-3)&&x.at<=d.at)],li=rows.map(x=>{if(!x)return el('li','gap','⋯');const e=el('li',x.me?'me':x.at<4?'g'+x.at:''),t=el('b','',x.at);e.append(t,el('em','',x.me?made?nm+' ('+tr('you')+')':nm:x.n));if(b>1)e.append(stars(x.l,b));e.append(el('span','',clock(x.t)));return e});
  for(let i=rows.length;i<Math.min(N,5);i++){const e=el('li','none');e.append(el('b','',i+1),el('em','','—'));rows.push(null);li.push(e)}
  const real=rows.filter(x=>x!==null).length,me=li[rows.findIndex(x=>x&&x.me)],goal=li.indexOf(me),order=li.slice(0,real).filter(e=>e!==me).concat(me,li.slice(real));
  head.append(el('span','',tr('rank')),place);L.style.setProperty('--n',li.length);L.append(...li);B.append(head,L);
@@ -766,8 +775,9 @@ function board(s,d,id){const b=LV(s.v),N=innerWidth>=760?Math.min(8,Math.max(4,M
  if(calm){order.splice(order.indexOf(me),1);order.splice(goal,0,me);put();num(0)}
  else{const from=real-1,n=from-goal;put();num(n?1:0);li.forEach(e=>{const i=order.indexOf(e);e.animate([{opacity:0,translate:'70% 0'},{opacity:1,translate:'0 0'}],{duration:340,delay:250+i*75,fill:'backwards',easing:'cubic-bezier(.2,1.2,.4,1)'})});
   const T=850+li.length*75;for(let j=1;j<=n;j++)at_(T+j*230,()=>{const i=order.indexOf(me);order.splice(i,1);order.splice(i-1,0,me);put();num(1-j/n);snd.ding(j)});at_(T+n*230+280,land)}
- if(fresh(s.v)&&!mine){const f=el('form'),i=el('input'),g=el('button','gold',tr('rankIn')),say=el('small','',tr('nameNote'));i.value=nm;i.maxLength=24;i.placeholder=tr('yourName');i.setAttribute('aria-label',tr('yourName'));i.enterKeyHint='done';i.autocomplete='off';i.oninput=()=>me.querySelector('em').textContent=i.value.trim()||tr('you');f.append(i,g);B.append(f,say);
-  f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim())return i.focus();g.disabled=true;let r=null;try{r=await send(s.v,i.value.trim())}catch{}if(id!==show)return;if(!r||r.error){g.disabled=false;say.className='bad';say.textContent=tr(r?.error==='name'?'badName':'noNet');return}
+ // the record already stands there under a made-up name; this puts the player's own on it
+ if(made){const f=el('form'),i=el('input'),g=el('button','gold',tr('rename')),say=el('small','',tr('nameNote'));i.maxLength=24;i.placeholder=tr('yourName');i.setAttribute('aria-label',tr('yourName'));i.enterKeyHint='done';i.autocomplete='off';i.oninput=()=>me.querySelector('em').textContent=i.value.trim()||nm;f.append(i,g);B.append(f,say);
+  f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim())return i.focus();g.disabled=true;let r=null;try{r=await send(s.v,i.value.trim(),true)}catch{}if(id!==show)return;if(!r||r.error){g.disabled=false;say.className='bad';say.textContent=tr(r?.error==='name'?'badName':'noNet');return}
    i.blur();f.remove();say.remove();me.querySelector('em').textContent=r.me.n;me.classList.remove('land');void me.offsetWidth;land()}}
  return B}
 const CUP='<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#b87400"/><stop offset=".28" stop-color="#ffd54a"/><stop offset=".45" stop-color="#fff6cf"/><stop offset=".62" stop-color="#ffc928"/><stop offset="1" stop-color="#9c5f00"/></linearGradient></defs><g fill="none" stroke="url(#gA)" stroke-width="11"><path d="M54 40C18 34 16 92 66 96"/><path d="M146 40c36-6 38 52-12 56"/></g><path fill="url(#gA)" d="M46 22h108c2 62-14 98-44 106v20h16l8 20H66l8-20h16v-20C60 120 44 84 46 22z"/><rect x="52" y="168" width="96" height="20" rx="5" fill="#6b3f12"/><rect x="74" y="173" width="52" height="10" rx="2" fill="#ffd54a"/><path fill="#fff7d6" stroke="#b87400" stroke-width="3" d="M100 38l9.5 19.6 21.5 2.9-15.800 14.800 4 21.300L100 86.300l-19.200 10.300 4-21.300L69 60.500l21.500-2.900z"/><ellipse cx="100" cy="22" rx="54" ry="7" fill="#7a4a00"/></svg>';
@@ -785,7 +795,7 @@ function engrave(I,id){I.replaceChildren();const w=el('div','carve'),p=el('div',
  i.value=store.get('adslop-name')||'';i.maxLength=24;i.placeholder=tr('yourName');i.setAttribute('aria-label',tr('yourName'));i.autocomplete='off';i.enterKeyHint='done';i.oninput=()=>name.textContent=i.value.trim()||'?';f.append(i,g);w.append(p,f,say);const ask=el('div','name',tr('carveAsk'));I.append(ask,w,btn('lnk',tr('goOn'),()=>close()));I.lastChild.style.color='#c6cede';i.focus({preventScroll:true});
  f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v)return i.focus();g.disabled=true;let r=null;try{r=await post('/hall/add',{n:v,got:Object.fromEntries(games.map(s=>[s.v,(won[s.v]||[]).map(x=>Math.round(x*10)/10)]))})}catch{}if(id!==show)return;
   if(!r||r.error){g.disabled=false;say.className='bad';say.textContent=tr(r?.error==='name'?'badName':'noNet');return}
-  const mineH=r.top.find(x=>x.me),nm=mineH?.n||v;store.set('adslop-name',nm);store.set('adslop-hall','1');track('hall');i.blur();f.remove();say.remove();ask.textContent=tr('hall');I.lastChild.remove();name.textContent='';
+  const mineH=r.top.find(x=>x.me),nm=mineH?.n||v;store.set('adslop-name',nm);store.set('adslop-auto','');store.set('adslop-own','1');store.set('adslop-hall','1');track('hall');i.blur();f.remove();say.remove();ask.textContent=tr('hall');I.lastChild.remove();name.textContent='';
   const L=[...new Intl.Segmenter().segment(nm)].map(x=>x.segment),joined=/[\u0600-\u06ff\u0e00-\u0e7f]/.test(nm);   // Arabic letters join and Thai ones stack: those go in as one piece
   (joined?[nm]:L).forEach((c,j)=>at_(350+j*230,()=>{const e=el('i','',c);name.append(e);snd.hit();buzz(25);const b=e.getBoundingClientRect();FX.spark(b.left+b.width/2,b.top+b.height/2,22)}));
   at_(700+(joined?1:L.length)*230,()=>{flash();snd.boom(1);snd.fanfare(true);quake();FX.both();FX.shoot(.18);FX.rain(18);const h=el('h2','',tr('legend',{n:r.no}));I.prepend(h);const G=el('div','go');G.append(btn('gold',tr('hall'),()=>close(()=>{tab='hall';if(view==='book')book();else go('book')})),btn('alt',tr('goOn'),()=>close()));at_(900,()=>{I.append(G)})})}}
@@ -797,7 +807,7 @@ return{chips,code,book,snd,
  // the level a tap starts with: the one after the last beaten, and from the first again when all are
  next:v=>full(v)?0:n(v),
  won(s,l,sec){const v=s.v,b=LV(v);if(b<2)l=0;if(l>=b)return;const had=n(v);l=Math.min(l,had);const o=won[v]||=[],last=l===b-1&&(b<2||had>=b-1);o[l]=Math.min(o[l]??1e9,Math.max(LEVELS[v][1],Math.round(sec*10)/10));keep();fest=last?{s,isNew:had<b}:null;if(last)setTimeout(snd.ready,30);chips();
-  const nm=store.get('adslop-name');if(nm&&sent[v]&&fresh(v))send(v,nm).catch(()=>{})},
+  enlist()},
  // the game's own end card is up: is there something to celebrate?
  party(s){if(fest?.s!==s)return false;const f=fest;fest=null;party(s,f.isNew,sum(s.v));return true},
  due:s=>fest?.s===s,

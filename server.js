@@ -63,7 +63,7 @@ function statsPage(s,wanted,names){
 <h1>방문자 ${s.all.visitors}명</h1><p>판단에는 100명 이상이 필요합니다. 방문자는 브라우저 기준입니다.</p>
 <h2>검증 기준</h2><div><table><tr><th><th>인원<th>비율<th>목표<th>결과${goal('게임 시작',s.all.started,50)}${goal('두 판 이상 시작',s.all.two,30)}${goal('광고 입력',s.all.attach,10)}</table></div>
 <h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[OLD[w.game]||w.game]:'없음')}`).join('')}</table></div>
-<h2>랭킹과 콜렉션</h2><p>한 레벨이라도 깬 사람 ${s.did.win}명, 엔딩을 본 사람 ${s.did.ending}명, 28개를 모두 깬 사람 ${s.did.all}명. 랭킹에 이름을 올린 사람 ${s.did.rank}명, 명예의 전당에 새긴 사람 ${s.did.hall}명, 콜렉션을 열어 본 사람 ${s.did.book}명.</p>
+<h2>랭킹과 콜렉션</h2><p>한 레벨이라도 깬 사람 ${s.did.win}명, 엔딩을 본 사람 ${s.did.ending}명, 28개를 모두 깬 사람 ${s.did.all}명. 랭킹 이름을 직접 정한 사람 ${s.did.rank}명(나머지는 깨면 저절로 붙는 이름), 명예의 전당에 새긴 사람 ${s.did.hall}명, 콜렉션을 열어 본 사람 ${s.did.book}명.</p>
 ${names.length?`<details><summary>올라온 이름 ${names.length}개 (지우기)</summary><div><table><tr><th>이름<th>어디<th>기록<th>날짜<th>${names.slice(0,300).map(x=>`<tr><th>${esc(x.n)}<td>${esc(x.v==='hall'?'명예의 전당 '+x.no+'번':x.v+' '+x.l+'레벨')}<td>${x.t}초<td>${x.d}<td><form method="post" action="/stats/remove"><input type="hidden" name="v" value="${esc(x.v)}"><input type="hidden" name="id" value="${x.id}"><button>지우기</button></form>`).join('')}</table></div></details>`:''}
 <h2>홈 화면에 추가</h2><p>권유를 본 사람 ${s.add[0]}명, 누른 사람 ${s.add[1]}명. 추가한 아이콘으로 들어온 사람은 아래 유입 경로에 home으로 나옵니다.</p>
 <h2>유입 경로별</h2><div><table>${head}${rows(s.refs)}</table></div>
