@@ -377,7 +377,9 @@ for(const s of slots){const e=s.el=document.createElement('section');s.film=FILM
 const run=s=>s?.ready?s.frame.contentWindow.adslop:null;
 function open(s){if(s.frame)return;const f=s.frame=document.createElement('iframe');f.allow='autoplay';f.title=s.name;f.tabIndex=-1;f.src=`/p/${s.k}?feed=1&lang=${LANG}`+(s.mode&&'&m='+s.mode);s.el.firstChild.prepend(f)}
 function shut(s){if(!s)return;if(s.frame){try{s.frame.contentWindow.adslop.drop()}catch{}s.frame.remove()}clearTimeout(s.out);s.frame=null;s.ready=s.over=false;s.el.classList.remove('live','held','over','wait');if(mine===s)mine=null;if(demo===s)demo=null}
-function mark(i){slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('home').classList.toggle('last',i===slots.length-1);{const n=slots[i+1];$('nx').textContent=n?n.k?tr('nextGame')+': '+n.name:n.name:''}$('privacyShort').hidden=!counting||i>0;
+let look=0;   // an ad counts as seen once it has been on the screen for a second (once per visit)
+function mark(i){clearTimeout(look);{const s=slots[i];if(s.k&&!s.seen)look=setTimeout(()=>{if(slots[at]===s&&view==='home'&&!document.hidden){s.seen=true;track('seen',about(s))}},1000)}
+ slots[at].el.classList.remove('at');at=i;slots[i].el.classList.add('at');$('up').disabled=!i;$('down').disabled=i===slots.length-1;$('home').classList.toggle('last',i===slots.length-1);{const n=slots[i+1];$('nx').textContent=n?n.k?tr('nextGame')+': '+n.name:n.name:''}$('privacyShort').hidden=!counting||i>0;
  slots.forEach((s,n)=>{s.hit.tabIndex=n===i?0:-1;if(s.k&&Math.abs(n-i)<3){const p=s.film?`/ads/${s.v}.jpg`:picture(s.v,shape),m=s.el.querySelector('img');if(m.getAttribute('src')!==p)m.src=p}});films()}
 function fitFilm(s){const v=s.vid,w=v.videoWidth,h=v.videoHeight,W=feed.clientWidth,H=pitch;if(w)v.style.transform=`scale(${Math.min(1.2,Math.max(W/w,H/h)/Math.min(W/w,H/h))})`}
 // only the ad in the middle runs, from its first moment; its neighbours are loaded, the others are not
