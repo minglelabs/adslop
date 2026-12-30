@@ -1,0 +1,31 @@
+name: AdSlop
+options: {bundleIdPrefix: com.minglelabs, deploymentTarget: {iOS: "16.0"}}
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.minglelabs.adslop
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 3RFBMN8TKZ
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_VERSION: "5.0"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  AdSlop:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      - {path: ../www, type: folder, buildPhase: resources}
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: AdSlop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {UIColorName: Launch}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleLocalizations: [en, ko, ja, zh-Hans, zh-Hant, vi, th, id, fil, ar]
