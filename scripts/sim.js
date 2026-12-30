@@ -113,15 +113,15 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Pier,BOT}=new Function(s+';return PIER')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',()=>-.1,'lose'],['left',()=>-2.1,'lose'],['right',()=>1.8,'lose']]){const g=new Pier(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('pier',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('pier broken')}}
-// broken road map: after the bridge, the skeleton and the flight the bot breaks the bomb, gathers cannons, opens the pot and the box and fells both gorillas; a cannon that never moves, or stays at the boards, must lose
+// broken road map: after the bridge, the skeleton and the flight the bot breaks the bomb, gathers cannons, opens the pot and the box and fells both gorillas and then the grown skeleton; a cannon that never moves, stays at the boards, or stands still in the last fight must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Rift,BOT}=new Function(s+';return RIFT')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-1.9,'lose'],['right',()=>2.2,'lose']]){const g=new Rift(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-1.9,'lose'],['right',()=>2.2,'lose'],['still at the end',g=>g.part===4?0:BOT(g),'lose']]){const g=new Rift(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('rift',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'gorillas left',g.boss.filter(b=>b.hp>0).length);if(g.state!==want)throw new Error('rift broken')}}
-// ice wall map: the bot frees the cannons one by one, keeps a dome of the x99 standing in the yard and opens the x999; a cannon that never moves, or stays at one gate, must lose
+// ice wall map: the bot frees the cannons one by one, keeps a dome of the x99 standing in the yard and opens the x999; a cannon that never moves, stays at one gate, or never opens the x999 must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Burg,BOT}=new Function(s+';return BURG')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
- for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.1,'lose'],['right',()=>2.5,'lose']]){const g=new Burg(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.1,'lose'],['right',()=>2.5,'lose'],['without x999',g=>{const x=BOT(g);return x>1&&g.slab[1].length<3?g.t%6<3?-2.1:.04:x},'lose']]){const g=new Burg(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
   console.log('burg',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'ice left',g.slab[1].length,'giants down',g.downs);if(g.state!==want)throw new Error('burg broken')}}
 // hedge garden map: the bot holds the middle, opens the right hedge (x20 twice) and then the left one (x99 three times); a cannon that never moves, or stays at one gate, must lose
 {const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
