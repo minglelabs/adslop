@@ -439,7 +439,9 @@ const vid=store.get('adslop-v')||Array.from(crypto.getRandomValues(new Uint8Arra
 if(counting)store.set('adslop-v',vid);
 function track(n,d={}){if(counting)fetch('/e',{method:'POST',body:JSON.stringify({n,v:vid,...d}),keepalive:true}).catch(()=>{})}
 let from=q.get('utm_source')||'';const SHARED=null/*shared*/;   // a friend's record or collection, when the page was opened with their link (server.js, /r/)
-if(!from&&SHARED)from='share';
+if(!from&&SHARED&&SHARED.id!==store.get('adslop-id'))from='share';   // not when it is the player's own link
+// what the address bar says while no record is in sight (prize, address). ?me=1 has done its work once it is remembered: whoever is sent the address must not get it
+let base=(()=>{if(SHARED)return'/';const u=new URL(location);if(store.get('adslop-me')==='1')u.searchParams.delete('me');return u.pathname+u.search})();
 if(!from&&document.referrer)try{const h=new URL(document.referrer).hostname;if(h!==location.hostname)from=h}catch{}
 track('visit',from?{r:from}:{});
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -516,7 +518,7 @@ const adder=(()=>{const U=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(U)||/M
  $('addno').setAttribute('aria-label',tr('addNo'));$('addno').onclick=no;$('howok').onclick=()=>$('how').close();$('how').onclick=e=>{if(e.target===$('how'))$('how').close()};
  $('howcopy').onclick=async()=>{try{await navigator.clipboard.writeText(link())}catch{const t=document.createElement('textarea');t.value=link();$('how').append(t);t.select();document.execCommand('copy');t.remove()}$('howcopy').textContent=tr('copied')};
  $('addgo').onclick=async()=>{track('addtap');if(ask){const a=ask;ask=null;a.prompt();if((await a.userChoice).outcome==='accepted')no();return}
-  if(inside)history.replaceState(history.state,'',link());else if(ios)history.replaceState(history.state,'',link('utm_source=home'));
+  if(inside||ios)history.replaceState(history.state,'',base=link(inside?undefined:'utm_source=home'));
   $('howL').replaceChildren(...[inside&&(ios?'inIos':'inAnd'),ios?'shareIos':'menuAnd','pickHome'].filter(Boolean).map(k=>{const l=document.createElement('li');l.textContent=tr(k);return l}));
   $('howcopy').hidden=!inside;$('howcopy').textContent=tr('copyLink');$('how').showModal()};
  return{show,played(){ready=true}}})();
@@ -568,7 +570,7 @@ function load(url){const old=$('frame'),f=old.cloneNode(false);f.removeAttribute
 const only=v=>{for(const x of['home','book','find','play'])$(x).hidden=x!==v;document.body.classList.toggle('night',v==='home'||v==='book')};
 function paint(v){view=v;only(v);again.close();if(v!=='play'){cur=null;madeUrl=null;load()}if(v==='book')prize.book();if(v==='home'){size();soon()}else{run(demo)?.pause();films()}}
 function go(v){if(v===view)return;history.pushState({v},'');paint(v);scrollTo(0,0)}
-history.replaceState({v:'home'},'');
+history.replaceState({v:'home'},'',SHARED?undefined:base);
 // letting go steps back over the lock's own entry (own), so that no dead step is left for the back button
 addEventListener('popstate',e=>{if(own){own=false;if(locked)history.pushState({v:'lock'},'');return}unlock(false);const v=['find','book'].includes(e.state?.v)?e.state.v:'home';if(v!==view){const w=v==='home'?prize.want:-1;if(w>=0)mark(w);paint(v)}});
 const leave=()=>history.back();$('findback').onclick=leave;
@@ -688,7 +690,7 @@ const send=async(v,name,own)=>{const r=await post('/rank/add',{v,n:name,t:won[v]
 // everybody's rankings and how often each game was tried (server.js, tally): asked for when the page opens and after every round, so that the ranking tab has them at hand
 let table=null;
 const key=s=>s.m&&!(s.k==='wool'&&s.m<3)?s.k+'.'+s.m:s.k;
-const refresh=()=>post('/ranks').then(d=>{table=d;for(const s of games)if(d[s.v]?.me)at[s.v]=[d[s.v].me.at,d[s.v].count];chips();tries();return d});
+const refresh=()=>post('/ranks').then(d=>{table=d;if(d.id)store.set('adslop-id',d.id);for(const s of games)if(d[s.v]?.me)at[s.v]=[d[s.v].me.at,d[s.v].count];chips();tries();return d});
 function tries(){if(!table?._)return;for(const s of games){const t=s.tries||=s.el.querySelector('.cap').appendChild(el('div','odds')),[w,l]=table._[key(s)]||[0,0];
  t.replaceChildren(...(w+l?[el('span','',tr('tryN',{n:w+l})),el('span','w',tr('tryW',{n:w})),el('span','l',tr('tryL',{n:l})),el('span','r',tr('tryR',{n:w&&l?Math.min(99,Math.max(1,Math.round(w/(w+l)*100))):w?100:0}))]:[el('span','',tr('try0'))]))}}
 const enlist=async()=>{let m=0;for(const s of games)if(fresh(s.v))try{await send(s.v,nick());m++}catch{break}return m};
@@ -701,7 +703,15 @@ const stars=(a,b)=>{const e=el('span','stars');e.setAttribute('role','img');e.se
 /* on every ad: how far the player is in its game, and the way to its records once a level is beaten */
 function chips(){for(const s of games){const w=s.won||=s.el.appendChild(el('div','won')),a=n(s.v),b=LV(s.v),l=el('span');l.append(stars(a,b),el('b','',tr(b>1&&a&&a<b?'wonN':a?'won1':'won0',{n:a,m:b})));w.replaceChildren(l);w.classList.toggle('done',a>=b);
   if(a){const p=at[s.v],r=btn('',p?tr('place',{n:p[0],m:p[1]}):tr('rank'),e=>{e.stopPropagation();ranks(s)});w.append(r)}}
- $('cupN').textContent=got()+'/'+M;$('cup').setAttribute('aria-label',tr('book')+' '+tr('bookN',{n:got(),m:M}))}
+ $('cupN').textContent=got()+'/'+M;$('cup').setAttribute('aria-label',tr('book')+' '+tr('bookN',{n:got(),m:M}));address()}
+
+/* While a record or the collection is in sight, the address bar holds its link, so that copying the address or sharing from the browser's own menu does the same as the share button.
+   face: the slot whose ending is on the screen ('' for the whole collection), sheetV: the one whose ranking is open */
+let face=null,sheetV='';
+function address(){if(window.claude||$('guest').open)return;const v=!box.hidden?face:sheet.open?sheetV:view==='book'?'':null,
+  ok=table?.id&&v!==null&&(v?n(v)&&!fresh(v):games.some(s=>n(s.v)&&!fresh(s.v))),u=ok?'/r/'+table.id+(v?'/'+v:'')+'?l='+LANG:base;
+ if(location.pathname+location.search!==u)history.replaceState(history.state,'',u)}
+addEventListener('popstate',()=>setTimeout(address,0));
 
 /* a link to one record, or to the whole collection, for a friend: the phone's own share menu, elsewhere the link is copied. b: the button, which also says how it went */
 async function share(b,s){if(b.disabled)return;const say=k=>{const t=b.dataset.t||=b.textContent;b.textContent=tr(k);clearTimeout(b.w);b.w=setTimeout(()=>b.textContent=t,2600)},late=()=>s?fresh(s.v):games.some(s=>fresh(s.v));
@@ -719,10 +729,10 @@ function guest(){const D=$('guest'),X=SHARED;let v=X.v;
    for(const s of games){const g=X.got[s.v],b=LV(s.v),a=g?.l||0,c=btn('card'+(a>=b?' full':a?' some':''),'',()=>play(s)),p=el('span','pic'),i=el('img');i.loading='lazy';i.alt='';i.src=img(s);p.append(i,stars(a,b));c.append(p,el('span','',s.name));if(g)c.append(el('small','',clock(g.t)));G.append(c)}
    I.append(el('h2','',tr('shB',{name:X.n})),el('p','big',N+'/'+M),k,el('p','ask',tr('shQ2')),btn('gold',tr('shGo'),()=>D.close()),G)}
   D.replaceChildren(I);D.scrollTop=0};
- D.onclose=()=>{D.replaceChildren();history.replaceState(history.state,'','/');remark()};draw();D.tabIndex=-1;D.autofocus=true;D.showModal();D.focus()}
+ D.onclose=()=>{D.replaceChildren();history.replaceState(history.state,'',base);remark();address()};draw();D.tabIndex=-1;D.autofocus=true;D.showModal();D.focus()}
 
 /* the records of one game */
-const sheet=$('rank');sheet.onclick=e=>{if(e.target===sheet)sheet.close()};
+const sheet=$('rank');sheet.onclick=e=>{if(e.target===sheet)sheet.close()};sheet.addEventListener('close',()=>address());
 function ranks(s){let edit=false,data=null,say='',typed=null;
  const X=btn('x','',()=>sheet.close());X.setAttribute('aria-label',tr('addNo'));X.innerHTML='<svg width="18" height="18" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
  const draw=()=>{const b=LV(s.v),out=[X,el('h2','',tr('rankT',{name:s.name}))];
@@ -732,7 +742,7 @@ function ranks(s){let edit=false,data=null,say='',typed=null;
   if(!data)out.push(el('p','none','…'));else if(data==='off'){if(!say)out.push(el('p','none',tr('noNet')))}else if(!data.count)out.push(el('p','none',tr('rankNone')));
   else{if(n(s.v)&&!fresh(s.v))out.push(shareB(s,'gold wide'));const o=el('ol','rows'),row=r=>{const l=el('li',r.me?'me':'');l.append(el('b','',r.at),el('em','',r.n));if(b>1)l.append(stars(r.l,b));l.append(el('span','',clock(r.t)));return l};o.append(...data.top.map(row));if(data.me&&data.me.at>data.top.length)o.append(el('li','more','⋯'),row(data.me));out.push(o);if(data.me&&!fresh(s.v)&&!edit&&!auto())out.push(btn('lnk',tr('rename'),()=>{edit=true;draw()}))}
   sheet.replaceChildren(...out)};
- draw();if(!sheet.open)sheet.showModal();post('/rank',{v:s.v,t:won[s.v]?.map(x=>Math.round(x*10)/10)}).then(r=>data=r,()=>data='off').then(()=>{if(!sheet.querySelector('input')?.matches(':focus'))draw();else{const v=sheet.querySelector('input').value;draw();const i=sheet.querySelector('input');if(i){i.value=v;i.focus()}}})}
+ draw();sheetV=s.v;if(!sheet.open)sheet.showModal();address();post('/rank',{v:s.v,t:won[s.v]?.map(x=>Math.round(x*10)/10)}).then(r=>data=r,()=>data='off').then(()=>{if(!sheet.querySelector('input')?.matches(':focus'))draw();else{const v=sheet.querySelector('input').value;draw();const i=sheet.querySelector('input');if(i){i.value=v;i.focus()}}})}
 
 /* the collection and the hall of fame */
 let tab='got';const TABS=['got','rank','hall'];
@@ -743,7 +753,7 @@ function boards(B,off){const G=el('div');G.id='boards';for(const s of games){con
    for(let j=0;j<3;j++){if(r.top[j])c.append(row(r.top[j],''));else{const e=el('span','r none');e.append(el('b','',j+1),el('em','','—'));c.append(e)}}
    if(r.me?.at>3)c.append(row(r.me,' far'));if(r.me)at[s.v]=[r.me.at,r.count];G.append(c)}
   const T=$('book').scrollTop;B.replaceChildren(...(off?[el('p','quiet',tr('noNet'))]:[]),G);G.classList.toggle('wait',!table);$('book').scrollTop=T}
-async function book(){$('book').classList.toggle('wide',tab==='rank');for(const t of TABS)$('tab_'+t).setAttribute('aria-selected',t===tab);const B=$('bookbody'),g=got();
+async function book(){$('book').classList.toggle('wide',tab==='rank');for(const t of TABS)$('tab_'+t).setAttribute('aria-selected',t===tab);const B=$('bookbody'),g=got();address();
  if(tab==='got'){const m=el('div','meter'),k=el('div','track'),bar=el('i');m.append(el('p','',tr('bookN',{n:g,m:M})),k);k.append(bar);bar.style.width=g/M*100+'%';if(Object.keys(won).length){const r=el('div','row2');r.append(shareB(null,'gold'));m.append(r)}
   if(g===M){const r=el('div','row2');if(!store.get('adslop-hall'))r.append(btn('gold',tr('carve'),()=>grand(true)));r.append(btn('lnk',tr('allGo'),()=>grand()));m.append(r)}
   const G=el('div','grid');for(const s of games){const a=n(s.v),b=LV(s.v),c=btn('card'+(a>=b?' full':a?' some':''),'',()=>{want=slots.indexOf(s);history.back()}),p=el('span','pic'),i=el('img');i.loading='lazy';i.alt='';i.src=img(s);p.append(i,stars(a,b));c.append(p,el('span','',s.name));if(a>=b)c.append(el('small','',clock(sum(s.v))));G.append(c)}
@@ -806,10 +816,10 @@ const FX=(()=>{let c,x,W=0,H=0,A=[],raf=0,last=0,every=0,wait=0,rain=0,k=1;const
     x.restore()}}x.globalAlpha=1;x.globalCompositeOperation='source-over'};
  return{burst,conf,spark,start(){c=box.querySelector('canvas');x=c.getContext('2d');fit();addEventListener('resize',fit);A=[];every=rain=0;last=performance.now();cancelAnimationFrame(raf);if(!calm)raf=requestAnimationFrame(frame)},stop(){cancelAnimationFrame(raf);A=[];removeEventListener('resize',fit)},shoot(s){every=s},rain(n){rain=n},both(){conf(-10,H*.72,-1.05,70);conf(W+10,H*.72,-2.09,70)},get W(){return W},get H(){return H}}})();
 const flash=()=>{if(calm)return;const f=el('div','flash');box.append(f);setTimeout(()=>f.remove(),800)},quake=()=>{const i=box.querySelector('.in');if(!i)return;i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake')};
-function stage(){snd.hush();show++;later.forEach(clearTimeout);later=[];box.replaceChildren(el('div','rays'),el('canvas'),el('div','in'));box.hidden=false;FX.start();snd.on();run(mine)?.pause();return[box.querySelector('.in'),show]}
+function stage(){snd.hush();show++;later.forEach(clearTimeout);later=[];box.replaceChildren(el('div','rays'),el('canvas'),el('div','in'));box.hidden=false;address();FX.start();snd.on();run(mine)?.pause();return[box.querySelector('.in'),show]}
 function close(then){snd.hush();show++;later.forEach(clearTimeout);later=[];FX.stop();box.hidden=true;box.replaceChildren();if(mine?.over)run(mine)?.go();chips();if(view==='book')book();then?.()}
 // one game finished: its card comes flying into the collection. lv: only that level of it was beaten: a short cheer, the ranking at once, and on to the next level
-function party(s,isNew,time,lv){const[I,id]=stage(),b=LV(s.v),g=got(),lft=el('div','lft'),h=el('h2','',lv?tr('lvT',{n:lv}):tr('ending')),card=el('div','prize'),i=el('img'),st=stars(lv?n(s.v):b,b),k=el('div','track'),bar=el('i'),C=el('p','note cnt',tr('bookN',{n:isNew?g-1:g,m:M})),end=isNew&&g===M;
+function party(s,isNew,time,lv){face=s.v;const[I,id]=stage(),b=LV(s.v),g=got(),lft=el('div','lft'),h=el('h2','',lv?tr('lvT',{n:lv}):tr('ending')),card=el('div','prize'),i=el('img'),st=stars(lv?n(s.v):b,b),k=el('div','track'),bar=el('i'),C=el('p','note cnt',tr('bookN',{n:isNew?g-1:g,m:M})),end=isNew&&g===M;
  i.src=img(s);i.alt='';card.append(i);k.append(bar);bar.style.width=(isNew?g-1:g)/M*100+'%';[...st.children].forEach((e,j)=>e.style.animationDelay=(lv?.2+j*.1:1.15+j*.28)+'s');
  I.append(lft);lft.append(h,card,el('div','name',s.name),st,el('p','note time',tr('endTime',{t:clock(time)})));if(!lv)track('ending',about(s));
  const table=end?null:post('/rank',{v:s.v,t:won[s.v].map(x=>Math.round(x*10)/10)}).then(r=>r.board?r:null,()=>null);
@@ -840,7 +850,7 @@ function board(s,d,id){const b=LV(s.v),N=innerWidth>=760?Math.min(8,Math.max(4,M
  return B}
 const CUP='<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#b87400"/><stop offset=".28" stop-color="#ffd54a"/><stop offset=".45" stop-color="#fff6cf"/><stop offset=".62" stop-color="#ffc928"/><stop offset="1" stop-color="#9c5f00"/></linearGradient></defs><g fill="none" stroke="url(#gA)" stroke-width="11"><path d="M54 40C18 34 16 92 66 96"/><path d="M146 40c36-6 38 52-12 56"/></g><path fill="url(#gA)" d="M46 22h108c2 62-14 98-44 106v20h16l8 20H66l8-20h16v-20C60 120 44 84 46 22z"/><rect x="52" y="168" width="96" height="20" rx="5" fill="#6b3f12"/><rect x="74" y="173" width="52" height="10" rx="2" fill="#ffd54a"/><path fill="#fff7d6" stroke="#b87400" stroke-width="3" d="M100 38l9.5 19.6 21.5 2.9-15.800 14.800 4 21.300L100 86.300l-19.200 10.300 4-21.300L69 60.500l21.500-2.900z"/><ellipse cx="100" cy="22" rx="54" ry="7" fill="#7a4a00"/></svg>';
 // every game finished: all the cards circle, fall together into the cup, and the name goes into the hall of fame. quick: straight to the plate
-function grand(quick){const[I,id]=stage(),O=el('div','orbit');track('all');buzz([80,60,80,60,240]);
+function grand(quick){face='';const[I,id]=stage(),O=el('div','orbit');track('all');buzz([80,60,80,60,240]);
  const cup=()=>{O.remove();flash();snd.boom(1);snd.fanfare(true);FX.both();FX.shoot(.2);FX.rain(16);for(let j=0;j<5;j++)at_(j*130,()=>FX.burst(FX.W*(.15+.7*Math.random()),FX.H*(.12+.4*Math.random()),60,1.25));
   const t=el('div','trophy');t.innerHTML=CUP;const G=el('div','go');I.append(t,el('h2','',tr('allT')),el('p','note',tr('allS',{m:M})));quake();at_(700,()=>FX.both());
   at_(1700,()=>{I.append(G);if(!store.get('adslop-hall'))G.append(btn('gold',tr('carve'),()=>engrave(I,id)));G.append(shareB(null,G.children.length?'alt':'gold'),btn('alt',tr('goOn'),()=>close()));G.firstChild.focus({preventScroll:true})})};
