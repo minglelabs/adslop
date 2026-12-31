@@ -3,12 +3,13 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const{match}=require('./match.js'),maker=require('./make.js'),ranking=require('./ranks.js');
 const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),LOG=path.join(DIR,'events.jsonl'),ASKS=path.join(DIR,'requests.jsonl'),KEY=process.env.STATS_KEY||'';
 const MAPS={shooter:['모랫길','절벽길','눈 성','공성 협곡','갈림길','나무통 다리','망루길','해골길','기둥 다리','끊어진 길','얼음 성벽','울타리 정원','황금 벽'],wool:['','','언덕길','바다']};   // of the cannon game, and the boards of the wool game with a slot of their own on the home page
-const MAX_LOG=100*1024*1024,NAMES=new Set(['seen','ending','all','rank','hall','book','addshow','addtap','added','visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail','leave']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart','gear']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',gear:'톱니바퀴 원시인',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
+const MAX_LOG=100*1024*1024,NAMES=new Set(['share','seen','ending','all','rank','hall','book','addshow','addtap','added','visit','start','win','lose','screenshot','link','unsupported','submit','yes','no','none','make','made','makefail','leave']),GAMES=new Set(['ice','pin','run','tower','king','pumpkin','castle','carjam','shooter','army','bridge','horde','wool','net','pour','cart','gear']),OLD={cannon:'shooter'},NAME={shooter:'대포 부대 돌파',army:'궁수 부대 돌파',bridge:'좀비 다리 사수',net:'그물로 참치 잡기',wool:'털실 뱀 풀기',pour:'종이컵 포대',cart:'동굴 대포',gear:'톱니바퀴 원시인',carjam:'주차장 탈출',horde:'붉은 군단 막기',ice:'얼음 마을 살리기',castle:'벚꽃 성 지키기',pin:'핀 뽑기',run:'숫자 문 달리기',tower:'숫자 탑 오르기',king:'임금님 구하기',pumpkin:'호박 속 임금님 구하기'};
 fs.mkdirSync(DIR,{recursive:true});
 // again.js (the button that starts a round over) goes on top of every page of site/, and frame.js (holds a game, lets it go) on top of every game page. In the home page's feed (?feed=1) a game has no button of its own
 let page;const pages={},feeds={};
+let words={};   // the home page's texts in every language, for the preview of a shared link
 let levels={};   // how many levels each ad's game has and the fastest a level can be: written down once, in the home page
-const load=()=>{const read=f=>fs.readFileSync(path.join(__dirname,'site',f)),frame=read('frame.js'),top=(p,js)=>Buffer.from(p.toString().replace('<head>',()=>`<head><script>${js}</script>`)),again=read('again.js');page=top(read('index.html'),again);Object.assign(levels,JSON.parse(page.toString().match(/const LEVELS=(\{.*?\});/)[1]));
+const load=()=>{const read=f=>fs.readFileSync(path.join(__dirname,'site',f)),frame=read('frame.js'),top=(p,js)=>Buffer.from(p.toString().replace('<head>',()=>`<head><script>${js}</script>`)),again=read('again.js');page=top(read('index.html'),again);words=require('node:vm').runInNewContext(page.toString().match(/const I18N=\{[\s\S]*?(?=\nconst LANG=)/)[0]+';I18N');Object.assign(levels,JSON.parse(page.toString().match(/const LEVELS=(\{.*?\});/)[1]));
   for(const k of GAMES)if(fs.existsSync(path.join(__dirname,'site',k+'.html'))){const p=read(k+'.html');pages[k]=top(p,frame+'\n'+again);feeds[k]=top(p,frame)}};load();
 // a page edited while the server runs is served on the next reload, without a restart
 {let t;fs.watch(path.join(__dirname,'site'),()=>{clearTimeout(t);t=setTimeout(()=>{try{load()}catch(e){console.error('reload',e.message)}},300)}).on('error',()=>{}).unref()}
@@ -34,7 +35,7 @@ function summarize(lines){
     if(e.n==='visit'&&e.r&&v.ref==='direct')v.ref=e.r;
     if(e.n==='start')v.starts++;
     if(e.n==='screenshot'||e.n==='link'||e.n==='submit')v.attach=true;
-    if(['win','ending','all','rank','hall','book'].includes(e.n))v.did.add(e.n);
+    if(['win','ending','all','rank','hall','book','share'].includes(e.n))v.did.add(e.n);
     if(e.n==='addshow')v.add=Math.max(v.add,1);if(e.n==='addtap')v.add=2;
     if(e.n in fit)fit[e.n]++;
     const k=OLD[e.k]||e.k;if(!GAMES.has(k)||!['seen','start','win','lose','leave'].includes(e.n))continue;
@@ -44,7 +45,7 @@ function summarize(lines){
   const deep=[...V.values()].map(v=>v.saw.size).filter(Boolean).sort((a,b)=>a-b);
   const adds=[...V.values()].map(v=>v.add);
   const did=n=>[...V.values()].filter(v=>v.did.has(n)).length;
-  return{did:{win:did('win'),ending:did('ending'),all:did('all'),rank:did('rank'),hall:did('hall'),book:did('book')},add:[adds.filter(Boolean).length,adds.filter(a=>a>1).length],deep:deep.length?deep[deep.length>>1]:0,all:group(()=>'all').all||{visitors:0,started:0,two:0,attach:0},refs:group(v=>v.ref),days:group(v=>new Date(v.t+9*36e5).toISOString().slice(0,10)),games,fit}}
+  return{did:{win:did('win'),ending:did('ending'),all:did('all'),rank:did('rank'),hall:did('hall'),book:did('book'),share:did('share')},add:[adds.filter(Boolean).length,adds.filter(a=>a>1).length],deep:deep.length?deep[deep.length>>1]:0,all:group(()=>'all').all||{visitors:0,started:0,two:0,attach:0},refs:group(v=>v.ref),days:group(v=>new Date(v.t+9*36e5).toISOString().slice(0,10)),games,fit}}
 
 function parseAsk(body){
   let a;try{a=JSON.parse(body)}catch{return null}
@@ -63,7 +64,7 @@ function statsPage(s,wanted,names){
 <h1>방문자 ${s.all.visitors}명</h1><p>판단에는 100명 이상이 필요합니다. 방문자는 브라우저 기준입니다.</p>
 <h2>검증 기준</h2><div><table><tr><th><th>인원<th>비율<th>목표<th>결과${goal('게임 시작',s.all.started,50)}${goal('두 판 이상 시작',s.all.two,30)}${goal('광고 입력',s.all.attach,10)}</table></div>
 <h2>광고 요청 (최근 100건)</h2><p>추천에 "맞아요" ${s.fit.yes}번, "아니에요" ${s.fit.no}번. "이 중에 없어요" ${s.fit.none}번. 즉석 제작 ${s.fit.make}번 시작, ${s.fit.made}번 완성, ${s.fit.makefail}번 실패</p><div><table><tr><th>광고<th>첨부<th>찾은 게임${wanted.map(w=>`<tr><th class="w">${esc(w.text||'')}${w.summary?`<br><small>AI: ${esc(w.summary)}</small>`:''}<td>${esc(w.kind||'-')}<td>${esc(w.game?NAME[OLD[w.game]||w.game]:'없음')}`).join('')}</table></div>
-<h2>랭킹과 콜렉션</h2><p>한 레벨이라도 깬 사람 ${s.did.win}명, 엔딩을 본 사람 ${s.did.ending}명, 28개를 모두 깬 사람 ${s.did.all}명. 랭킹 이름을 직접 정한 사람 ${s.did.rank}명(나머지는 깨면 저절로 붙는 이름), 명예의 전당에 새긴 사람 ${s.did.hall}명, 콜렉션을 열어 본 사람 ${s.did.book}명.</p>
+<h2>랭킹과 콜렉션</h2><p>한 레벨이라도 깬 사람 ${s.did.win}명, 엔딩을 본 사람 ${s.did.ending}명, 28개를 모두 깬 사람 ${s.did.all}명. 랭킹 이름을 직접 정한 사람 ${s.did.rank}명(나머지는 깨면 저절로 붙는 이름), 명예의 전당에 새긴 사람 ${s.did.hall}명, 콜렉션을 열어 본 사람 ${s.did.book}명. 친구에게 링크를 공유한 사람 ${s.did.share}명(그 링크로 온 사람은 유입 경로의 share).</p>
 ${names.length?`<details><summary>올라온 이름 ${names.length}개 (지우기)</summary><div><table><tr><th>이름<th>어디<th>기록<th>날짜<th>${names.slice(0,300).map(x=>`<tr><th>${esc(x.n)}<td>${esc(x.v==='hall'?'명예의 전당 '+x.no+'번':x.v+' '+x.l+'레벨')}<td>${x.t}초<td>${x.d}<td><form method="post" action="/stats/remove"><input type="hidden" name="v" value="${esc(x.v)}"><input type="hidden" name="id" value="${x.id}"><button>지우기</button></form>`).join('')}</table></div></details>`:''}
 <h2>홈 화면에 추가</h2><p>권유를 본 사람 ${s.add[0]}명, 누른 사람 ${s.add[1]}명. 추가한 아이콘으로 들어온 사람은 아래 유입 경로에 home으로 나옵니다.</p>
 <h2>유입 경로별</h2><div><table>${head}${rows(s.refs)}</table></div>
@@ -136,13 +137,20 @@ const server=http.createServer((req,res)=>{
   if(url==='/p/cannon'){const q=req.url.split('?')[1];return send(302,'',{Location:'/p/shooter?m=cannon'+(q?'&'+q:'')})}
   const p=url.match(/^\/p\/([a-z]+)$/)?.[1];if(p&&Object.hasOwn(pages,p))return game((/[?&]feed=1(&|$)/.test(req.url)?feeds:pages)[p]);
   // pictures, films and models of the games: site/assets/<game>/<file>, made by the scripts in tools/art
-  const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|mp4|bin|json))$/);
-  if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
+  const art=url.match(/^\/assets\/([a-z]+\/[\w.-]+\.(webp|png|jpg|mp4|bin|json))$/);
+  if(art)return file(path.join(__dirname,'site/assets',art[1]),{'Content-Type':{mp4:'video/mp4',bin:'application/octet-stream',json:'application/json',jpg:'image/jpeg'}[art[2]]||'image/'+art[2],'Cache-Control':req.url.includes('?v=')?'max-age=31536000, immutable':'no-cache'});
   if(url==='/health')return send(200,'ok');
   // the ads themselves: other people's work, so they live outside the repository (data/ads/feed, made by tools/art/feed/ads.sh). The home page is told which there are
   const ad=url.match(/^\/ads\/([a-z]+\.(mp4|jpg))$/);if(ad)return file(path.join(DIR,'ads/feed',ad[1]),{'Content-Type':ad[2]==='mp4'?'video/mp4':'image/jpeg','Cache-Control':'public, max-age=86400'});
-  if(url==='/'){let have=[];try{have=fs.readdirSync(path.join(DIR,'ads/feed')).filter(f=>/^[a-z]+\.mp4$/.test(f)).map(f=>f.slice(0,-4))}catch{}
-    return send(200,page.toString().replace('[]/*films*/',()=>JSON.stringify(have)),{...html,'Cache-Control':'no-cache'})}
+  // a player's record in one game (/r/<id>/<slot>) or their collection (/r/<id>), as a link for a friend. ?l= is the sender's language: only the preview in the chat is in it, the page speaks the friend's
+  const sh=url.match(/^\/r\/([a-f0-9]{16})(?:\/([a-z]+))?$/),c=sh&&ranks.card(sh[1]);if(sh&&!c)return send(302,'',{Location:'/','Cache-Control':'no-store'});
+  if(url==='/'||c){let have=[];try{have=fs.readdirSync(path.join(DIR,'ads/feed')).filter(f=>/^[a-z]+\.mp4$/.test(f)).map(f=>f.slice(0,-4))}catch{}
+    let out=page.toString().replace('[]/*films*/',()=>JSON.stringify(have));
+    if(c){const v=sh[2]&&Object.hasOwn(c.got,sh[2])?sh[2]:'',g=c.got[v],l=new URLSearchParams(req.url.split('?')[1]).get('l'),W=Object.hasOwn(words,l)?words[l]:words.en,say=(k,o={})=>(W[k]??words.en[k]).replace(/\{(\w+)\}/g,(_,n)=>o[n]??''),all=Object.keys(levels),full=all.filter(x=>c.got[x]?.l>=levels[x][0]).length,safe=s=>s.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+      const d=Math.round((g?.t||0)*10),time=Math.floor(d/600)+':'+((d%600)/10).toFixed(1).padStart(4,'0'),T={title:v?say('shT',{name:c.n})+' · '+say(v+'Name')+' '+time:say('shB',{name:c.n})+' · '+full+'/'+all.length,description:v?say('place',{n:g.at,m:g.of})+' · '+say('shQ'):say('shQ2'),url:'https://adslop.minglelabs.app'+url,...(v?{image:'https://adslop.minglelabs.app/assets/feed/share_'+v+'.jpg?v=1'}:{})};
+      for(const k in T)out=out.replace(new RegExp('(property="og:'+k+'" content=")[^"]*'),(_,a)=>a+safe(T[k]));
+      out=out.replace('null/*shared*/',()=>JSON.stringify({...c,v}).replace(/</g,'\\u003c'))}
+    return send(200,out,{...html,'Cache-Control':c?'no-store':'no-cache',...(c?{'X-Robots-Tag':'noindex'}:{})})}
   if(url==='/stats'){
     if(!allowed(req))return send(401,'비밀번호가 필요합니다.',{'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="stats"'});
     const read=f=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(Boolean)}catch(e){if(e.code==='ENOENT')return[];throw e}};
