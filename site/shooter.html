@@ -2203,7 +2203,7 @@ const BOT=g=>{const b=g.bot||(g.bot={next:.5,go:1});if(g.t>=b.next){b.next=g.t+.
 /* What the ad's player does: where the cannon is at each second. */
 const AD=[[0.0,1.08],[0.5,0.99],[1.0,1.0],[1.5,1.14],[2.0,1.13],[2.5,1.09],[3.0,1.16],[3.5,0.84],[4.0,0.1],[4.5,-0.77],[5.0,-1.44],[5.5,-1.54],[6.0,-1.46],[6.5,-1.06],[7.0,-1.06],[7.5,-1.03],[8.0,-0.24],[8.5,0.62],[9.0,0.95],[9.5,0.96],[10.0,0.85],[10.5,1.02],[11.0,0.91],[11.5,0.91],[12.0,1.02],[12.5,0.95],[13.0,0.63],[13.5,-0.1],[14.0,-0.88],[14.5,-1.54],[15.0,-1.76],[15.5,-1.03],[16.0,-0.42],[16.5,-0.96],[17.0,-0.99],[17.5,-0.2],[18.0,0.73],[18.5,0.95],[19.0,0.94],[19.5,0.85],[20.0,1.03],[20.5,0.95],[21.0,0.95],[21.5,0.95],[22.0,0.95],[22.5,0.96],[23.0,0.96],[23.5,0.96],[24.0,0.96],[24.5,0.95],[25.0,0.98],[25.5,0.72],[26.0,0.03],[26.5,-0.77],[27.0,-1.44],[27.5,-1.71],[28.0,-1.13],[28.5,-0.37],[29.0,-0.81],[29.5,-1.01],[30.0,-0.38],[30.5,0.66],[31.0,0.95],[31.5,0.95],[32.0,1.04],[32.5,0.9],[33.0,0.95],[33.5,1.0],[34.0,0.96],[34.5,0.57],[35.0,-0.18],[35.5,-0.96],[36.0,-1.67],[36.5,-1.72],[37.0,-1.19],[37.5,-0.56],[38.0,-0.46],[38.5,-1.05],[39.0,-0.86],[39.5,-0.01],[40.0,0.8],[40.5,0.95],[41.0,0.96],[41.5,0.95],[42.0,0.96],[42.5,0.96],[43.0,0.96],[43.5,0.93],[44.0,0.18],[44.5,-0.9],[45.0,-1.24],[45.5,-1.35],[46.0,-1.17],[46.5,-0.9],[47.0,-1.03],[47.5,-1.28],[48.0,-1.3],[48.5,-1.13],[49.0,-1.12],[49.5,-1.12],[50.0,-0.55],[50.5,0.82],[51.0,0.95]];
 const adPlay=t=>{t*=PACE;let i=1;while(i<AD.length-1&&AD[i][0]<t)i++;const[a,p]=AD[i-1],[b,q]=AD[i];return lerp(p,q,clamp((t-a)/(b-a),0,1))};
-return{BOT,WAY,PACE,AD,adPlay,lvl,LIST,BLOW,AFTER,FX,FZ,NC,NR,N,ZT,px,pz,zone,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,GH,ARM,FROM,RAISE,THRUST,R,CZ,boardZ,lineZ,clamp,lerp,Wheat}})();
+return{BOT,WAY,PACE,AD,adPlay,lvl,LIST,BLOW,AFTER,FX,FZ,NC,NR,N,ZT,px,pz,zone,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,GH,ARM,FROM,REST,RAISE,THRUST,R,CZ,boardZ,lineZ,clamp,lerp,Wheat}})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -5995,7 +5995,7 @@ return{scene,camera,build:()=>start(),frame,resize,grab:()=>game.tx,steer:(tx,d)
    A round garden plaza over dark water: a road comes down into it with the red army, the cannon's lane leaves it at the bottom. A blue x50 board stands on the right; the left half is a wheat field with two x99 boards behind one another.
    Camera, sizes, colours, poses and pace were measured on the ad's frames; the ground is a picture (tools/art/cannon/land.py: ring), the two giants and the cannon are models of this map alone (plaza.py), the wheat is a sheet of eight tufts (wheat.webp), the boards and the light are drawn here. ---------- */
 const wheatRoad=()=>{
-const{FX,FZ,N,px,pz,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,RAISE,AFTER,THRUST,BLOW,FROM,R,CZ,boardZ,lineZ,Wheat,BOT,WAY,PACE}=WHEAT;
+const{FX,FZ,N,px,pz,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,RAISE,AFTER,THRUST,BLOW,FROM,REST,R,CZ,boardZ,lineZ,Wheat,BOT,WAY,PACE}=WHEAT;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x040a18);
 /* The ad's camera: 16.5 above the paving and 20.4 behind the cannon, looking 34 degrees down; its 4:5 frame is .328 wide and .41 high, in slopes */
 const EY=16.5,EZ=20.41,LOOKZ=-4.053,HW=.1706,HH=.2133,camera=new THREE.PerspectiveCamera();lens(camera,6,140);
@@ -6126,14 +6126,14 @@ function happen(e){const g=game;
  else if(e.k==='win'){if(!DEMO)try{localStorage.setItem(KNOWN,1)}catch{}cheer=.001;tune([784,988,1175,1568],'triangle',.10,.13,.34);finish(true)}
  else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
 function giants(g,dt){const b=g.boss;hurt=Math.max(0,hurt-dt*7);rest-=dt;bar.s.visible=false;for(const f of FOES)f.t.begin();
- // the knight waits far up the road until the ogre is down
- if(!b&&g.downs<2||b&&!b.big){const f=FOES[1];f.u=clock*.2;bend(f,POSE[1].walk(f.u),dt,9);f.t.put(0,0,lerp(-27,FROM[1],b&&b.st==='fall'?clamp(b.t/1.9,0,1):0),0,SIZE[1])}
+ // the knight waits far up the road until the ogre is down, and a while longer; then he sets out
+ if(!b&&g.downs<2||b&&!b.big){const f=FOES[1],k=g.downs?clamp((g.t-g.felled-REST)/2.6+1,0,1):0;if(playing)f.u+=dt*PACE*(k?.72:.2);bend(f,POSE[1].walk(f.u),dt,9);f.t.put(0,0,lerp(-27,FROM[1],k),0,SIZE[1])}
  if(b){const f=FOES[b.big],S=SIZE[b.big],P=POSE[b.big],up=RAISE[b.big];let pose,rate=11,y=0,grey=0,lift=0;
   if(b.hp<hpWas){hpWas=b.hp;if(rest<=0){hurt=1;rest=.30}}
   if(b.st==='fall'){pose=P.fall;rate=b.t<.12?3:7;grey=clamp(b.t*3,0,1);y=b.last?0:-Math.max(0,b.t-1.5)*1.6}
   else if(b.st==='swing'){const t=b.t;if(t<up-.10)pose=b.sweep?P.wind:P.up;else if(t<up+.32){pose=b.sweep?P.sweep:P.hit;rate=26}else pose=P.walk(f.u,b.mad||b.z>-6.6);if(!b.sweep){const k=clamp((t-up*.30)/(up*.70),0,1);y=(b.big?1.0:.34)*4*k*(1-k)}}
   else if(b.st==='lance'){if(b.t<THRUST-.13)pose=P.wind;else{pose=P.thrust;rate=24;pose.aim[0]=clamp((g.x-b.x-.30)*.36,-.9,.5);y=b.t<THRUST?.25:0}}
-  else{if(playing)f.u+=dt*PACE*(b.big?.72:.80)*(b.mad||b.z<-16.5?1.5:1);pose=P.walk(f.u,b.mad||b.z>-6.6);if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=(b.big?.69:.62)/PACE;play('boom',.16,1.25);shake=Math.max(shake,b.big?.07:.04)}}
+  else{if(playing)f.u+=dt*PACE*(b.big?.72:.80)*(b.mad||b.z<-16.5?b.big&&!b.mad?1.15:1.5:1);pose=P.walk(f.u,b.mad||b.z>-6.6);if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=(b.big?.69:.62)/PACE;play('boom',.16,1.25);shake=Math.max(shake,b.big?.07:.04)}}
   bend(f,pose,dt,rate);if(!seen&&b.z>-18){seen=1;playBuf(BUF.roar,b.big?.40:.30,b.big?.62:.85)}f.t.put(b.x,y,b.z,b.st==='lance'?0:b.dir,S,0,0,b.st==='fall'?0:hurt,grey);
   if(b.st!=='fall'&&b.hp<b.max&&g.state!=='win'){bar.s.visible=true;bar.set(Math.ceil(b.hp),b.max);bar.place(b.x+(b.big?.35:.1),S*(b.big?3.02:2.62)+y*.5,b.z,b.big?2.35:1.5)}}
  for(const f of FOES)f.t.end()}
