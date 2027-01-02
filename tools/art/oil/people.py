@@ -29,19 +29,19 @@ def boot(p):
     q = m(p); d = cap(q, (.158, .19, -.012), (.158, .09, -.012), .095, .09); d = smin(d, rbox(q, (.162, .062, .055), (.083, .06, .15), .055), .05); d = smin(d, ell(q, (.163, .075, .13), (.084, .078, .1)), .04); return smax(d, -p[..., 1]+.0, .01)
 def head(p):
     q = m(p); d = ell(p, (0, 1.325, .012), (.118, .145, .135)); d = smin(d, rbox(p, (0, 1.245, .035), (.088, .062, .088), .05), .05); d = smin(d, cap(p, (0, 1.12, -.02), (0, 1.22, -.005), .1, .092), .05); d = smin(d, cap(p, (0, 1.335, .14), (0, 1.285, .163), .018, .026), .025); d = smin(d, ell(q, (.05, 1.362, .118), (.05, .018, .025)), .02); d = smin(d, ell(q, (.118, 1.31, -.005), (.02, .037, .028)), .01); return d
-SKINC = '#eaa183'
+SKINC = '#f4b095'
 def face(V):
     C = np.tile(rgb(SKINC), (len(V), 1)); beard = ss(1.315, 1.28, V[:, 1])*ss(-.02, .05, V[:, 2]+.35*(1.25-V[:, 1]))*ss(1.17, 1.2, V[:, 1]); mouth = ((np.abs(V[:, 0]) < .035) & (np.abs(V[:, 1]-1.262) < .012) & (V[:, 2] > .09))
-    C = C+(rgb('#5c4a48')-C)*(beard*.72)[:, None]; C[mouth] = rgb('#8a4a42'); q = np.abs(V[:, 0]); eye = (np.hypot((q-.052)/1.25, V[:, 1]-1.338) < .017) & (V[:, 2] > .08); C[eye] = rgb('#2c2226'); brow = (np.abs(V[:, 1]-1.372) < .014) & (q > .012) & (q < .1) & (V[:, 2] > .07); C[brow] = rgb('#3a2c2c'); return C
+    C = C+(rgb('#5c4a48')-C)*(beard*.5)[:, None]; C[mouth] = rgb('#8a4a42'); q = np.abs(V[:, 0]); eye = (np.hypot((q-.052)/1.25, V[:, 1]-1.338) < .017) & (V[:, 2] > .08); C[eye] = rgb('#2c2226'); brow = (np.abs(V[:, 1]-1.372) < .014) & (q > .012) & (q < .1) & (V[:, 2] > .07); C[brow] = rgb('#3a2c2c'); return C
 def limb(c0, c1, a, b): return lambda V: mix_(c0, c1, np.clip((V[:, 1]-b)/(a-b), 0, 1))
 def mix_(c0, c1, t): return rgb(c1)+(rgb(c0)-rgb(c1))*t[:, None]
 def figure(worker, k=1.):
-    n = lambda v: int(v*k); b = Body(); shirt, cuff = ('#3fa3f2', '#2f86d4') if worker else ('#f6ead9', '#ddcbb8'); leather, dark = '#6a4437', '#4b2f2a'
-    b.part(trunk, (-.45, .6, -.3), (.45, 1.35, .32), n(420), limb(shirt, mix(shirt, '#2a6fc0' if worker else '#cdbba9', .5), 1.1, .78), torso)
+    n = lambda v: int(v*k); b = Body(); shirt, cuff = ('#3fa3f2', '#2f86d4') if worker else ('#fff6e8', '#ecdccb'); leather, dark = '#6a4437', '#4b2f2a'
+    b.part(trunk, (-.45, .6, -.3), (.45, 1.35, .32), n(420), limb(shirt, mix(shirt, '#2a6fc0' if worker else '#dccbb9', .5), 1.1, .78), torso)
     b.part(sleeve, (-.56, .8, -.22), (.56, 1.32, .22), n(300), lambda V: mix_(shirt, cuff, np.clip((along(J['sh'], J['el'], V)+.1)/.85, 0, 1)), shoulder)
-    b.part(arm, (-.6, .6, -.18), (.6, 1.2, .2), n(300), limb(SKINC, '#d98b70', 1.0, .7), elbow, mat=SKIN)
+    b.part(arm, (-.6, .6, -.18), (.6, 1.2, .2), n(300), limb(SKINC, '#e59c80', 1.0, .7), elbow, mat=SKIN)
     b.part(glove, (-.62, .42, -.1), (.62, .82, .24), n(420), limb('#6b463a', dark, .74, .5), one(ARMF))
-    b.part(jeans, (-.4, .02, -.28), (.4, .84, .28), n(440), (lambda V: np.where((V[:, 1] > .5)[:, None], mix_('#2f7fa8', '#2c62b8', np.clip((V[:, 1]-.5)/.2, 0, 1)), mix_('#2c62b8', '#1d3f94', np.clip((V[:, 1]-.15)/.35, 0, 1)))) if worker else limb('#3a5480', '#273a63', .7, .15), lambda V: (lambda a, b_: tuple(np.where(V[:, 1] > .52, x, y) for x, y in zip(a, b_)))(seat(V), knee(V)))
+    b.part(jeans, (-.4, .02, -.28), (.4, .84, .28), n(440), (lambda V: np.where((V[:, 1] > .5)[:, None], mix_('#2f7fa8', '#2c62b8', np.clip((V[:, 1]-.5)/.2, 0, 1)), mix_('#2c62b8', '#1d3f94', np.clip((V[:, 1]-.15)/.35, 0, 1)))) if worker else limb('#456294', '#2f467a', .7, .15), lambda V: (lambda a, b_: tuple(np.where(V[:, 1] > .52, x, y) for x, y in zip(a, b_)))(seat(V), knee(V)))
     b.part(boot, (-.32, -.02, -.2), (.32, .33, .3), n(380), limb('#7a4c3e' if worker else '#3a2c30', '#573229' if worker else '#2a2026', .25, .02), one(LEGS))
     b.part(head, (-.2, 1.05, -.2), (.2, 1.5, .24), n(560), face, one(2), step=.014, mat=SKIN)
     if worker:
@@ -57,10 +57,10 @@ def figure(worker, k=1.):
         b.part(lambda p: np.minimum(belt(p), pouch(p)), (-.3, .6, -.24), (.3, .82, .24), n(260), '#6b4030', one(0), step=.016)
     else:
         hair = lambda p: smax(rbox(p, (0, 1.40, -.018), (.128, .088, .142), .05), -(ell(p, (0, 1.30, .06), (.125, .125, .125))), .01)
-        b.part(lambda p: smax(hair(p), 1.325-p[..., 1]+.25*np.maximum(p[..., 2], 0)+.0, .01), (-.2, 1.25, -.22), (.2, 1.55, .2), n(220), limb('#5d5660', '#3c353f', 1.49, 1.33), one(2), step=.014)
+        b.part(lambda p: smax(hair(p), 1.325-p[..., 1]+.25*np.maximum(p[..., 2], 0)+.0, .01), (-.2, 1.25, -.22), (.2, 1.55, .2), n(220), limb('#7d7680', '#56505a', 1.49, 1.33), one(2), step=.014)
     return b
 def make():
     out = {}
     for name, w, k in (('worker', 1, 1.15), ('buyer', 0, .4)):
-        P, N, C, F, A, B, W = figure(w, k).mesh(); sky = bake(P, N, floor=False, reach=.3, n=36); sky = .25+.75*sky; out[name] = (P, N, C, F, sky, A, B, W, dict(h=1.5))
+        P, N, C, F, A, B, W = figure(w, k).mesh(); sky = bake(P, N, floor=False, reach=.3, n=36); sky = .4+.6*sky; out[name] = (P, N, C, F, sky, A, B, W, dict(h=1.5))
     return out

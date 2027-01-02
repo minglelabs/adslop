@@ -63,7 +63,7 @@ def hull(c, P, col, f=MATT, bev=.06, smooth=20, tint=None):
 # ---- fence
 def log(k, r, h, side, top, rim, n=12):
     c = Clay(); c.lathe(0, 0, 0, [(r*1.02, 0), (r, h*.3), (r, h-.05)], [mix(side, '#7c3a22', .42), side, mix(side, '#ffb070', .12)], n, cap=False); c.lathe(0, 0, 0, [(r, h-.05), (r*.96, h-.012), (r*.86, h), (.0001, h)], [rim, rim, top, mix(top, '#ffffff', .12)], n, smooth=40, cap=False); keep(k, c, reach=.7, r=r, h=h)
-log('log', .222, 1.36, '#d9793f', '#fbd79b', '#f0bb78'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .222, 1.3, '#d9793f', '#fbd79b', '#f0bb78', 8)
+log('log', .222, 1.36, '#d9793f', '#fbd79b', '#f0bb78'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .222, 1.3, '#d8bcae', '#f6e2c6', '#ead0b4', 10)
 # ---- a counter and its till
 def counter():
     c = Clay(); o, d = '#f58443', '#a84a35'
@@ -92,11 +92,11 @@ def can(k, body, lid, dark, line):
     X = w/2-.07
     for z in (-.02, .1, .22): c.box(X+.04, .05, z, .085, h*.62, .05, mix(body, dark, .35), .015, skip=())          # the three bars of the handle
     c.box(X+.065, .07, .1, .04, h*.45, .3, mix(body, dark, .6), .012, skip=()); c.push(X+.03, .115, -.2, rz=-pi/2); c.lathe(0, 0, 0, [(.085, 0), (.085, .05), (.07, .065)], mix(body, '#ffffff', .08), 12); c.lathe(0, .05, 0, [(.045, 0), (.045, .03)], dark, 10); c.pop(); return c
-keep('can', can('can', '#ee2230', '#ff6a70', '#8a0d1a', '#c2202c'), reach=.3, h=.235)
+keep('can', can('can', '#f2303a', '#ff7a7e', '#a3121f', '#c9303a'), reach=.3, low=.45, h=.235)
 def far():                                                       # a can down in the tower: a box with its cap and the bars of its handle
-    c = Clay(); c.box(-.035, 0, 0, .77, .235, .62, '#ee2230', .03, skip=('y-',), shade=('#a81420', '#f5343f'))
-    for z in (-.02, .1, .22): c.box(.39, .05, z, .085, .145, .05, '#b51624', 0, skip=('y-', 'x-'))
-    c.push(.38, .115, -.2, rz=-pi/2); c.lathe(0, 0, 0, [(.085, 0), (.085, .05), (.0001, .051)], '#f0323f', 7); c.pop(); keep('can1', c, reach=.3)
+    c = Clay(); c.box(-.035, 0, 0, .77, .235, .62, '#f2303a', .03, skip=('y-',), shade=('#d41f2b', '#ff4650'))
+    for z in (-.02, .1, .22): c.box(.39, .05, z, .085, .145, .05, '#a3121f', 0, skip=('y-', 'x-'))
+    c.push(.38, .115, -.2, rz=-pi/2); c.lathe(0, 0, 0, [(.085, 0), (.085, .05), (.0001, .051)], '#f8434d', 7); c.pop(); keep('can1', c, reach=.3, low=.55)
 far()
 def bar(k, a, b, hi):                                            # metal bars of the second and third yard
     c = Clay(); w, h, d = .84, .235, .5; V = [(x*w/2*s, y, z*d/2*q) for y, s, q in ((0, 1, 1), (h*.86, .84, .78), (h, .78, .7)) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; Q = [(8, 9, 10, 11)]+[(i*4+j, i*4+(j+1) % 4, i*4+4+(j+1) % 4, i*4+4+j) for i in (0, 1) for j in range(4)]; c.faces(V, Q, a, METAL, 20)
@@ -121,9 +121,8 @@ def jar():
     c = Clay(); c.push(.56, .5, 0, rz=-pi/2+.2); c.lathe(0, 0, 0, [(.12, 0), (.12, .05), (.085, .07), (.085, .22)], ['#35a0ea', '#35a0ea', '#8e8ba6', '#8e8ba6'], 14, METAL, 40); c.pop(); c.tube([(.76, .47, 0), (.86, .46, 0), (.93, .41, 0), (.95, .3, 0)], [.085, .09, .09, .095], '#8e8ba6', 12, METAL); keep('tap', c, False, .4)
 def ball():
     c = Clay(); b, d, y = '#22a4f5', '#0d62cf', '#ffe02e'
-    for i in range(3): a = 2*pi*i/3+.5; c.push(math.sin(a)*.72, 0, math.cos(a)*.72, ry=a); prismP = [(-.27, 0), (.27, 0), (.31, .2), (.2, .55), (-.2, .55), (-.31, .2)]; prism(c, prismP, .42, '#36bdf9', MATT, .1); c.pop()
-    y0 = .98; ring(c, 0, y0, 0, 1.275, .085, '#47c3fb', 48, 8, SHINE, 1.0); ring(c, 0, y0-.1, 0, 1.2, .1, d, 48, 8, MATT, 1.2)
-    c.lathe(0, 0, 0, [(.0001, .36), (.5, .4), (.85, .56), (1.1, .8), (1.19, .92)], [d, d, '#1577e0', '#1f8ff0', '#2aa2f6'], 40, smooth=70, cap=False)
+    for i in range(3): a = 2*pi*i/3+.5; c.push(math.sin(a)*.72, 0, math.cos(a)*.72, ry=a); prismP = [(-.27, 0), (.27, 0), (.31, .2), (.2, .5), (-.2, .5), (-.31, .2)]; prism(c, prismP, .42, '#36bdf9', MATT, .1); c.pop()
+    y0 = 1.3; ring(c, 0, y0, 0, 1.25, .075, '#35aef7', 48, 8, SHINE, 1.0); ring(c, 0, y0-.1, 0, 1.235, .07, d, 48, 8, MATT, 1.2)
     for i in range(6): a = 2*pi*i/6+.12; c.push(math.sin(a)*1.3, y0-.1, math.cos(a)*1.3, ry=a); c.box(0, 0, 0, .2, .22, .14, y, .035, skip=(), shade=('#e0a81c', '#fff05a')); c.pop()
     keep('ballfoot', c, reach=.9)
     c = Clay(); c.push(0, 2.52, 0, rx=-pi/2); pts = cog(8, .4, .53, .42); k = len(pts); inn = [(math.cos(math.atan2(y_, x))*.3, math.sin(math.atan2(y_, x))*.3) for x, y_ in pts]; V = [(x, y_, .05) for x, y_ in pts]+[(x, y_, .05) for x, y_ in inn]+[(x, y_, -.05) for x, y_ in pts]+[(x, y_, -.05) for x, y_ in inn]; Q = []
