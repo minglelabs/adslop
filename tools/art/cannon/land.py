@@ -596,24 +596,22 @@ def hedge(far=False):
 def ring(far=False):
     """a round garden plaza at night: a narrow road comes in from the top, the cannon's lane leaves at the bottom, clipped hedges and stone railings all round, dark water. Wheat stands on its left half (the game draws it). Lengths as in the fourteenth map of site/shooter.html"""
     import hedge as G
-    r = rng(14); CZ, R0, TW, BW = -5.3, 3.72, 1.40, 2.30
+    r = rng(14); CZ, R0, TW, BW = -5.3, 3.66, 1.42, 2.12
     AREA = (-4.2, 4.2, -46, 9.6); F = mat('floor', '#b9bac6', .9, 0, .12); v, up = G.paving(AREA, 110, joint=.07, light=.05); h, w = v.shape; n1 = noise2(h, w, (30, 12), 3, 3).astype(np.float32)-.5; v = v*(1+.10*n1); link(F, laid(F, 'paving', v[..., None]*np.float32(lin('#b7b8c2')[:3]), AREA), bsdf(F).inputs['Base Color']); bumpy(F, (laid(F, 'joints', up, AREA), .0035), (noise(F, 34, 2, .5), .002))
     a0 = math.asin(BW/R0); a1 = math.asin(TW/R0)   # angles from "down the page" / "up the page"
     arc = [(R0*math.sin(t), CZ+R0*math.cos(t)) for t in np.linspace(a0, math.pi-a1, 40)]
     right = [(BW, 9.6)]+arc+[(TW, -46)]
     outline = right+[(-x, z) for x, z in right[::-1]]
     patch(outline, F, 0.)
-    WH = mat('soil under the wheat', '#8a6a24', .95, 0, .02); q = ramp(WH, noise(WH, 7, 5, .65), [(.35, '#6e5118'), (.65, '#b08a30')]); link(WH, q, bsdf(WH).inputs['Base Color'])
-    left = [(-.08, -1.75), (-BW+.05, -1.75)]+[(-R0*math.sin(t)*.985, CZ+R0*math.cos(t)*.985) for t in np.linspace(a0+.12, 2.45, 24)]+[(-1.84, -8.36), (-.25, -6.63), (-.08, -5.0)]
-    patch(left, WH, .004)
-    ST = [G.stone('stone%d' % i, c) for i, c in enumerate(('#8e8d94', '#86858c', '#96959b'))]; EDGE = G.stone('edge', '#55545c')
-    LE = G.foliage('hedge', '#2b6620', '#55a032', '#8fcf4e', .5, .2); DK = mat('dark core', '#122a0c', .95, 0, .02)
-    def green(line, off, wide, high, per=900, size=(.045, .085), y=0.):
+    ST = [G.stone('stone%d' % i, c) for i, c in enumerate(('#8b8788', '#827e80', '#949092'))]; EDGE = mat('edge', '#020509', 1., 0, 0)
+    LE = G.foliage('hedge', '#0f5a22', '#2b9040', '#74c86c', .5, .2); LB = G.foliage('bush', '#1a6a1e', '#4cab3a', '#a2dc6c', .5, .2); DK = mat('dark core', '#06200e', .95, 0, .02); PY = mat('pyramid', '#9b9697', .85, 0, .2)
+    def tip(x, z, y, s, h): mesh([(x-s, y, z-s), (x+s, y, z-s), (x+s, y, z+s), (x-s, y, z+s), (x, y+h, z)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], PY)   # a little roof on a post
+    def green(line, off, wide, high, per=1500, size=(.050, .095), y=0.):
         at, L = walk(line); n = int(per*L); s = r.random(n)*L
         p = np.array([at(t) for t in s]); d = np.array([at(min(L, t+.05))-at(max(0, t-.05)) for t in s]); d /= np.linalg.norm(d, axis=1)[:, None]; nx = np.stack([d[:, 1], -d[:, 0]], 1)*off
-        u = r.random(n)*math.pi; c, sn = np.cos(u), np.sin(u)   # over the round back of the hedge
-        P = np.stack([p[:, 0]+nx[:, 0]*(wide*.5*(1-c)), y+high*sn**.6, p[:, 1]+nx[:, 1]*(wide*.5*(1-c))], 1)
-        N = np.stack([-nx[:, 0]*c, sn+.15, -nx[:, 1]*c], 1); N /= np.linalg.norm(N, axis=1)[:, None]
+        q = r.random(n)*(2*high+wide); up = np.minimum(q, high); ac = np.clip(q-high, 0, wide); up = np.where(q > high+wide, 2*high+wide-q, up)      # up one side, over the top, down the other
+        sd = np.clip((ac/wide-.5)*2, -1, 1); P = np.stack([p[:, 0]+nx[:, 0]*ac, y+up-.25*high*np.abs(sd)**6*(up > high*.99), p[:, 1]+nx[:, 1]*ac], 1)
+        flat = (up > high*.99)*(1-.7*np.abs(sd)**4); N = np.stack([nx[:, 0]*sd*(1-flat), flat+.12, nx[:, 1]*sd*(1-flat)], 1); N /= np.linalg.norm(N, axis=1)[:, None]
         dd, uu = G.dress(P, N, r, .6, .55); G.leaves(P, dd, uu, r.uniform(*size, n), np.clip(r.normal(.5, .24, n), 0, 1), LE, 'hedge')
         m = int(L/.12)+1
         for i in range(m):
@@ -622,20 +620,24 @@ def ring(far=False):
         rim = [(k*x, z) for x, z in right]
         inner = [(k*(x+.09*(1 if abs(x) > 0 else 0)), z) for x, z in right]
         # which side of the line is outside: to the right of the way it runs on the right half
-        G.railing(inner, .30, .10, ST, r, pitch=1.1, first=.2, cap=.17, post=.12)
+        G.railing(inner, .42, .10, ST, r, pitch=1.1, first=.2, cap=.17, post=.12)
         off = 1 if k > 0 else -1
-        e = [(x+k*.20, z) for x, z in rim]; probe = np.array([e[0][1], 0])
+        e = [(x+k*.17, z) for x, z in rim]; probe = np.array([e[0][1], 0])
         d0 = np.array(e[1])-np.array(e[0]); n0 = np.array([d0[1], -d0[0]]); off = 1 if n0[0]*k > 0 else -1
-        green(e, off, .46, .34)
+        green(e, off, .40, .52)
+        at, L = walk(inner)
+        for i in range(int(L/1.1)+1): x, z = at(.2+i*1.1); tip(x, z, .515, .085, .085)
         for a, b in zip(e, e[1:]): mesh([(a[0]+k*.40, .0, a[1]), (b[0]+k*.40, .0, b[1]), (b[0]+k*.40, -2.4, b[1]), (a[0]+k*.40, -2.4, a[1])], [(0, 1, 2, 3)], EDGE)
-        for z in (-2.36,): box(.24, .58, .24, ST[0], None, T(k*(BW+.02), .29, z), .03, 3); box(.32, .08, .32, ST[1], None, T(k*(BW+.02), .61, z), .02, 2)
+        for z in (-2.36,): box(.24, .58, .24, ST[0], None, T(k*(BW+.02), .29, z), .03, 3); box(.32, .08, .32, ST[1], None, T(k*(BW+.02), .61, z), .02, 2); tip(k*(BW+.02), z, .65, .135, .11)
     # the middle: a clipped round bush in a stone ring, a low hedge round that
     circle = lambda rr: [(rr*math.cos(t), -5.0+rr*math.sin(t)) for t in np.linspace(0, 2*math.pi, 60)]
     G.railing(circle(.70), .22, .11, ST, r, pitch=9, first=0, cap=.12, post=.09)
-    green(circle(.80), 1 if True else -1, .34, .24, 1400, (.035, .065))
-    n = 9000; u = r.random(n)*2*math.pi; c = r.random(n); s = np.sqrt(1-c*c); N = np.stack([s*np.cos(u), c, s*np.sin(u)], 1); P = N*np.array([.60, .66, .60])+np.array([0, .10, -5.0]); cyl(.48, .02, .52, DK, None, T(0, 0, -5.0), 24); d, u_ = G.dress(P, N, r, .55, .55); G.leaves(P, d, u_, r.uniform(.045, .08, n), np.clip(r.normal(.55, .22, n), 0, 1), LE, 'bush')
+    green(circle(.86), 1, .30, .28, 2000, (.045, .085))
+    n = 5200; u = r.random(n)*2*math.pi; c = r.random(n)*1.25-.25; s = np.sqrt(np.maximum(0, 1-c*c)); N = np.stack([s*np.cos(u), c, s*np.sin(u)], 1); P = N*np.array([.53, .58, .53])+np.array([0, .25, -5.0]); ball(.46, DK, None, T(0, .25, -5.0)); d, u_ = G.dress(P, N, r, .45, .45); G.leaves(P, d, u_, r.uniform(.085, .145, n), np.clip(r.normal(.55, .22, n), 0, 1), LB, 'bush', 1.25)
     G.railing([(0, -3.86), (0, -1.75)], .30, .10, ST, r, pitch=2.1, first=0, cap=.18, post=.13)
-    PO = mat('pond', '#0e1a2e', .16, 0, .30); bumpy(PO, (noise(PO, 1.7, 3, .5), .016), (noise(PO, 6, 2, .5), .004)); ground(-60, 60, -90, 40, PO, -.62)
+    # the water is nearly black before us and a deep blue far away, with faint ripples
+    PO = mat('pond', '#000000', 1., 0, .0); w = along(PO, 'z', [(-46, '#0c3c68'), (-22, '#0a3056'), (-10, '#07223f'), (-2, '#03122a'), (6, '#00040f')]); k = ramp(PO, noise(PO, .22, 4, .6), [(.35, '#5a5a5a'), (.65, '#ffffff')]); g = node(PO, 'ShaderNodeNewGeometry'); v = node(PO, 'ShaderNodeMapping'); v.inputs['Scale'].default_value = (1.1, 4.2, 1); link(PO, g.outputs['Position'], v.inputs[0]); n = node(PO, 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.0; n.inputs['Detail'].default_value = 4; link(PO, v.outputs[0], n.inputs['Vector']); q = ramp(PO, n.outputs[0], [(.40, '#a8a8a8'), (.56, '#c4c4c4'), (.70, '#ffffff')])
+    link(PO, mixc(PO, mixc(PO, w, k, 1., 'MULTIPLY'), q, 1., 'MULTIPLY'), bsdf(PO).inputs['Emission Color']); bsdf(PO).inputs['Emission Strength'].default_value = 1.; ground(-60, 60, -90, 40, PO, -.9)
 def nightfall(): world('#b4c2f0', .55, .45); sun((.54, -1, -.45), 2.5, 4, '#fff1dc')
 def noon(): world('#cdd8f2', .78, .4); sun((.54, -1, -.45), 2.78, 4, '#fff3df')
 MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg, hedge=hedge, ring=ring); LIGHT = dict(ring=nightfall, hedge=noon, burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)

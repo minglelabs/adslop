@@ -22,12 +22,13 @@ def reset(samples=64, gpu=os.environ.get('GPU') != '0'):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     p = bpy.context.preferences.addons['cycles'].preferences
-    p.compute_device_type = 'METAL'; p.get_devices()
+    try: p.compute_device_type = 'METAL'; p.get_devices()
+    except TypeError: gpu = False                # not a Mac: the processor does it
     for d in p.devices: d.use = d.type == 'METAL'
     try: p.kernel_optimization_level = 'OFF'   # a changed material must not cost minutes of kernel building
     except Exception as e: print('kernels', e)
     s.cycles.device = 'GPU' if gpu else 'CPU'
-    if not gpu: s.render.threads_mode = 'FIXED'; s.render.threads = max(2, (os.cpu_count() or 8)-4)
+    if not gpu: s.render.threads_mode = 'FIXED'; s.render.threads = max(4, (os.cpu_count() or 8)-4)
     s.cycles.samples = samples; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .02
     s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'
     try: s.cycles.denoising_use_gpu = gpu

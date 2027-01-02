@@ -168,3 +168,4 @@ from rift import MODELS as more; MODELS.update(more)          # and the broken r
 from burg import MODELS as more; MODELS.update(more)          # and the castle wall
 from garden import MODELS as more; MODELS.update(more)        # and the garden with the hedges
 from gold import MODELS as more; MODELS.update(more)          # and the road with the golden bars
+from plaza import MODELS as more; MODELS.update(more)         # and the wheat plaza
