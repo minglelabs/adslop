@@ -2056,7 +2056,7 @@ const TICK=1/60,FX=.17,FZ=.19,NC=45,MID=22,NR=150,ZT=-1.6,N=NR*NC,              
  COLS=[7,6],X0=[-2.55,-2.45],CW=[.33,.36],Z0=-1.75,DEEP=7,CD=.45,ZB=-5.4,CB=.40,EVEN=1,              // the wheat in two pieces: columns, the far left of them, how wide a bite is; where the first begins, how many bites deep, how deep one is; the same for the second
  COOL=.835,FIRST=.42,XMAX=1.9,VC=1.8,VB=1.3,VS=2.6,VR=1.3,VF=.98,VL=1.6,HACK=.8,BITES=1,SHINE=.44,           // VF = how fast the front of the red army comes down the road; BITES = how many a man takes out of the wheat
  DUEL=.10,HARD=[12,10],THIN=[4,.035,.45],DIE=.25,PUSH=26,STEPUP=20,TRAIL=[.2,.3],
- HOUR=6,REST=.5,GH=[280,1000],BODY=[1.05,1.35],HIT=.24,SPENT=[.5,.75],ARM=[1.5,2.0],FORE=[1.15,1.2],BLOW=[2.0,2.1],RAISE=[.50,.55],AFTER=.75,PAUSE=[.95,1.0],EAGER=[.02,.06],OPEN=.45,LEAP=[.35,1.4],RAGE=[.5,.55,.35],CROWD=12,VG=[.95,.58],VI=[.30,.26],FAST=[[-12.9,.52],[-10.6,1.3]],
+ HOUR=0,REST=.3,FROM=[-29,-23],GH=[280,1000],BODY=[1.05,1.35],HIT=.24,SPENT=[.5,.75],ARM=[1.5,2.0],FORE=[1.15,1.2],BLOW=[2.0,2.1],RAISE=[.50,.55],AFTER=.75,PAUSE=[.95,1.0],EAGER=[.02,.06],OPEN=.45,LEAP=[.35,1.4],RAGE=[.5,.55,.35],CROWD=12,VG=[.95,.58],VI=[.30,.26],FAST=[[[-18.4,1.77],[-12.9,.52]],[[-16.5,2.4],[-10.6,1.3]]],
  LANCE=-2.5,THRUST=.72,BITE=1.4,OUT=[350,1500,2200];                                                   // where a giant stops and lifts his lance at the cannon, how long until it is there
 const px=new Float32Array(N),pz=new Float32Array(N),zone=new Uint8Array(N);
 const lineZ=x=>B[1]+(x-B[0])*(B[1]-A[1])/(B[0]-A[0]),                                                  // the slanting board
@@ -2159,9 +2159,9 @@ class Wheat{
  lose(t){this.gun=0;this.state='lost';this.end=t;this.ev.push({k:'bang',x:this.x,z:0});this.ev.push({k:'lost'})}
  /* The two giants of the ad: the ogre (280) and after him the knight (1000). Every man who stands at a giant takes one off his number with each stroke and is often spent by it, always and everywhere the same.
     When enough of them press him he heaves his weapon up and brings it down before him: whoever is blue and within BLOW of that place is gone. The knight does it every second time with a sweep of his lance. */
- giant(dt){let b=this.boss;if(!b){if(this.state!=='play'||this.downs>1||!(this.downs?this.t>this.felled+REST:this.t>HOUR))return;const big=this.downs;b=this.boss={big,x:0,z:big?-17.6:-18.4,st:'walk',t:0,hp:GH[big],max:GH[big],dir:0,rest:PAUSE[big],hit:0,n:0};this.ev.push({k:'boss',big,x:b.x,z:b.z})}
+ giant(dt){let b=this.boss;if(!b){if(this.state!=='play'||this.downs>1||!(this.downs?this.t>this.felled+REST:this.t>HOUR))return;const big=this.downs;b=this.boss={big,x:0,z:FROM[big],st:'walk',t:0,hp:GH[big],max:GH[big],dir:0,rest:PAUSE[big],hit:0,n:0};this.ev.push({k:'boss',big,x:b.x,z:b.z})}
   b.t+=dt;b.hit=Math.max(0,b.hit-dt);
-  if(b.st==='fall'){if(!b.last){if(b.t>2.2)this.boss=null}else if(this.state==='play'&&b.t>1.4){this.state='win';this.ev.push({k:'win'})}return}
+  if(b.st==='fall'){if(!b.last){if(b.t>1.6)this.boss=null}else if(this.state==='play'&&b.t>1.4){this.state='win';this.ev.push({k:'win'})}return}
   // on the road his own men stand round him, in the plaza he can be got at from more sides
   const body=BODY[b.big]+(b.big?OPEN*clamp((b.z+9.5)/2,0,1):0);
   let near=0,sx=0,sz=0;this.around(b,ARM[b.big],(i,d)=>{if(this.kind[i]!==1||this.hold[i]>0)return;near++;sx+=this.mx[i]-b.x;sz+=this.mz[i]-b.z;if(d<body){this.busy[i]=3;if((this.cd[i]-=dt)<=0){this.cd[i]=HIT*(.7+.6*this.rnd());b.hp--;b.hit=.12;if(this.rnd()<SPENT[b.big])this.slay(i)}}});
@@ -2171,7 +2171,7 @@ class Wheat{
   const dir=near?clamp(Math.atan2(sx,sz),-.9,.9):0;b.near=near;
   if(b.st==='walk'){b.dir+=clamp(dir*.7-b.dir,-2.5*dt,2.5*dt);
    if(near>6&&(b.rest-=dt*(1+Math.max(0,near-CROWD)*EAGER[b.big]))<=0){b.st='swing';b.t=0;b.sweep=b.big&&b.n%3===1;b.n++;b.sx=b.x+Math.sin(b.dir)*FORE[b.big];b.sz=b.z+Math.cos(b.dir)*FORE[b.big];this.ev.push({k:'raise',x:b.x,z:b.z,big:b.big})}
-   else if(!b.done){const F=FAST[b.big],v=Math.min(.95,(near>CROWD?VI[b.big]:b.z<F[0]?F[1]:VG[b.big])+(b.mad?RAGE[2]:0))*dt,tx=b.z<-8.6?0:b.z<-5?1.75:1.05;b.x+=clamp(tx-b.x,-v*1.4,v*1.4);b.z+=v;
+   else if(!b.done){const F=FAST[b.big].find(f=>b.z<f[0]),v=(near>CROWD?Math.min(.95,VI[b.big]+(b.mad?RAGE[2]:0)):F?F[1]:VG[b.big]+(b.mad?RAGE[2]:0))*dt,tx=b.z<-8.6?0:b.z<-5?1.75:1.05;b.x+=clamp(tx-b.x,-v*1.4,v*1.4);b.z+=v;
     if(this.gate&&b.z>boardZ(b.x)-1)this.smash(b.x);
     if(b.z>=LANCE&&this.state==='play'){b.st='lance';b.t=0;this.ev.push({k:'aim',x:b.x,z:b.z})}}}
   else if(b.st==='swing'){const up=RAISE[b.big];if(b.t<up&&b.t>up*.35&&!b.sweep){const d=LEAP[b.big]*dt/(up*.65);b.z=Math.min(LANCE,b.z+d);b.sz+=d}   // he comes down a pace further on
@@ -2200,7 +2200,7 @@ const BOT=g=>{const b=g.bot||(g.bot={next:.5,go:1});if(g.t>=b.next){b.next=g.t+.
 /* What the ad's player does: where the cannon is at each second. */
 const AD=[[0.0,1.08],[0.5,0.99],[1.0,1.0],[1.5,1.14],[2.0,1.13],[2.5,1.09],[3.0,1.16],[3.5,0.84],[4.0,0.1],[4.5,-0.77],[5.0,-1.44],[5.5,-1.54],[6.0,-1.46],[6.5,-1.06],[7.0,-1.06],[7.5,-1.03],[8.0,-0.24],[8.5,0.62],[9.0,0.95],[9.5,0.96],[10.0,0.85],[10.5,1.02],[11.0,0.91],[11.5,0.91],[12.0,1.02],[12.5,0.95],[13.0,0.63],[13.5,-0.1],[14.0,-0.88],[14.5,-1.54],[15.0,-1.76],[15.5,-1.03],[16.0,-0.42],[16.5,-0.96],[17.0,-0.99],[17.5,-0.2],[18.0,0.73],[18.5,0.95],[19.0,0.94],[19.5,0.85],[20.0,1.03],[20.5,0.95],[21.0,0.95],[21.5,0.95],[22.0,0.95],[22.5,0.96],[23.0,0.96],[23.5,0.96],[24.0,0.96],[24.5,0.95],[25.0,0.98],[25.5,0.72],[26.0,0.03],[26.5,-0.77],[27.0,-1.44],[27.5,-1.71],[28.0,-1.13],[28.5,-0.37],[29.0,-0.81],[29.5,-1.01],[30.0,-0.38],[30.5,0.66],[31.0,0.95],[31.5,0.95],[32.0,1.04],[32.5,0.9],[33.0,0.95],[33.5,1.0],[34.0,0.96],[34.5,0.57],[35.0,-0.18],[35.5,-0.96],[36.0,-1.67],[36.5,-1.72],[37.0,-1.19],[37.5,-0.56],[38.0,-0.46],[38.5,-1.05],[39.0,-0.86],[39.5,-0.01],[40.0,0.8],[40.5,0.95],[41.0,0.96],[41.5,0.95],[42.0,0.96],[42.5,0.96],[43.0,0.96],[43.5,0.93],[44.0,0.18],[44.5,-0.9],[45.0,-1.24],[45.5,-1.35],[46.0,-1.17],[46.5,-0.9],[47.0,-1.03],[47.5,-1.28],[48.0,-1.3],[48.5,-1.13],[49.0,-1.12],[49.5,-1.12],[50.0,-0.55],[50.5,0.82],[51.0,0.95]];
 const adPlay=t=>{let i=1;while(i<AD.length-1&&AD[i][0]<t)i++;const[a,p]=AD[i-1],[b,q]=AD[i];return lerp(p,q,clamp((t-a)/(b-a),0,1))};
-return{BOT,AD,adPlay,lvl,LIST,BLOW,AFTER,FX,FZ,NC,NR,N,ZT,px,pz,zone,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,GH,ARM,RAISE,THRUST,R,CZ,boardZ,lineZ,clamp,lerp,Wheat}})();
+return{BOT,AD,adPlay,lvl,LIST,BLOW,AFTER,FX,FZ,NC,NR,N,ZT,px,pz,zone,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,GH,ARM,FROM,RAISE,THRUST,R,CZ,boardZ,lineZ,clamp,lerp,Wheat}})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -5992,7 +5992,7 @@ return{scene,camera,build:()=>start(),frame,resize,grab:()=>game.tx,steer:(tx,d)
    A round garden plaza over dark water: a road comes down into it with the red army, the cannon's lane leaves it at the bottom. A blue x50 board stands on the right; the left half is a wheat field with two x99 boards behind one another.
    Camera, sizes, colours, poses and pace were measured on the ad's frames; the ground is a picture (tools/art/cannon/land.py: ring), the two giants and the cannon are models of this map alone (plaza.py), the wheat is a sheet of eight tufts (wheat.webp), the boards and the light are drawn here. ---------- */
 const wheatRoad=()=>{
-const{FX,FZ,N,px,pz,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,RAISE,AFTER,THRUST,BLOW,R,CZ,boardZ,lineZ,Wheat,BOT}=WHEAT;
+const{FX,FZ,N,px,pz,NUM,LOW,A,B,COLS,X0,CW,Z0,DEEP,DEEP2,CD,ZB,CB,XMAX,RAISE,AFTER,THRUST,BLOW,FROM,R,CZ,boardZ,lineZ,Wheat,BOT}=WHEAT;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x040a18);
 /* The ad's camera: 16.5 above the paving and 20.4 behind the cannon, looking 34 degrees down; its 4:5 frame is .328 wide and .41 high, in slopes */
 const EY=16.5,EZ=20.41,LOOKZ=-4.053,HW=.1641,HH=.2051,camera=new THREE.PerspectiveCamera();lens(camera,6,140);
@@ -6002,11 +6002,11 @@ const G=land(scene,'ring',{eye:[0,EY,EZ],at:[0,0,LOOKZ],cuts:CUTS,shade:[.56,.57
 sunLamp(scene,{z:-5,r:13});
 /* ---- the boards, each between two brown posts from one point of the ground to another ---- */
 const wood=new THREE.MeshPhongMaterial({color:0x7d4a2e,specular:0x3a2c22,shininess:18});
-const board=(x1,z1,x2,z2,n,blue)=>{const w=Math.hypot(x2-x1,z2-z1),h=.84,o=new THREE.Group(),W=Math.round((w-.06)*200),map=ctex(W,168,(t,W,H)=>{const c=blue?['#1b8cf6','#047eee','#0a68cf','#58b4ff']:['#ffc51c','#feba06','#eba000','#ffe27a'];t.fillStyle=c[1];t.fillRect(0,0,W,H);t.fillStyle=c[3];t.fillRect(0,0,W,5);t.fillStyle=c[0];t.fillRect(0,5,W,9);t.fillStyle=c[2];t.fillRect(0,H-12,W,12);
+const board=(x1,z1,x2,z2,n,blue)=>{const up=blue?.10:.36,w=Math.hypot(x2-x1,z2-z1),h=.84,o=new THREE.Group(),W=Math.round((w-.06)*200),map=ctex(W,168,(t,W,H)=>{const c=blue?['#1b8cf6','#047eee','#0a68cf','#58b4ff']:['#ffc51c','#feba06','#eba000','#ffe27a'];t.fillStyle=c[1];t.fillRect(0,0,W,H);t.fillStyle=c[3];t.fillRect(0,0,W,5);t.fillStyle=c[0];t.fillRect(0,5,W,9);t.fillStyle=c[2];t.fillRect(0,H-12,W,12);
    const s=String(n),q=H*.72,k=H*.50,wd=[...s].reduce((a,c)=>a+DGW[DG.indexOf(c)]*q,0)+DGW[10]*k;digits(t,'x',W/2-wd/2+DGW[10]*k/2,H*.57,k);digits(t,s,W/2+DGW[10]*k/2,H*.51,q)});
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w-.06,h),new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide}));m.position.y=.10+h/2;m.castShadow=true;o.add(m);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w-.06,h),new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide}));m.position.y=up+h/2;m.castShadow=true;o.add(m);
  const f=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:blue?0xbfe4ff:0xfff6c8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));f.position.set(0,m.position.y,.012);f.renderOrder=1.5;f.visible=false;o.add(f);
- for(const k of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.052,.058,1.06,10),wood),c=new THREE.Mesh(new THREE.SphereGeometry(.072,12,8),wood);p.position.set(k*w/2,.53,0);c.position.set(k*w/2,1.07,0);p.castShadow=c.castShadow=true;o.add(p,c)}
+ for(const k of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.052,.058,.96+up,10),wood),c=new THREE.Mesh(new THREE.SphereGeometry(.072,12,8),wood);p.position.set(k*w/2,.48+up/2,0);c.position.set(k*w/2,.97+up,0);p.castShadow=c.castShadow=true;o.add(p,c)}
  o.position.set((x1+x2)/2,0,(z1+z2)/2);o.rotation.y=Math.atan2(z1-z2,x2-x1);scene.add(o);return{o,f,on:0}};
 const BOARDS=[board(.89,boardZ(.89),3.11,boardZ(3.11),NUM[0],true),board(-3.6,LOW,-1.22,LOW,NUM[1]),board(A[0],A[1],B[0],B[1],NUM[2])];
 /* ---- the wheat: pictures of tufts that face the camera and sway. A tuft belongs to the bite of the rules it stands in and goes when that is cut; its depth is that of an upright thing, so men stand before and behind it ---- */
@@ -6027,7 +6027,7 @@ const rug=new THREE.Mesh(new THREE.PlaneGeometry(RW*HX,RH*HZ).rotateX(-Math.PI/2
  fragmentShader:'uniform sampler2D map;varying vec2 u;void main(){vec2 n=texture2D(map,u).rg;vec3 c=mix(mix(vec3(1.),vec3(.52,.05,.07),smoothstep(.05,.95,n.r)),vec3(.07,.13,.60),smoothstep(.05,.95,n.g));gl_FragColor=vec4(c,1.);}'}));rug.renderOrder=.45;rug.frustumCulled=false;scene.add(rug);
 const tread=(blue,x,z)=>{const i=x/HX+RW/2|0,j=(z-RZ)/HZ|0;if(i>=0&&i<RW&&j>=0&&j<RH)SUM[blue?1:0][j*RW+i]++},
  lay_=()=>{const full=HX*HZ/(FX*FZ);for(let k=0;k<2;k++){const S=SUM[k];for(let j=0;j<RH;j++){const a=Math.max(0,j-1)*RW,b=j*RW,c=Math.min(RH-1,j+1)*RW;for(let i=0;i<RW;i++){const l=i?i-1:0,r=i<RW-1?i+1:i,v=(S[a+l]+S[a+i]+S[a+r]+S[b+l]+S[b+i]+S[b+r]+S[c+l]+S[c+i]+S[c+r])/(9*full);RUG[(b+i)*3+k]=v<.45?0:v>.86?255:(v-.45)*620}}S.fill(0)}rugT.needsUpdate=true};
-const MAN=.42,men=crowd(scene,camera,MAN,.05,.62,{edge:.3,fade:.15,art:COAT,fallen:2600,n:12000,deep:1,turn:0,flash:2,thrown:1,plain:[0xb81a26,.66,0x1c48dc,.52,0xd8d6da,.55,[.70,1.02,.24]],pale:.62,stand:.55,wilt:5,sun:[.54,-.45],dark:.34,under:.45}),fx=dust(scene);
+const MAN=.42,men=crowd(scene,camera,MAN,.05,.62,{edge:.3,fade:.15,art:COAT,fallen:2600,n:12000,deep:1,turn:0,flash:2,thrown:1,plain:[0xb81a26,.66,0x1c48dc,.52,0xbdbabd,.80,[.70,1.02,.24]],pale:.62,stand:.55,wilt:5,sun:[.54,-.45],dark:.34,under:.45}),fx=dust(scene);
 const planks=bits(scene,shardG,110,new THREE.MeshPhongMaterial({color:0xffffff,specular:0x555555,shininess:20,flatShading:true})),straw=bits(scene,new THREE.BoxGeometry(.07,.55,.03),1500,new THREE.MeshBasicMaterial({color:0xffffff})),scraps=bits(scene,shardG,160,new THREE.MeshPhongMaterial({color:0xffffff,specular:0x9aa0b0,shininess:30,flatShading:true}));
 // cut wheat flies up and drifts to the left, out over the water
 const strew=(x,z,n,k=1,w=.15)=>{for(let i=0;i<n;i++)straw.add({x:x+rnd(-w,w),y:rnd(.1,.5),z:z+rnd(-w,w),vx:rnd(-2.6,.9)*k,vy:rnd(1.4,3.6)*k,vz:rnd(-1.2,1.6)*k,g:4.6,s:rnd(.22,.42),floor:-3,T:rnd(.6,1.25),keep:.7,w:rnd(-11,11),col:[0xf6bb5a,0xe2a23a,0xb97a20][i%3]})};
@@ -6055,10 +6055,10 @@ const POSE=[{
   up:{at:[0,.06,-.10],hip:[-8,-16,0],chest:[-16,-20,4],head:[6,26,0],armr:[-164,0,-14],forer:[-40,0,0],arml:[-72,0,34],forel:[-50,0,0],aim:[-.1,.62,-.78],legl:[-20,0,4],shinl:[16,0,0],legr:[10,0,-6],shinr:[8,0,0]},
   hit:{at:[0,-.24,.20],hip:[16,8,0],chest:[40,12,-4],head:[-22,-8,0],armr:[-58,0,-4],forer:[-14,0,0],arml:[-40,0,52],forel:[-46,0,0],aim:[.10,-.50,.86],legl:[-64,0,8],shinl:[62,0,0],legr:[2,0,-12],shinr:[46,0,0]},
   fall:{at:[0,-.56,-.70],hip:[-84,6,0],chest:[-5,8,0],head:[10,24,0],armr:[-96,0,-64],forer:[-20,0,0],arml:[-80,0,70],forel:[-24,0,0],aim:[-.9,.10,-.2],legl:[-34,0,14],shinl:[30,0,0],legr:[-18,0,-12],shinr:[40,0,0]}},{
-  walk:(u,up)=>({at:[.05*S_(u),sink(u)-.05,0],hip:[3,8*S_(u),3*S_(u)],chest:[10,-10*S_(u),-3*S_(u)],head:[-20,5*S_(u),0],...(up?{arml:[-62,0,30],forel:[-66,0,0],aim:[.16,.98,.02]}:{arml:[-24+5*S_(u),0,24],forel:[-58,0,0],aim:[-.60,.66,-.46]}),armr:[-12-16*S_(u),0,-24],forer:[-38,0,0],...stride(u,1)}),
+  walk:(u,up)=>({at:[.05*S_(u),sink(u)-.05,0],hip:[3,8*S_(u),3*S_(u)],chest:[10,-10*S_(u),-3*S_(u)],head:[-20,5*S_(u),0],...(up?{arml:[-34,0,58],forel:[-74,0,0],aim:[.20,.97,-.04]}:{arml:[-24+5*S_(u),0,24],forel:[-58,0,0],aim:[-.60,.66,-.46]}),armr:[-12-16*S_(u),0,-24],forer:[-38,0,0],...stride(u,1)}),
   up:{at:[0,.10,0],hip:[-6,-18,-4],chest:[-12,-18,-6],head:[-2,22,0],arml:[-168,0,10],forel:[-30,0,0],aim:[-.95,.30,-.10],armr:[-118,0,-46],forer:[-40,0,0],legl:[-62,0,6],shinl:[84,0,0],legr:[-16,0,-8],shinr:[64,0,0]},
   hit:{at:[0,-.40,.18],hip:[14,-10,0],chest:[38,-12,-5],head:[-34,10,0],arml:[-66,0,34],forel:[-70,0,0],aim:[-.72,.52,-.10],armr:[-54,0,-22],forer:[-26,0,0],legl:[-82,0,10],shinl:[88,0,0],legr:[-4,0,-14],shinr:[66,0,0]},
-  wind:{at:[0,.02,-.12],hip:[-6,-26,0],chest:[-8,-22,0],head:[-6,34,0],arml:[-96,0,26],forel:[-72,0,0],aim:[.10,.98,-.16],armr:[-40,0,-36],forer:[-60,0,0],legl:[-22,0,4],shinl:[20,0,0],legr:[12,0,-8],shinr:[14,0,0]},
+  wind:{at:[0,.02,-.12],hip:[-6,-26,0],chest:[-8,-22,0],head:[-6,34,0],arml:[-44,0,60],forel:[-84,0,0],aim:[.10,.98,-.10],armr:[-40,0,-36],forer:[-60,0,0],legl:[-22,0,4],shinl:[20,0,0],legr:[12,0,-8],shinr:[14,0,0]},
   sweep:{at:[.10,-.26,.26],hip:[14,26,0],chest:[30,26,-8],head:[-26,-14,0],arml:[-74,0,40],forel:[-12,0,0],aim:[.66,-.40,.64],armr:[24,0,-46],forer:[-50,0,0],legl:[-66,0,12],shinl:[64,0,0],legr:[14,0,-12],shinr:[40,0,0]},
   thrust:{at:[0,-.28,.50],hip:[22,-18,0],chest:[40,-24,8],head:[-26,26,0],arml:[-84,0,4],forel:[-8,0,0],aim:[0,-.7,.7],armr:[30,0,-50],forer:[-54,0,0],legl:[-20,0,6],shinl:[52,0,0],legr:[-76,0,-10],shinr:[66,0,0]},
   fall:{at:[0,-.62,-.80],hip:[-84,-6,0],chest:[-4,-8,0],head:[14,-22,0],arml:[-90,0,66],forel:[-24,0,0],aim:[.9,.12,-.3],armr:[-76,0,-72],forer:[-20,0,0],legl:[-30,0,12],shinl:[34,0,0],legr:[-46,0,-12],shinr:[62,0,0]}}];
@@ -6084,7 +6084,7 @@ const play=fortSounds(),BUF={};sounds(()=>{const ns=()=>Math.random()*2-1,bp=(sr
  BUF.groan=mkBuf(.9,(a,sr)=>{voice(a,sr,t=>1000-900*Math.min(.45,t),.5,.25,120);for(const[at,v]of[[.46,.9],[.64,.6]])for(let i=Math.round(at*sr);i<a.length;i++){const t=i/sr-at;a[i]+=v*(Math.sin(TAU*(72*t-20*t*t))*Math.exp(-t*12)+ns()*.25*Math.exp(-t*45))}});
  BUF.slam=mkBuf(1.0,(a,sr)=>{const f=bp(sr,500,.8);let p=0,lp=0;for(let i=0;i<a.length;i++){const t=i/sr;p+=TAU*(52+105*Math.exp(-t*13))/sr;lp+=(ns()-lp)*.35*Math.exp(-t*3)+.0;a[i]=Math.tanh(1.5*(Math.sin(p)*Math.exp(-t*5)+lp*1.1*Math.exp(-t*7)+f(ns(),300+2400*Math.exp(-t*16))*.8*Math.exp(-t*10)))*.85}})});
 const ASIDE=p=>((p/45|0)&1?.25:-.25)*FX;
-let game,clock=0,camX=0,shake=0,recoil=0,stepT=0,tingT=0,fightT=0,marchT=0,snipT=0,lostR=0,lostB=0,wreck=0,hpWas=0,hurt=0,rest=0,cheer=0,bx=0;
+let game,clock=0,camX=0,shake=0,recoil=0,stepT=0,tingT=0,fightT=0,marchT=0,snipT=0,lostR=0,lostB=0,wreck=0,hpWas=0,hurt=0,rest=0,cheer=0,seen=0;
 function build(){game=new Wheat(Math.random);clock=0;wreck=0;cheer=0;resize(asp);camera.updateProjectionMatrix();camX=.07*game.x-.19;shake=recoil=hurt=rest=0;lostR=lostB=0;redU.k.value=0;wave.visible=false;
  for(const b of BOARDS){b.on=0;b.o.visible=true}for(const q of TUFT)q.cut=q.g===0&&q.d<DEEP-game.left[0][q.c]?1:0;for(const q of[...LAVA,...RINGS]){q.t=9;q.m.visible=false}
  for(const f of FOES)f.cur=null;bar.s.visible=false;for(const o of[men,fx,planks,straw,scraps])o.clear();built(13)}
@@ -6101,7 +6101,7 @@ function happen(e){const g=game;
  else if(e.k==='aim')playBuf(BUF.roar,.42,.72);
  else if(e.k==='bang'){wreck=.001;const x=e.x,z=e.z||0;if(g.boss&&g.boss.st==='lance')blow(x,z+.1,1.25,1);else{play('boom',.8,1.1);noise(.15,.25,700);ring(x,z,1.5);shake=Math.max(shake,.45);blaze(x,.3,z,.6)}
   fx.glow(x,.8,.3,0xffffff,2.2,.14,1);fx.glow(x,1,.4,0xffa23a,2.8,.34,.9);fx.flames(x,.45,0,13,.55,2.8,[0xffd24a,0xff8a1e,0xf4511e],.36);fx.puff(x,.5,0,5,.7,.3,0x5a5560,.75);for(let i=0;i<34;i++)scraps.add({x:x+rnd(-.25,.25),y:rnd(.2,.8),z:rnd(-.35,.35),vx:rnd(-3.6,3.6),vy:rnd(1.6,5.6),vz:rnd(-2.4,3.2),s:rnd(.12,.36),T:rnd(.9,1.8),col:[0x3c4152,0x565c6e,0x8a4426,0x2f74e6][i%4],floor:.06,w:rnd(-14,14)})}
- else if(e.k==='boss'){const f=FOES[e.big];f.cur=null;hpWas=g.boss.max;hurt=rest=0;bx=0;playBuf(BUF.roar,e.big?.40:.30,e.big?.62:.85)}
+ else if(e.k==='boss'){hpWas=g.boss.max;hurt=rest=0;seen=0}
  else if(e.k==='raise')playBuf(BUF.roar,e.big?.34:.28,e.big?.86:1.08);
  else if(e.k==='mad'){playBuf(BUF.roar,.5,.66);shake=Math.max(shake,.25)}
  else if(e.k==='slam'){blow(e.x,e.z,e.r,e.big);const b=BOARDS[0];if(b.o.visible&&e.z>-7.4&&e.x>.2)b.on=1}
@@ -6110,13 +6110,15 @@ function happen(e){const g=game;
  else if(e.k==='win'){cheer=.001;tune([784,988,1175,1568],'triangle',.10,.13,.34);finish(true)}
  else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
 function giants(g,dt){const b=g.boss;hurt=Math.max(0,hurt-dt*7);rest-=dt;bar.s.visible=false;for(const f of FOES)f.t.begin();
+ // the knight waits far up the road until the ogre is down
+ if(!g.downs||b&&!b.big){const f=FOES[1];f.u=clock*.2;bend(f,POSE[1].walk(f.u),dt,9);f.t.put(0,0,lerp(-27,FROM[1],b&&b.st==='fall'?clamp(b.t/1.9,0,1):0),0,SIZE[1])}
  if(b){const f=FOES[b.big],S=SIZE[b.big],P=POSE[b.big],up=RAISE[b.big];let pose,rate=11,y=0,grey=0,lift=0;
   if(b.hp<hpWas){hpWas=b.hp;if(rest<=0){hurt=1;rest=.30}}
   if(b.st==='fall'){pose=P.fall;rate=b.t<.12?3:7;grey=clamp(b.t*3,0,1);y=b.last?0:-Math.max(0,b.t-1.5)*1.6}
-  else if(b.st==='swing'){const t=b.t;if(t<up-.10)pose=b.sweep?P.wind:P.up;else if(t<up+.32){pose=b.sweep?P.sweep:P.hit;rate=26}else pose=P.walk(f.u,b.mad);if(!b.sweep){const k=clamp((t-up*.30)/(up*.70),0,1);y=(b.big?1.0:.34)*4*k*(1-k)}}
+  else if(b.st==='swing'){const t=b.t;if(t<up-.10)pose=b.sweep?P.wind:P.up;else if(t<up+.32){pose=b.sweep?P.sweep:P.hit;rate=26}else pose=P.walk(f.u,b.mad||b.z>-6.6);if(!b.sweep){const k=clamp((t-up*.30)/(up*.70),0,1);y=(b.big?1.0:.34)*4*k*(1-k)}}
   else if(b.st==='lance'){if(b.t<THRUST-.13)pose=P.wind;else{pose=P.thrust;rate=24;pose.aim[0]=(g.x-b.x-.35)*.30;y=b.t<THRUST?.25:0}}
-  else{if(playing)f.u+=dt*(b.big?.72:.80)*(b.mad?1.25:1);pose=P.walk(f.u,b.mad);if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=b.big?.69:.62;play('boom',.16,1.25);shake=Math.max(shake,b.big?.07:.04)}}
-  bend(f,pose,dt,rate);if(playing||!dt)bx=b.x;f.t.put(b.x,y,b.z,b.st==='lance'?0:b.dir,S,0,0,b.st==='fall'?0:hurt,grey);
+  else{if(playing)f.u+=dt*(b.big?.72:.80)*(b.mad||b.z<-16.5?1.5:1);pose=P.walk(f.u,b.mad||b.z>-6.6);if(playing&&g.state==='play'&&(stepT-=dt)<=0){stepT=b.big?.69:.62;play('boom',.16,1.25);shake=Math.max(shake,b.big?.07:.04)}}
+  bend(f,pose,dt,rate);if(!seen&&b.z>-18){seen=1;playBuf(BUF.roar,b.big?.40:.30,b.big?.62:.85)}f.t.put(b.x,y,b.z,b.st==='lance'?0:b.dir,S,0,0,b.st==='fall'?0:hurt,grey);
   if(b.st!=='fall'&&b.hp<b.max&&g.state!=='win'){bar.s.visible=true;bar.set(Math.ceil(b.hp),b.max);bar.place(b.x+(b.big?.35:.1),S*(b.big?3.02:2.62)+y*.5,b.z,b.big?2.35:1.5)}}
  for(const f of FOES)f.t.end()}
 function frame(dt){const g=game;clock+=dt;
@@ -6125,15 +6127,17 @@ function frame(dt){const g=game;clock+=dt;
  grow(g,dt,clock);for(const b of BOARDS){b.on=Math.max(0,b.on-dt*3.4);b.f.visible=b.on>0;b.f.material.opacity=b.on*.72}
  recoil=Math.max(0,recoil-dt*5);GUN.begin();if(!wreck){const h=g.bite>0?.5+.5*Math.sin(clock*30):0,r=recoil*recoil;GUN.b.gun.position.set(gunAt.x,gunAt.y-.05*r,gunAt.z+.13*r);GUN.b.gun.rotation.set((-52+7*r)*DEG,0,0);GUN.put(g.x+h*.03,0,KZ+.05*r,h*.06*Math.sin(clock*47),KS*(1+.05*r),0,h*.05*Math.sin(clock*39),h*.9)}GUN.end();
  disc.visible=halo.visible=!wreck;disc.position.set(g.x,.012,KZ);halo.position.set(g.x,.014,KZ);halo.scale.setScalar(1+.05*recoil);
- const M=men,H=Math.PI,{kind,pl,mx,mz,j:J,age,busy,hold}=g;if(cheer)cheer+=dt;M.begin(clock,-31,4);
+ const M=men,H=Math.PI,{kind,pl,mx,mz,j:J,age,busy,hold}=g;if(cheer)cheer+=dt;M.begin(clock,-52,4);
  for(let i=0;i<g.top;i++){const k=kind[i];if(k===255)continue;const p=pl[i],x=mx[i]+ASIDE(p),z=mz[i];tread(k,mx[i],z);
+  // a phone held upright sees further up the road than the rules reach: there the last ranks march once more
+  if(asp<.7&&pz[p]<-19.4&&pz[p]>-30.05)for(let q=1;q<3;q++)M.man(k===1,x,z-q*10.64,J[i],0,{dir:k?H:0});
   if(!k)M.man(false,x,z,J[i],0,{fight:busy[i]===2,dir:pz[p]>-8.6&&px[p]<1.4?-.9:0});
   else M.man(true,x,z,J[i],hold[i]>0?1:clamp(1.7-age[i]/.42,0,1),{fight:busy[i]>1,dir:H,run:2.1,y:cheer?.22*Math.abs(Math.sin(cheer*7+J[i]*9)):0})}
  // out of the muzzle a man comes as a big ghost of light; as he runs he shrinks and turns blue
  for(const m of g.runs){const t=m.s?9:m.t,q=clamp((t-.10)/.34,0,1);M.man(true,m.x,m.z-(m.hit>0?stab(clock,m.j):0),m.j,m.s?clamp(1.6-m.t/.4,0,1):clamp(1.7-t/.26,0,1),{one:true,s:m.s?1.05:lerp(1.9*Math.min(1,.45+t*7),1.3,easeIO(q)),fight:m.busy,dir:H,run:2.5,y:m.s?0:.5*(1-q)*(1-q)});if(!m.s&&t<.2&&Math.random()<dt*22)fx.glow(m.x+rnd(-.15,.15),.55+rnd(0,.3),m.z,0x6fb8ff,.45,.2,.3)}
  for(const m of g.loose)M.man(false,m.x,m.z,m.j,0,{one:true,s:1.1,fight:m.busy,dir:Math.atan2(g.x-m.x,.02-m.z),run:2.3});
  for(const m of g.runs)if(m.hit>0&&Math.random()<dt*5)strew(m.x,m.z-.16,2,.7,.06);
- for(const d of g.dead)if(d.fly){const x=d.x-d.cx,z=d.z-d.cz,l=Math.hypot(x,z)||1;d.dx=x/l;d.dz=z/l;d.hard=true;d.keep=.25}M.fallen(g.dead);M.end(dt);lay_();
+ for(const d of g.dead)if(d.fly){const x=d.x-d.cx,z=d.z-d.cz,l=Math.hypot(x,z)||1;d.dx=x/l;d.dz=z/l;d.hard=true;d.keep=.04}M.fallen(g.dead);M.end(dt);lay_();
  for(const q of LAVA)if(q.t<q.T){q.t+=dt;const u=q.t/q.T;q.m.visible=u<1;q.m.scale.setScalar(q.r*(.55+.45*Math.min(1,q.t/.10)));q.m.material.opacity=Math.min(1,(1-u)*1.6)}
  for(const q of RINGS)if(q.t<q.T){q.t+=dt;const u=Math.min(1,q.t/q.T);q.m.visible=u<1;q.m.scale.setScalar(q.r*(.35+.65*(1-(1-u)**2)));q.m.material.opacity=(1-u)*.95}
  redU.k.value=Math.max(0,redU.k.value-dt*1.5);red.visible=redU.k.value>.01;
