@@ -56,7 +56,7 @@ def figure(worker, k=1.):
         belt = lambda p: smax(np.abs(ell(p*np.array((1, 0, 1), np.float32), (0, 0, 0), (.212, 1, .165)))-.02, np.abs(p[..., 1]-.752)-.034, .012); pouch = lambda p: rbox(p, (-.2, .69, .05), (.045, .065, .065), .02)
         b.part(lambda p: np.minimum(belt(p), pouch(p)), (-.3, .6, -.24), (.3, .82, .24), n(260), '#6b4030', one(0), step=.016)
     else:
-        hair = lambda p: smax(rbox(p, (0, 1.40, -.018), (.128, .088, .142), .05), -(ell(p, (0, 1.30, .06), (.125, .125, .125))), .01)
+        hair = lambda p: smax(smin(ell(p, (0, 1.375, -.018), (.136, .125, .15)), rbox(p, (0, 1.40, -.02), (.118, .07, .13), .06), .03), -(ell(p, (0, 1.30, .06), (.125, .125, .125))), .01)
         b.part(lambda p: smax(hair(p), 1.325-p[..., 1]+.25*np.maximum(p[..., 2], 0)+.0, .01), (-.2, 1.25, -.22), (.2, 1.55, .2), n(220), limb('#7d7680', '#56505a', 1.49, 1.33), one(2), step=.014)
     return b
 def make():
