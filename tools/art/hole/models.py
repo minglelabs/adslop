@@ -393,8 +393,17 @@ def train():
     c.box(0, .1, 0, .7, .16, L-.3, '#45425e', .03); keep('train', c, w=1.1, d=L, h=1.4, r=1.0)
 train()
 # ---- people, .62 tall. What swings is told by the use of a corner
-def man(k, skin_, hair, shirt, legs, shoes, kind):
-    c = Clay(); dress = kind == 'dress'; lady = kind in ('dress', 'suit')
+class Plain(Clay):
+    """the same shapes with far fewer triangles, for when people are a few pixels tall"""
+    def lathe(s, x, y, z, prof, c, n=12, *a, **k): super().lathe(x, y, z, prof, c, max(4, int(n*.56+.5)), *a, **k)
+    def tube(s, pts, r, c, n=6, f=PLAIN): super().tube([pts[0], pts[-1]], [r[0], r[-1]], c, 4, f)
+    def ball(s, x, y, z, r, c, n=10, m=6, *a, **k):
+        if r > .03: super().ball(x, y, z, r, c, n, 3, *a, **k)
+    def box(s, x, y, z, w, h, d, c, b=0, f=PLAIN, skip=(), **k):
+        a, e = w/2, d/2; s.faces([(x+i*a, y+j*h, z+q*e) for j in (0, 1) for i, q in ((-1, 1), (1, 1), (1, -1), (-1, -1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], c, f, 20)
+def man(k, skin_, hair, shirt, legs, shoes, kind, kit=Clay):
+    if kit is Clay: man(k+'1', skin_, hair, shirt, legs, shoes, kind, Plain)
+    c = kit(); dress = kind == 'dress'; lady = kind in ('dress', 'suit')
     c.ball(0, .525, 0, .068, skin_, 9, 6, BODY, 1.12)
     c.ball(0, .545, -.012, .08, hair, 9, 5, BODY, 1.0, .42, 1.0)          # hair on top and behind
     if lady: c.ball(0, .5, -.03, .078, hair, 8, 5, BODY, 1.15, .1, .9)
@@ -423,7 +432,7 @@ if __name__ == '__main__':
         if only and k not in only: continue
         P, N, C, F = c.mesh(); ar = []
         for o, y in AROUND.get(k, ()): q = o.mesh()[0].copy(); q[:, 1] += y; ar.append(q)
-        high = k.endswith(('_m', '_t', '_2', '_3', '_1')) or k in ('ball', 'magnet', 'column'); man_ = k in ('boss', 'lad', 'girl', 'suit'); big = k.split('_')[0] in ('tower', 'round', 'crown')
+        high = k.endswith(('_m', '_t', '_2', '_3', '_1')) or k in ('ball', 'magnet', 'column'); man_ = k.rstrip('1') in ('boss', 'lad', 'girl', 'suit'); big = k.split('_')[0] in ('tower', 'round', 'crown')
         A = bake(P, N, ar, floor=not high, reach=.25 if man_ else 2. if big else 1.1, n=24 if len(P) > 9000 else 40); A = 1-(1-A)*(1.0 if not man_ else .8); A = np.where(F == SKY, .58+.42*A, A); F = np.where(F == SKY, PLAIN, F); q = BRIGHT.get(k.split('_')[0], 0); A = q+(1-q)*A
         done[k] = (P, N, C, F, A, extra)
     pack(done, out); print('%.0f s' % (time.time()-t0))

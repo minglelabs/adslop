@@ -72,8 +72,9 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
    NEED says how many points each width (SIZES) takes; the ad's player, who takes the way AD, grows when the ad's player grows.
    The round is won when GOAL points are in, lost when TIME seconds are over. Goal and clock are ours, the ad has neither. */
 const SIZES=[.46,.8,1.3,1.7,2.08,2.6,2.85,3.25,3.6,3.85,4.05,4.35,4.7,5.1,5.5,6],LIP=.8;   // outer edge of the orange rim; the opening is LIP of it
-const NEED=[0,9,40,62,78,102,134,158,270,330,375,450,540,660,900,1200];
-const GOAL=1650,TIME=60,MAGNET=6.5;
+const NEED=[0,9,40,62,78,102,134,162,290,350,410,490,590,720,920,1220];
+const REST=1.25;                                                // it never grows twice within this many seconds
+const GOAL=1300,TIME=60,MAGNET=6.5;
 const EDGE={x0:-23,x1:32.2,y0:-32.4,y1:38};
 // ---- the town. Pavements are [x0,y0,x1,y1]; everything between them is road, everything outside is sea
 const LAND=[-24,-33.5,33.5,39];
@@ -131,7 +132,7 @@ const MAG=[[-4.9,-15.9],[18,2],[25,26.6],[-20.7,13]];
 const TRAIN={n:9,len:3.78,y:24.95,v:2.5,from:-27,to:36};
 const WAY=Math.SQRT1_2;
 class Town{
- constructor(rnd=Math.random){this.rnd=rnd;this.t=0;this.left=TIME;this.state='play';this.x=4.3;this.y=-15.15;this.lv=0;this.R=SIZES[0];this.R0=SIZES[0];this.score=0;this.eaten=0;this.dx=0;this.dy=0;this.pull=0;this.ev=[];this.things=[];this.cells=new Map();this.balls=[];this.broke=0;this.vx=0;this.vy=0;
+ constructor(rnd=Math.random){this.rnd=rnd;this.t=0;this.left=TIME;this.state='play';this.x=4.3;this.y=-15.15;this.lv=0;this.R=SIZES[0];this.R0=SIZES[0];this.score=0;this.eaten=0;this.dx=0;this.dy=0;this.pull=0;this.ev=[];this.things=[];this.cells=new Map();this.balls=[];this.broke=0;this.ripe=0;this.vx=0;this.vy=0;
   const add=(k,x,y,a,more)=>{const K=KIND[k],o={k,x,y,a,r:K.r,v:K.v,gone:0,...more};o.i=this.things.push(o)-1;this.cell(o);return o};
   for(const[k,x,y,a,f]of HOUSES){const K=KIND[k];add(k,x,y,a,K.w?{fl:f??K.fl,big:1}:{})}
   for(const[k,x,y,a,c]of CARS)add(k,x,y,a,{c});
@@ -180,7 +181,7 @@ class Town{
    for(const m of this.men)if(!m.gone){const d=Math.hypot(m.x-x,m.y-y);if(d<D&&d>.01){const s=4.4*dt;if(m.still){m.x-=(m.x-x)/d*s;m.y-=(m.y-y)/d*s}else{m.px=(m.px||0)-(m.x-x)/d*s;m.py=(m.py||0)-(m.y-y)/d*s}}}
    for(const b of this.balls)if(b.on&&b.z>0){const d=Math.hypot(b.x-x,b.y-y);if(d<D){b.still=0;b.vx-=(b.x-x)/d*9*dt;b.vy-=(b.y-y)/d*9*dt}}}
   this.roll(dt);
-  while(this.lv<SIZES.length-1&&this.score>=NEED[this.lv+1]){this.lv++;this.R0=SIZES[this.lv];this.ev.push({k:'grow',lv:this.lv})}
+  if(this.lv<SIZES.length-1&&this.score>=NEED[this.lv+1]&&this.t>=this.ripe){this.ripe=this.t+REST;this.lv++;this.R0=SIZES[this.lv];this.ev.push({k:'grow',lv:this.lv})}
   if(this.score>=GOAL){this.state='win';this.over=0;this.fin=this.R*.75+1.5;this.ev.push({k:'win'})}else if(this.t>=TIME){this.state='lose';this.ev.push({k:'lose'})}}
 }
 // the way of the ad's player: [second, x, y]. After 30 s the ad shows only a corner of the picture, the way there is a guess
@@ -251,7 +252,7 @@ function unpack(J,buf){const raw=new DataView(buf),I16=new Int16Array(buf,0,J.co
  for(const k in J.models){const m=J.models[k],q=/sedan|wagon|jeep|taxi|police/.test(k)?.93:1;if(q<1)for(const a of['big','h','w','d'])m[a]*=q;const[v0,n]=m.v,[i0,ni]=m.i,P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Uint8Array(n*4),F=new Float32Array(n);
   for(let i=0;i<n;i++){const a=(v0+i)*16,h=(v0+i)*8;for(let j=0;j<3;j++){P[i*3+j]=I16[h+j]/32767*m.big;N[i*3+j]=S8[a+8+j]/127;C[i*4+j]=U8[a+12+j]}C[i*4+3]=U8[a+6];F[i]=U8[a+7]}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('col',new THREE.BufferAttribute(C,4,true));g.setAttribute('use',new THREE.BufferAttribute(F,1));g.setIndex(new THREE.BufferAttribute(IX.slice(i0,i0+ni),1));
-  m.geo=g;MODELS[k]=m;SET[k]=new Copies(k,g,['boss','lad','girl','suit'].includes(k),{boss:160,lad:160,girl:160,suit:160,ball:256}[k]||16)}
+  m.geo=g;MODELS[k]=m;SET[k]=new Copies(k,g,/^(boss|lad|girl|suit)/.test(k),/^(boss|lad|girl|suit)/.test(k)?160:k==='ball'?256:16)}
  // a crumb of wall and a splinter of glass, made here
  const box=new THREE.BoxGeometry(1,1,1).toNonIndexed(),n=box.attributes.position.count,fill=(v,k)=>{const a=new Uint8Array(n*4).fill(255);return new THREE.BufferAttribute(a,4,true)};box.setAttribute('col',fill());box.setAttribute('use',new THREE.BufferAttribute(new Float32Array(n).fill(1),1));box.deleteAttribute('uv');const ix=new Uint16Array(n).map((_,i)=>i);box.setIndex(new THREE.BufferAttribute(ix,1));SET.crumb=new Copies('crumb',box,false,64);
  const gs=new THREE.BufferGeometry();gs.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.3,0,.5,-.4,0,.1,.55,0,.5,-.4,0,-.5,-.3,0,.1,.55,0]),3));gs.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1,0,0,-1,0,0,-1,0,0,-1]),3));gs.setAttribute('col',new THREE.BufferAttribute(new Uint8Array(24).fill(255),4,true));gs.setAttribute('use',new THREE.BufferAttribute(new Float32Array(6).fill(1),1));gs.setIndex([0,1,2,3,4,5]);SET.shard=new Copies('shard',gs,false,64)}
@@ -323,8 +324,8 @@ const QUARTER=Math.PI/2,ang=a=>a*QUARTER;                       // quarter turns
 function body(parts,x,y,z,a,w,h,d,o={}){const q=new Q().setFromAxisAngle(sunUp,a),b={parts,p:new V3(x,y+h/2,z),q,v:new V3(o.vx||0,o.vy||0,o.vz||0),w:new V3(o.wx||0,o.wy||0,o.wz||0),H:[w/2,h/2,d/2],t:0,c:[],I:new V3(1/((h*h+d*d)/12),1/((w*w+d*d)/12),1/((w*w+h*h)/12)),tint:o.tint,house:o.house,off:o.off||0,cut:o.cut??0};
  const n=Math.max(1,Math.round(h/1.3));for(const i of[-1,1])for(const j of[-1,1])for(let k=0;k<=n;k++)b.c.push(new V3(i*w*.48,-h/2+h*k/n,j*d*.48));for(const[i,j]of[[0,1],[1,0],[0,-1],[-1,0]])b.c.push(new V3(i*w*.48,-h/2,j*d*.48));bodies.push(b);return b}
 const spinI=(b,v,o)=>{tq.copy(b.q).conjugate();o.copy(v).applyQuaternion(tq);o.set(o.x*b.I.x,o.y*b.I.y,o.z*b.I.z).applyQuaternion(b.q);return o};
-function stepBody(b,dt,hx,hz,G){b.t+=dt;b.v.y-=21*dt;let dx=hx-b.p.x,dz=hz-b.p.z,d=Math.hypot(dx,dz)||1;const pull=b.t>.5||d>G?Math.min(16,5+b.t*9):3;if(d>G*.25){b.v.x+=dx/d*pull*dt;b.v.z+=dz/d*pull*dt}
- if(b.t>2.6&&d<G){b.ghost=1}let touch=0;
+function stepBody(b,dt,hx,hz,G){b.t+=dt;b.v.y-=21*dt;let dx=hx-b.p.x,dz=hz-b.p.z,d=Math.hypot(dx,dz)||1;const pull=b.t>.5||d>G?Math.min(26,5+b.t*10):3;if(d>G*.25){b.v.x+=dx/d*pull*dt;b.v.z+=dz/d*pull*dt}
+ if(b.t>2.6&&d<G||b.t>4)b.ghost=1;let touch=0;
  if(!b.ghost)for(let it=0;it<3;it++)for(const c of b.c){ta.copy(c).applyQuaternion(b.q);const px=b.p.x+ta.x,py=b.p.y+ta.y,pz=b.p.z+ta.z;if(py>0)continue;const ex=px-hx,ez=pz-hz,r=Math.hypot(ex,ez);if(r<G)continue;
   const up=-py<Math.max(.35,(r-G)*1.2);let dep;if(up){tn.set(0,1,0);dep=-py}else{tn.set(-ex/r,0,-ez/r);dep=r-G}touch=1;
   tw.crossVectors(b.w,ta);const vx=b.v.x+tw.x,vy=b.v.y+tw.y,vz=b.v.z+tw.z,vn=vx*tn.x+vy*tn.y+vz*tn.z,want=Math.min(3.2,dep*7);if(vn>=want)continue;
@@ -384,12 +385,12 @@ function draw(g,dt){const hx=g.x,hz=-g.y;look(g,dt);for(const k in SET)SET[k].n=
    let wob=0;if(o.r>g.gap*1.02&&Math.hypot(dx,dz)<g.gap+K.w*.5)wob=Math.sin(clock*38+o.i)*.012;
    if(gh)ghosts.push([o,P,y,z,a]);else for(const[n,,y0]of P)stand(n,o.x+wob*(1+y0*.3),y+y0,z,a,1,1,1)}
   else{const M=MODELS[o.k],r=KIND[o.k].r;if(!seen(o.x,z,r,M.h||.5))continue;const c=tintOf(o);stand(o.k,o.x,y,z,ang(o.a),c[0],c[1],c[2]);if(o.k!=='track'&&o.k!=='fence'&&o.k!=='grate'){const t=o.a%2,w=(M.w||r*1.2)*.5,d=(M.d||r*1.2)*.5;spot(o.x,y,z,t?d:w,t?w:d,.4)}}}
- for(const m of g.men){if(m.gone)continue;const z=-m.y;if(!seen(m.x,z,.15,.6))continue;const y=level(m.x,m.y);if(!m.still)m.ph+=dt*9.5*m.v;else m.ph+=dt*5;const s=MANS,S=SET[m.k],i=S.add(),d=S.data,c=Math.cos(m.a)*s*SLIM,n=Math.sin(m.a)*s*SLIM;d[i]=c;d[i+1]=0;d[i+2]=n;d[i+3]=m.x;d[i+4]=0;d[i+5]=s;d[i+6]=0;d[i+7]=y;d[i+8]=-n;d[i+9]=0;d[i+10]=c;d[i+11]=z;const nq=Math.hypot(m.x-hx,z-hz)-g.R;m.fear=(m.fear||0)+((nq<1.1?1:0)-(m.fear||0))*Math.min(1,dt*6);d[i+12]=m.still?.12+m.fear*.5:.85+m.fear*.2;d[i+13]=m.fear>.1?(m.ph+=dt*8*m.fear):m.ph;d[i+14]=m.fear;d[i+15]=0;spot(m.x,y,z,.03,.03,.2)}
+ const far=view.R>1.5?'1':'';for(const m of g.men){if(m.gone)continue;const z=-m.y;if(!seen(m.x,z,.15,.6))continue;const y=level(m.x,m.y);if(!m.still)m.ph+=dt*9.5*m.v;else m.ph+=dt*5;const s=MANS,S=SET[m.k+far],i=S.add(),d=S.data,c=Math.cos(m.a)*s*SLIM,n=Math.sin(m.a)*s*SLIM;d[i]=c;d[i+1]=0;d[i+2]=n;d[i+3]=m.x;d[i+4]=0;d[i+5]=s;d[i+6]=0;d[i+7]=y;d[i+8]=-n;d[i+9]=0;d[i+10]=c;d[i+11]=z;const nq=Math.hypot(m.x-hx,z-hz)-g.R;m.fear=(m.fear||0)+((nq<.35+g.R*.35?1:0)-(m.fear||0))*Math.min(1,dt*6);d[i+12]=m.still?.12+m.fear*.5:.85+m.fear*.2;d[i+13]=m.fear>.1?(m.ph+=dt*8*m.fear):m.ph;d[i+14]=m.fear;d[i+15]=0;spot(m.x,y,z,.03,.03,.2)}
  for(const c of g.cars)if(!c.gone&&seen(c.x,-c.y,2,1.5)&&c.x>-26&&c.x<35.5){stand('train',c.x,.1,-c.y,ang(1));spot(c.x,0,-c.y,1.8,.55,.4)}
  for(const b of g.balls)if(b.on&&seen(b.x,-b.y,.3,b.z)){const c=BALLS[b.c];stand('ball',b.x,Math.max(b.z,-40)+KERB,-b.y,b.x*3+b.y*2,c[0],c[1],c[2]);if(b.z<1)spot(b.x,KERB,-b.y,.06,.06,.3)}
  for(const m of g.mags)if(!m.gone&&seen(m.x,-m.y,2,7)){const s=Math.min(1.7,.85+view.R*.22);stand('magnet',m.x,.5+view.R*.3+Math.sin(clock*2.4)*.15,-m.y,clock*1.8,1,1,1,0,s);spot(m.x,level(m.x,m.y),-m.y,.3*s,.3*s,.5)}
  for(const b of bodies){const c=b.tint||WHITE;for(const p of b.parts){ta.set(0,-b.H[1]+p.y,0).applyQuaternion(b.q);write(p.n,b.p.x+ta.x,b.p.y+ta.y,b.p.z+ta.z,b.q.x,b.q.y,b.q.z,b.q.w,1,c[0],c[1],c[2])}}
- for(const f of fallen){tq.setFromAxisAngle(ta.set(f.ax,0,f.az).normalize(),f.s);tb.set(0,-f.h,0).applyQuaternion(tq);tq.multiply(TQ2.setFromAxisAngle(sunUp,f.a));if(f.man)write(f.n,f.x+tb.x,f.y+f.h+tb.y,f.z+tb.z,tq.x,tq.y,tq.z,tq.w,MANS*SLIM,1,f.ph+clock*22,1,0,MANS,MANS*SLIM);else write(f.n,f.x+tb.x,f.y+f.h+tb.y,f.z+tb.z,tq.x,tq.y,tq.z,tq.w,1,f.c[0],f.c[1],f.c[2])}
+ for(const f of fallen){tq.setFromAxisAngle(ta.set(f.ax,0,f.az).normalize(),f.s);tb.set(0,-f.h,0).applyQuaternion(tq);tq.multiply(TQ2.setFromAxisAngle(sunUp,f.a));if(f.man)write(f.n+far,f.x+tb.x,f.y+f.h+tb.y,f.z+tb.z,tq.x,tq.y,tq.z,tq.w,MANS*SLIM,1,f.ph+clock*22,1,0,MANS,MANS*SLIM);else write(f.n,f.x+tb.x,f.y+f.h+tb.y,f.z+tb.z,tq.x,tq.y,tq.z,tq.w,1,f.c[0],f.c[1],f.c[2])}
  for(const[L,n]of[[crumbs,'crumb'],[shards,'shard']])for(const c of L){tq.setFromAxisAngle(ta.set(Math.sin(c.b),.4,Math.cos(c.b)).normalize(),c.a);const s=c.s*Math.min(1,(1.7-c.t)*2);write(n,c.x,c.y,c.z,tq.x,tq.y,tq.z,tq.w,s,c.c[0],c.c[1],c.c[2],0,s*(n==='crumb'?.7:1),s*(n==='crumb'?.85:1))}
  for(const k in SET)SET[k].done();SPOT.buf.updateRange.count=SPOT.n*6;SPOT.buf.needsUpdate=true;SPOT.mesh.geometry.instanceCount=SPOT.n;
  const D=dust.data;let n=0;for(const p of puffs){const i=n++*5,e=1-(1-p.t)**2;D[i]=p.x;D[i+1]=p.y+e*.4*p.s;D[i+2]=p.z;D[i+3]=p.s*(.5+e);D[i+4]=(1-p.t)**1.5}dust.b.needsUpdate=true;dust.g.instanceCount=n;dust.m.visible=n>0;
@@ -398,7 +399,7 @@ function draw(g,dt){const hx=g.x,hz=-g.y;look(g,dt);for(const k in SET)SET[k].n=
  for(const p of pulse){p.t+=dt;const t=p.t/.52;p.m.visible=t<1;if(t<1){const e=1-(1-t)**2.2,r=R*(1.0+.1*e),h=Math.max(.02,R*.34*e);p.m.scale.set(r,h,r);p.m.position.y=KERB+h/2;p.u.a.value=t<.55?1:(1-t)/.45}}
  // pictures: shadows first
  const S=view.d*1.28+2.5,o=view.d*.34,keep={};if(ghosts.length){for(const k in SET)keep[k]=SET[k].n;for(const[o,P,y,z,a]of ghosts)for(const[n,,y0]of P)stand(n,o.x,y+y0,z,a);for(const k in SET)if(SET[k].n!==keep[k])SET[k].done()}castShadows(hx-o*WAY,hz-o*WAY,S);for(const k in keep){SET[k].mesh.geometry.instanceCount=keep[k];SET[k].mesh.visible=keep[k]>0}renderer.setClearColor(0x0a3ccb,1);renderer.clear();renderer.render(scene,camera);
- if(ghosts.length){for(const k in SET)SET[k].n=0;for(const[o,P,y,z,a]of ghosts)for(const[n,,y0]of P)stand(n,o.x,y+y0,z,a);const hid=[];scene.traverse(q=>{if(q.isMesh&&q.visible&&!q.cast){hid.push(q);q.visible=false}});for(const k in SET){const c=SET[k];c.done();c.mesh.material=c.man?MAT.man:MAT.ghost}
+ if(ghosts.length){for(const k in SET)SET[k].n=0;const ex=camera.position,NEAR=view.d*.62;for(const[o,P,y,z,a]of ghosts)for(const[n,h,y0]of P){const t=(ex.x-o.x)*cv*WAY+(ex.y-y-y0-h/2)*Math.sin(ph)+(ex.z-z)*cv*WAY;if(t>NEAR)stand(n,o.x,y+y0,z,a)}const hid=[];scene.traverse(q=>{if(q.isMesh&&q.visible&&!q.cast){hid.push(q);q.visible=false}});for(const k in SET){const c=SET[k];c.done();c.mesh.material=c.man?MAT.man:MAT.ghost}
   const gl=renderer.getContext();gl.colorMask(false,false,false,false);MAT.ghost.depthWrite=true;MAT.ghost.colorWrite=false;renderer.render(scene,camera);MAT.ghost.colorWrite=true;MAT.ghost.depthWrite=false;MAT.ghost.depthFunc=THREE.LessEqualDepth;renderer.render(scene,camera);for(const k in SET){const c=SET[k];c.mesh.material=c.man?MAT.man:MAT.thing}for(const q of hid)q.visible=true}}
 const GHOST=[],WHITE=[1,1,1],TQ2=new Q(),MANS=.9,SLIM=.86,BALLS=[[1,.32,.68],[1,.86,.16],[.16,.84,.93]];
 /* ---- the arrow on the street, the numbers that rise out of the hole, the clock and the bar */
@@ -407,9 +408,9 @@ let guide={x:0,y:0,t:0,a:0,on:0},idle=0,moved=0;const WON='adslop-hole-won',know
 function point(g,dt){const want=playing&&!DEMO&&g.state==='play'&&(idle>1.4||(!known()&&g.t<30&&g.pull<=0));guide.on+=((want?1:0)-guide.on)*Math.min(1,dt*8);arrow.visible=guide.on>.03;if(!arrow.visible)return;if((guide.t-=dt)<0){guide.t=.45;const b=best(g);guide.x=b[0];guide.y=b[1]}
  const to=Math.atan2(guide.x-g.x,guide.y-g.y);let d=to-guide.a;d-=Math.round(d/6.2832)*6.2832;guide.a+=d*Math.min(1,dt*9);const r=g.R*1.12+view.d*.06+Math.sin(clock*7)*view.d*.008,s=view.d*.085;arrow.position.set(g.x+Math.sin(guide.a)*r,KERB+.06,-(g.y+Math.cos(guide.a)*r));arrow.rotation.y=-guide.a;arrow.scale.setScalar(s);for(const m of arrow.children[0].children)m.material.opacity=guide.on*(m.material.color.r>.9?1:.55)}
 const fx=$('fx'),fc=fx.getContext('2d');let queue=[],next=0,shown={};
-function numbers(g,dt){fc.setTransform(FD,0,0,FD,0,0);fc.clearRect(0,0,W,H);next-=dt;if(next<=0&&queue.length){let v=queue.shift();while(queue.length>5)v+=queue.shift();labels.push({v,t:0,x:(Math.random()-.5)*.5});next=.07}
+function numbers(g,dt){fc.setTransform(FD,0,0,FD,0,0);fc.clearRect(0,0,W,H);next-=dt;if(next<=0&&queue.length){let v=queue.shift();while(queue.length>2)v+=queue.shift();labels.push({v,t:0,x:(Math.random()-.5)*.3});next=.13}
  if(!labels.length)return;const k=Math.min(W,H*.56)/411,px=g.R/(view.d*tanH)*W/2;fc.textAlign='center';fc.textBaseline='middle';fc.lineJoin='round';
- for(let i=labels.length;i--;){const l=labels[i];l.t+=dt;if(l.t>.62){labels.splice(i,1);continue}const a=Math.min(1,(.62-l.t)*5),s=l.t<.09?.6+l.t*6:1.14-Math.min(.14,(l.t-.09)*1.4);fc.globalAlpha=a;fc.font=`800 ${(25*k*s).toFixed(1)}px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif`;const x=W/2+l.x*Math.min(px,70),y=H/2-px*.12-l.t*62*k;fc.strokeStyle='rgba(60,34,70,.55)';fc.lineWidth=3.2*k;fc.strokeText('+'+l.v,x,y);fc.fillStyle='#fff';fc.fillText('+'+l.v,x,y)}fc.globalAlpha=1}
+ for(let i=labels.length;i--;){const l=labels[i];l.t+=dt;if(l.t>.62){labels.splice(i,1);continue}const a=Math.min(1,(.62-l.t)*5),s=l.t<.09?.6+l.t*6:1.14-Math.min(.14,(l.t-.09)*1.4);fc.globalAlpha=a;fc.font=`800 ${(25*k*s).toFixed(1)}px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif`;const x=W/2+l.x*Math.min(px,70),y=H/2-px*.1-l.t*105*k;fc.strokeStyle='rgba(60,34,70,.55)';fc.lineWidth=3.2*k;fc.strokeText('+'+l.v,x,y);fc.fillStyle='#fff';fc.fillText('+'+l.v,x,y)}fc.globalAlpha=1}
 let shownP=-1,shownT=-1;function hud(g){const p=Math.min(100,Math.floor(g.score/GOAL*100)),t=Math.ceil(g.left);if(p!==shownP){shownP=p;$('fill').style.transform=`scaleX(${Math.min(1,g.score/GOAL)})`;$('pc').textContent=p+'%'}if(t!==shownT){shownT=t;$('time').textContent=`${t/60|0}:${String(t%60).padStart(2,'0')}`;const h=t<=10&&g.state==='play'&&playing;$('time').className=h?'hot':'';if(h&&!DEMO)sfx(1040,.05,'triangle',.07)}}
 let tipK='',said={};function tips(g,dt){let k='';if(!DEMO&&playing&&g.state==='play'){if(!moved)k='tip';else if(g.pull>0&&g.pull>MAGNET-2.6)k='magnet';else if(g.left<10.5&&g.left>7.5)k='hurry';else if(!known()&&g.t<9&&g.t>1.5)k='tip2'}if(k!==tipK){tipK=k;const e=$('tip');if(k)e.textContent=tr(k,{n:10});e.style.opacity=k?1:0}}
 /* ---- what the rules report */
