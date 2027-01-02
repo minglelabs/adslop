@@ -5,6 +5,8 @@ import bpy                                                       # brings mathut
 from clay import *
 W = 2.0; FL = 1.27                                               # a town house: width, one floor
 SKIN = '#f2b48c'; GLASSC = ('#6fb0e6', '#a8daf6'); M = {}; AROUND = {}
+SKY = 9                                                          # a large plain wall or roof: shade gathers on it only a little
+BRIGHT = dict(wall=.7, fence=.7, magnet=.75, column=.35, tower=.45, round=.35, crown=.3, pot=.35)
 def keep(name, c, **extra): M[name] = (c, extra)
 def glass(c, x, y, z, w, h, face='z', cols=GLASSC, d=.0):
     """a pane on the +z or +x side, lighter towards one upper corner"""
@@ -16,11 +18,13 @@ def window(c, x, y, z, w, h, face='z', frame='#f4f0fb', t=.07, out=.05, cols=GLA
     elif face == 'x': c.box(x+out/2, y-t, z, out, h+2*t, w+2*t, frame, .03, skip=('x-',)); glass(c, x+out+.004, y, z, w, h, 'x', cols)
     elif face == 'x-': c.box(x-out/2, y-t, z, out, h+2*t, w+2*t, frame, .03, skip=('x+',)); glass(c, x-out-.004, y, z, w, h, 'x-', cols)
     else: c.box(x, y-t, z-out/2, w+2*t, h+2*t, out, frame, .03, skip=('z+',)); glass(c, x, y, z-out-.004, w, h, 'z-', cols)
-def lid(c, y, w, d, col, up): a, b = w/2, d/2; P = [(-a, y, b), (a, y, b), (a, y, -b), (-a, y, -b)]; c.quad(P if up else P[::-1], col)
+def lid(c, y, w, d, col, up):
+    """a floor or a roof; cut near its edge, so that the shade of a rim stays at the rim"""
+    X = [-w/2, -w/2+min(.34, w*.2), w/2-min(.34, w*.2), w/2]; Z = [-d/2, -d/2+min(.34, d*.2), d/2-min(.34, d*.2), d/2]; V = [(x, y, z) for z in Z for x in X]; Q = [(i*4+j, i*4+4+j, i*4+5+j, i*4+1+j) for i in range(3) for j in range(3)]; c.faces(V, Q if up else [q[::-1] for q in Q], col, SKY, 10)
 def walls(c, y, h, w, d, lo, hi, b=.05, cuts=(0, .1, .3, .7, .92, 1)):
-    """four soft-edged walls, darker at the foot, cut across so that shade can gather"""
-    a, e = w/2, d/2; ring = [(-a+b, e), (a-b, e), (a, e-b), (a, -e+b), (a-b, -e), (-a+b, -e), (-a, -e+b), (-a, e-b)]; lo, hi = rgb(lo), rgb(hi); R = [[(p[0], y+h*t, p[1]) for p in ring] for t in cuts]
-    V = [p for r in R for p in r]; VC = np.array([lo+(hi-lo)*t for t in cuts for _ in ring]); Q = [(i*8+j, i*8+(j+1) % 8, (i+1)*8+(j+1) % 8, (i+1)*8+j) for i in range(len(cuts)-1) for j in range(8)]; c.tinted(V, Q, VC, PLAIN, 50)
+    """four soft-edged walls, darker at the foot, cut across and near the corners so that shade can gather"""
+    a, e = w/2, d/2; i, j = a-min(.42, a*.5), e-min(.42, e*.5); ring = [(-a+b, e), (-i, e), (i, e), (a-b, e), (a, e-b), (a, j), (a, -j), (a, -e+b), (a-b, -e), (i, -e), (-i, -e), (-a+b, -e), (-a, -e+b), (-a, -j), (-a, j), (-a, e-b)]; lo, hi = rgb(lo), rgb(hi); n = len(ring); R = [[(p[0], y+h*t, p[1]) for p in ring] for t in cuts]
+    V = [p for r in R for p in r]; VC = np.array([lo+(hi-lo)*t for t in cuts for _ in ring]); Q = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(len(cuts)-1) for j in range(n)]; c.tinted(V, Q, VC, SKY, 50)
 SIDES = (('z', 0, 1), ('x', 1, 0), ('z-', 0, -1), ('x-', -1, 0))
 def on(face, u, w, d):                                           # a spot on a wall: u along it
     return dict(z=(u, d/2), x=(w/2, -u))[face] if face in ('z', 'x') else ((-u, -d/2) if face == 'z-' else (-w/2, u))
@@ -77,8 +81,8 @@ def house(k, wall, band, base, rim, top, kind, trim=None, shop=None, glasses=GLA
     hh = .9 if kind == 'step' else .35
     keep(k+'_b', b, h=H, w=W, d=W); keep(k+'_m', m, h=FL, w=W, d=W); keep(k+'_t', r, h=hh, w=W, d=W); AROUND[k+'_b'] = [(m, H)]; AROUND[k+'_m'] = [(m, FL), (m, -FL)]; AROUND[k+'_t'] = [(m, -FL)]
 house('red', '#ee6a6c', '#df5458', '#cf5560', '#ff7b7b', '#cfc9e2', 'shop')
-house('blue', '#869dca', '#5c79bd', '#453e5e', '#4f8ee4', '#8cc6ff', 'step')
-house('violet', '#8a63be', '#6b49a6', '#3c3054', '#6b50c8', '#8a72e0', 'step', glasses=('#7ab4e0', '#aee0f4'))
+house('blue', '#869dca', '#5c79bd', '#453e5e', '#5b97ea', '#8cc6ff', 'step')
+house('violet', '#8a63be', '#6b49a6', '#3c3054', '#6047ba', '#8a72e0', 'step', glasses=('#7ab4e0', '#aee0f4'))
 house('pink', '#ea5f7e', '#d2506e', '#474a66', '#ffe0cc', '#f6cdec', 'old', trim='#ffc9c6')
 house('cream', '#eba866', '#d08f52', '#2d5a46', '#ffead0', '#cdb6f2', 'old', trim='#ffe6c4')
 # ---- the brick house with a water tank
@@ -154,7 +158,7 @@ def tower():
             for s_ in (-1, 1): x, z = on(f, s_*(w/2-.1), w-.1, w-.1); b.box(x, 0, z, .22, H, .22, '#4d4c6c', .04)
     b.box(.3, .72, w/2+.34, 1.5, .1, .62, '#eef2f8', .04, skip=()); b.box(.3, .8, w/2+.34, 1.36, .1, .5, '#b9c4d8', .03, skip=())
     h = 6.3; a = w/2-.04; n = 9; side = [(-a+2*a*i/n, a) for i in range(n)]+[(a, a-2*a*i/n) for i in range(n)]+[(a-2*a*i/n, -a) for i in range(n)]+[(-a, -a+2*a*i/n) for i in range(n)]
-    m = Clay(); skin(m, side, 0, h, '#3566cc', '#6aa6f4', None, 3)
+    m = Clay(); skin(m, side, 0, h, '#4a86da', '#78b2f6', None, 3)
     for sx in (-1, 1):
         for sz in (-1, 1): m.box(sx*(a-.02), 0, sz*(a-.02), .14, h, .14, '#8d90e2', .04, skip=('y-', 'y+'))
     for f in ('z', 'x', 'z-', 'x-'):
@@ -223,12 +227,12 @@ def crown():
 crown()
 # ---- the glass column full of balls: a lattice of round windows; the balls behind them are the game's
 def column():
-    w = 2.5; c = Clay(); H = 2.1; R = np.random.RandomState(4); dots = ['#ff4fa8', '#ffd93b', '#35cdea', '#f7f4ff', '#b9a94c', '#e9e4d8']
-    walls(c, 0, H, w, w, '#8c8378', '#b0a89a', .04, cuts=(0, 1))
+    w = 2.5; c = Clay(); H = 2.1; R = np.random.RandomState(4); dots = ['#f6ecdc', '#efe6e4', '#e4dccb', '#f2e8c8', '#e2d4e6', '#d9ead8']; cap = ['#ff6fb8', '#ffdf5a', '#54d6ee', '#fff6ea']
+    walls(c, 0, H, w, w, '#857b92', '#a9a0b4', .04, cuts=(0, 1))
     for f in ('z', 'x', 'z-', 'x-'):
         for i in range(6):
             for j in range(5):
-                u = -w/2+w*(i+.5)/6; v = H*(j+.5)/5; x, z = on(f, u, w, w); ang = dict(z=0, x=1, **{'z-': 2, 'x-': 3})[f]*math.pi/2; c.push(x, v, z, ry=ang); k = dots[R.randint(6)]; r = .17; n = 9
+                u = -w/2+w*(i+.5)/6; v = H*(j+.5)/5; x, z = on(f, u, w, w); ang = dict(z=0, x=1, **{'z-': 2, 'x-': 3})[f]*math.pi/2; c.push(x, v, z, ry=ang); k = cap[R.randint(4)] if j == 4 else dots[R.randint(6)]; r = .17; n = 9
                 V = [(0, 0, .1)]+[(math.sin(2*math.pi*q/n)*r, math.cos(2*math.pi*q/n)*r, .02) for q in range(n)]; c.faces(V, [(0, 1+(q+1) % n, 1+q) for q in range(n)], k, GLASS, 80); c.pop()
     lid(c, 0, w-.04, w-.04, '#c9a07a', False); lid(c, H, w-.04, w-.04, '#d8cfe8', True); keep('column', c, h=H, w=w, d=w); AROUND['column'] = [(c, H), (c, -H)]
     b = Clay(); b.ball(0, 0, 0, .2, '#ffffff', 9, 6, PAINT); keep('ball', b, r=.2)
@@ -248,9 +252,9 @@ def burger():
 burger()
 # ---- green things
 def greens():
-    dk, lt = '#0c7f58', '#2ab277'; c = Clay(); c.lathe(0, 0, 0, [(.24, 0), (.18, .1), (.18, .3)], ['#7a4430', '#96583a', '#96583a'], 8)
-    for y, r, h in ((.17, .8, .64), (.56, .66, .6), (.94, .48, .62)): c.lathe(0, y, 0, [(.1, .1), (r*.8, .0), (r, .07), (r*.94, .2), (r*.62, h*.55), (r*.28, h*.85), (0, h)], [mix(dk, '#08365a', .5), mix(dk, '#08365a', .35), dk, mix(dk, lt, .4), mix(dk, lt, .75), lt, lt], 20, PLAIN, 75, 9, .17, turn=y, cap=False)
-    keep('pine', c, r=.72, h=1.6)
+    dk, lt = '#0c7f58', '#2ab277'; c = Clay(); c.lathe(0, 0, 0, [(.2, 0), (.15, .1), (.15, .36)], ['#7a4430', '#96583a', '#96583a'], 8)
+    for y, r, h in ((.24, .74, .84), (.76, .6, .78), (1.26, .43, .8)): c.lathe(0, y, 0, [(.1, .1), (r*.8, .0), (r, .07), (r*.94, .2), (r*.62, h*.55), (r*.28, h*.85), (0, h)], [mix(dk, '#08365a', .5), mix(dk, '#08365a', .35), dk, mix(dk, lt, .4), mix(dk, lt, .75), lt, lt], 20, PLAIN, 75, 9, .17, turn=y, cap=False)
+    keep('pine', c, r=.68, h=2.05)
     c = Clay(); c.lathe(0, 0, 0, [(.13, 0), (.09, .1), (.09, .5)], '#8a4f36', 7); dk, lt = '#37b52c', '#8cf04a'
     for x, y, z, r in ((0, .85, 0, .42), (-.24, .7, .12, .3), (.26, .74, .06, .32), (.04, .72, -.24, .32), (.02, 1.12, .02, .28), (.06, .68, .26, .28)): c.lathe(x, y, z, [(r*math.sin(math.pi*t), -r*math.cos(math.pi*t)) for t in np.linspace(0, 1, 7)], [mix(dk, lt, q) for q in (0, .05, .25, .5, .8, 1, 1)], 9, PLAIN, 80, cap=False)
     keep('tree', c, r=.45, h=1.35)
@@ -263,7 +267,7 @@ def greens():
 greens()
 # ---- street things
 def street():
-    B, BL = '#3f8cc4', '#7cc4f2'; c = Clay(); c.lathe(0, 0, 0, [(.135, 0), (.135, .06), (.095, .1), (.065, .14), (.052, .74), (.085, .78), (.085, .84), (.052, .87)], [B, '#4c9ad0', '#4c9ad0', '#5aa8dc', BL, BL, BL, BL], 8); c.tube([(0, .84, 0), (0, .97, .02), (0, 1.08, .1), (0, 1.13, .24)], .048, '#7cc4f2', 7); c.box(0, 1.03, .39, .22, .14, .33, '#8ed0f8', .042, skip=(), top=(.75, .9)); c.box(0, 1.0, .39, .17, .045, .27, '#fff6c8', .018, GLOW, skip=()); keep('lamp', c, r=.135, h=1.2)
+    B, BL = '#3f8cc4', '#7cc4f2'; c = Clay(); c.lathe(0, 0, 0, [(.135, 0), (.135, .06), (.095, .1), (.065, .14), (.052, .7), (.085, .74), (.085, .8), (.052, .83)], [B, '#4c9ad0', '#4c9ad0', '#5aa8dc', BL, BL, BL, BL], 8); c.tube([(0, .8, 0), (0, .9, .02), (0, .98, .08), (0, 1.0, .18)], .05, '#7cc4f2', 7); c.box(0, .92, .32, .19, .12, .28, '#8ed0f8', .038, skip=(), top=(.75, .9)); c.box(0, .89, .32, .15, .045, .23, '#fff6c8', .018, GLOW, skip=()); keep('lamp', c, r=.135, h=1.05)
     c = Clay(); c.lathe(0, 0, 0, [(.1, 0), (.1, .045), (.072, .09)], '#e01820', 8); c.lathe(0, .1, 0, [(.068, 0), (.065, .09)], '#f02028', 8, cap=False); c.lathe(0, .19, 0, [(.065, 0), (.062, .1)], '#fff4f4', 8, cap=False); c.lathe(0, .29, 0, [(.062, 0), (.061, .06), (.07, .07), (.07, .125), (.042, .16)], ['#f02028', '#f02028', '#ff3a3a', '#ff4a46', '#ff5a50'], 8); keep('post', c, r=.1, h=.46)
     c = Clay(); c.box(0, 0, 0, .26, .04, .26, '#e8402a', .015); c.lathe(0, .04, 0, [(.1, 0), (.075, .08)], '#f0301e', 7, cap=False); c.lathe(0, .12, 0, [(.075, 0), (.055, .06)], '#fff4f0', 7, cap=False); c.lathe(0, .18, 0, [(.055, 0), (.025, .1)], '#f0301e', 7); keep('cone', c, r=.13, h=.28)
     c = Clay(); c.lathe(0, 0, 0, [(.235, 0), (.235, .025), (.2, .035), (.195, .03), (0, .03)], ['#8fb8ec', '#a8ccf6', '#a8ccf6', '#5a80da', '#5a80da'], 18, cap=False); [c.box(-.14+.07*i, .027, 0, .021, .009, .3 if 0 < i < 4 else .21, '#86a8f0', .004) for i in range(5)]; keep('grate', c, r=.22, h=.05)
@@ -290,14 +294,27 @@ def street():
     c = Clay()
     for x, y in ((-.15, .1), (.05, .1), (.25, .1), (-.05, .27), (.15, .27)): c.push(x, y, -.45, rx=math.pi/2); c.lathe(0, 0, 0, [(.095, 0), (.095, .9)], '#b9c6dc', 8, cap=False); c.lathe(0, 0, 0, [(.0, .88), (.07, .88), (.095, .9)], '#6a7898', 8, cap=False); c.pop()
     c.box(0, .0, -.2, .7, .03, .06, '#e8b070', .008); c.box(0, 0, .25, .7, .03, .06, '#e8b070', .008); keep('pipes', c, r=.38, h=.36, w=.7, d=.9)
-    # billboard: two fat legs, a screen with a shoe
+    # the lower one, with a shoe
     c = Clay(); K = '#565378'
     for sx in (-1, 1): c.lathe(sx*.62, 0, 0, [(.24, 0), (.24, .14), (.13, .24), (.12, 1.5), (.2, 1.6), (.2, 1.76), (.12, 1.84), (.12, 2.0)], [K, '#66628c', K, K, '#66628c', '#6e6a96', K, K], 9)
     c.box(0, 1.95, 0, 2.05, .16, .5, '#6a6692', .05, skip=()); c.box(0, 2.08, 0, 1.95, 1.05, .18, '#5c5884', .05, skip=()); c.quad([(-.88, 2.16, .095), (.88, 2.16, .095), (.88, 3.05, .095), (-.88, 3.05, .095)], np.array([rgb('#1aa6a0'), rgb('#15909c'), rgb('#36d4b8'), rgb('#2cc4b4')]), GLOW); c.quad([(.88, 2.16, -.095), (-.88, 2.16, -.095), (-.88, 3.05, -.095), (.88, 3.05, -.095)], '#4e4a72')
     z = .1; sh = [(-.62, 2.36), (.62, 2.36), (.66, 2.5), (.3, 2.58), (.08, 2.76), (-.1, 2.9), (-.3, 2.8), (-.46, 2.86), (-.62, 2.78)]; c.quad([(x, y, z) for x, y in [(-.62, 2.44), (.64, 2.44), (.6, 2.54), (.3, 2.6), (.06, 2.78), (-.1, 2.9), (-.3, 2.78), (-.5, 2.86), (-.62, 2.72)]], np.array([rgb(k) for k in ('#8a3ad0', '#f05a3a', '#ff8a30', '#ffb030', '#ffd23a', '#ff7a3a', '#e84a70', '#a040c8', '#7a3ad8')]), GLOW); c.quad([(-.66, 2.34, z+.002), (.68, 2.34, z+.002), (.66, 2.45, z+.002), (-.64, 2.45, z+.002)], '#fff8f0', GLOW)
     for i in range(4): x = -.02+.1*i; c.quad([(x-.1, 2.72-.05*i, z+.004), (x+.04, 2.78-.05*i, z+.004), (x+.04, 2.81-.05*i, z+.004), (x-.1, 2.75-.05*i, z+.004)], '#ffffff', GLOW)
     for sx in (-.5, .5): c.tube([(sx, 3.1, -.02), (sx, 3.25, .1), (sx, 3.2, .3)], .03, '#8a86b0', 5); c.box(sx, 3.12, .32, .16, .09, .12, '#e8e6f4', .02, skip=())
-    keep('board', c, r=.8, h=3.2, w=2.0, d=.5)
+    keep('shoe', c, r=.8, h=3.2, w=2.0, d=.5)
+    # billboard: two fat legs under a picture of houses. It stands as one thing and falls as three
+    K = '#565378'
+    def leg(c, x):
+        c.lathe(x, 0, 0, [(.24, 0), (.24, .12), (.13, .22), (.12, 1.2), (.2, 1.28), (.2, 1.42), (.16, 1.46), (.19, 1.5), (.19, 1.6), (.12, 1.68), (.12, 2.5), (.2, 2.58), (.2, 2.7)], [K, '#66628c', K, K, '#66628c', '#6e6a96', K, '#66628c', '#6e6a96', K, K, '#66628c', '#6e6a96'], 9)
+    def panel(c, y):
+        c.box(0, y, 0, 2.3, .16, .5, '#6a6692', .05, skip=()); c.box(0, y+.13, 0, 2.2, 1.35, .18, '#5c5884', .05, skip=()); z = .096; F = lambda P, k, dz=0: c.quad([(u, y+.23+v, z+dz) for u, v in P], k, GLOW)
+        F([(-1, 0), (1, 0), (1, 1.15), (-1, 1.15)], '#f3e2cf'); F([(-1, 0), (1, 0), (1, .2), (-1, .2)], '#e0593a', .003); F([(-1, .2), (1, .2), (1, .27), (-1, .27)], '#fff8f0', .003)
+        for u, w, h in ((-.62, .46, .3), (.02, .6, .42), (.64, .44, .28)):
+            F([(u-w/2, .27), (u+w/2, .27), (u+w/2, .27+h), (u-w/2, .27+h)], '#4f78c4', .004); F([(u-w*.62, .25+h), (u+w*.62, .25+h), (u, .27+h+w*.5)], '#35589e', .005); F([(u-w*.12, .27), (u+w*.12, .27), (u+w*.12, .27+h*.55), (u-w*.12, .27+h*.55)], '#f3e2cf', .006)
+        c.quad([(1, y+.23, -z), (-1, y+.23, -z), (-1, y+1.38, -z), (1, y+1.38, -z)], '#4e4a72')
+        for sx in (-.55, .55): c.tube([(sx, y+1.45, -.02), (sx, y+1.6, .1), (sx, y+1.55, .3)], .03, '#8a86b0', 5); c.box(sx, y+1.47, .32, .16, .09, .12, '#e8e6f4', .02, skip=())
+    c = Clay(); leg(c, -.62); leg(c, .62); panel(c, 2.68); keep('board', c, r=.8, h=4.2, w=2.2, d=.5)
+    c = Clay(); leg(c, 0); keep('leg', c, r=.24, h=2.7, w=.45, d=.45); c = Clay(); panel(c, 0); keep('panel', c, r=1.1, h=1.5, w=2.2, d=.45)
     c = Clay(); [c.box(-.5+.5*i, 0, 0, .07, .5, .07, '#c6d6ea', .015) for i in range(2)]; [c.box(-.25, .12+.22*i, 0, .5, .05, .035, '#9fb6d4', .01, skip=()) for i in range(2)]; [c.box(-.4+.1*i, .1, 0, .025, .32, .02, '#b4c8e2', .006) for i in range(4)]; keep('fence', c, r=.2, h=.5, w=.5, d=.07)
     c = Clay(); c.box(0, 0, 0, 1.0, .5, .2, '#ffe3c0', .03, shade=('#eec6a4', '#ffeed2')); c.box(0, .46, 0, 1.0, .1, .28, '#fff0d8', .03, skip=()); c.box(-.5, 0, 0, .28, .66, .32, '#ffe9cc', .04); c.box(.06, .12, .1, .5, .05, .02, '#e0b492', .006); c.box(-.1, .28, .1, .4, .05, .02, '#e0b492', .006); keep('wall', c, r=.4, h=.6, w=1.0, d=.3)
     # one piece of track, half a stall long in x
@@ -306,7 +323,7 @@ def street():
     # the red magnet that floats over the town: it pulls things in
     n = 12; R0, R1 = .62, .36; pts = [(-math.cos(math.pi*i/n), -math.sin(math.pi*i/n)) for i in range(n+1)]; t = .17
     def leg(x, y0, y1, k): c.box(x, y0, 0, R0-R1, y1-y0, 2*t, k, .05, skip=())
-    ring = [[(p[0]*R0, .75+p[1]*R0, -t), (p[0]*R0, .75+p[1]*R0, t), (p[0]*R1, .75+p[1]*R1, t), (p[0]*R1, .75+p[1]*R1, -t)] for p in pts]; c.loft(ring, '#f01c1c', PLAIN, 45); m_ = (R0+R1)/2; [leg(s_*m_, .74, 1.05, '#f01c1c') for s_ in (-1, 1)]; [leg(s_*m_, 1.03, 1.36, '#ffffff') for s_ in (-1, 1)]; keep('magnet', c, r=.6, h=1.4)
+    ring = [[(p[0]*R0, .75+p[1]*R0, -t), (p[0]*R0, .75+p[1]*R0, t), (p[0]*R1, .75+p[1]*R1, t), (p[0]*R1, .75+p[1]*R1, -t)] for p in pts]; c.loft([r[::-1] for r in ring], '#f01c1c', PLAIN, 45); m_ = (R0+R1)/2; [leg(s_*m_, .74, 1.05, '#f01c1c') for s_ in (-1, 1)]; [leg(s_*m_, 1.03, 1.36, '#ffffff') for s_ in (-1, 1)]; keep('magnet', c, r=.6, h=1.4)
 street()
 # ---- cars. The nose points to +z
 def sect(z, w, y0, y1, k=10, sq=.55):
@@ -339,7 +356,7 @@ def bags(c):
     for sx in (-1, 1): c.tube([(sx*.2, .67, -.5), (sx*.2, .7, -.45), (sx*.2, .7, .1), (sx*.2, .67, .15)], .015, '#3c4458', 5)
     c.box(-.02, .69, -.3, .46, .17, .24, '#f0874a', .05, skip=()); c.box(.03, .69, -.02, .4, .15, .24, '#e0743e', .05, skip=()); c.box(-.02, .7, -.3, .07, .18, .25, '#b9522c', .02, skip=()); c.box(.1, .7, -.02, .05, .16, .25, '#b9522c', .02, skip=())
 car('wagon', WAG, (-.76, .38, -.66, .14, .68, .54, .42, .68), extra=bags)
-car('jeep', WAG, (-.34, .34, -.26, .16, .68, .58, .42, .7), extra=lambda c: (c.box(0, .42, -.56, .62, .05, .38, '#5a3a2a', .02), [c.box(sx*.3, .42, -.55, .07, .14, .42, '#ffffff', .03, PAINT) for sx in (-1, 1)], c.box(0, .42, -.76, .62, .14, .06, '#ffffff', .02, PAINT), c.box(0, .7, -.06, .5, .03, .26, '#7a5030', .01)))
+car('jeep', WAG, (-.74, .36, -.66, .14, .68, .56, .42, .7), extra=lambda c: ([c.box(sx, .7, -.26, .07, .045, .7, '#a4561c', .015) for sx in (-.17, 0, .17)], c.box(0, .3, -.82, .24, .24, .08, '#4a3a3a', .03)))
 car('taxi', SED, (-.52, .36, -.3, .1, .66, .5, .39, .64), PLAIN, '#ffc21e', extra=lambda c: (c.box(0, .65, -.1, .26, .1, .12, '#fff8e0', .02), [c.box(sx*.373, .25, -.2+.12*i, .012, .06, .06, '#2a2838', .003, skip=()) for sx in (-1, 1) for i in range(6)]))
 car('police', SED, (-.52, .36, -.3, .1, .66, .5, .39, .64), PLAIN, '#f2f4fc', extra=lambda c: (c.box(-.1, .65, -.1, .16, .08, .1, '#ff3040', .02, GLOW), c.box(.1, .65, -.1, .16, .08, .1, '#3060ff', .02, GLOW), c.box(0, .395, .56, .66, .02, .3, '#3a3e68', .008), [c.box(sx*.373, .16, -.02, .012, .18, .5, '#3a3e68', .003, skip=()) for sx in (-1, 1)]))
 def van(k, col, strip, light):
@@ -363,7 +380,7 @@ def lorry():
 lorry()
 def train():
     L = 3.6; c = Clay(); c.loft([[(x, y, z*1.0) for x, y, _ in sect(0, 1.1, .22, 1.3, 14, .36)] for z in (-L/2, L/2)], '#ee3a30', PLAIN, 40)
-    top = [(-.5, 1.12), (-.47, 1.27), (-.36, 1.38), (-.18, 1.43), (.18, 1.43), (.36, 1.38), (.47, 1.27), (.5, 1.12)]; c.loft([[(x*1.08, y, -L/2+.0) for x, y in top][::-1], [(x*1.08, y, L/2) for x, y in top][::-1]][::-1], '#f4f2fb', PLAIN, 50)
+    top = [(-.5, 1.12), (-.47, 1.27), (-.36, 1.38), (-.18, 1.43), (.18, 1.43), (.36, 1.38), (.47, 1.27), (.5, 1.12)]; c.loft([[(x*1.08, y, -L/2+.0) for x, y in top][::-1], [(x*1.08, y, L/2) for x, y in top][::-1]], '#f4f2fb', PLAIN, 50)
     for z in (-1.0, .1, 1.1): c.box(0, 1.41, z, .34, .05, .42, '#3b3a54', .02)
     g = np.array([rgb('#4a8a9a'), rgb('#4a8a9a'), rgb('#8fd0cc'), rgb('#7cc0c0')])
     for sx in (-1, 1):
@@ -407,6 +424,6 @@ if __name__ == '__main__':
         P, N, C, F = c.mesh(); ar = []
         for o, y in AROUND.get(k, ()): q = o.mesh()[0].copy(); q[:, 1] += y; ar.append(q)
         high = k.endswith(('_m', '_t', '_2', '_3', '_1')) or k in ('ball', 'magnet', 'column'); man_ = k in ('boss', 'lad', 'girl', 'suit'); big = k.split('_')[0] in ('tower', 'round', 'crown')
-        A = bake(P, N, ar, floor=not high, reach=.25 if man_ else 2. if big else 1.1, n=24 if len(P) > 9000 else 40); A = 1-(1-A)*(1.0 if not man_ else .8)
+        A = bake(P, N, ar, floor=not high, reach=.25 if man_ else 2. if big else 1.1, n=24 if len(P) > 9000 else 40); A = 1-(1-A)*(1.0 if not man_ else .8); A = np.where(F == SKY, .58+.42*A, A); F = np.where(F == SKY, PLAIN, F); q = BRIGHT.get(k.split('_')[0], 0); A = q+(1-q)*A
         done[k] = (P, N, C, F, A, extra)
     pack(done, out); print('%.0f s' % (time.time()-t0))
