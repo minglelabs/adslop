@@ -467,7 +467,7 @@ const ALL=slots.slice();for(let i=slots.length-1;i>0;i--){const j=Math.floor(Mat
 // a link can choose the game that comes first: /?g=king, /?g=snow or /?g=cannon.3
 {const g=SHARED?.v||q.get('g'),v=slots.findIndex(s=>g===s.v),i=!g?0:v>=0?v:slots.findIndex(s=>g===s.mode||g===s.k);if(i>0)slots.unshift(...slots.splice(i,1))}
 // each ad's game: how many levels it has, and the seconds nobody can beat one in (ranks.js takes nothing faster). The wool games and the car park go on for ever: they count as finished after their own boards
-const LEVELS={"castle":[1,35],"ice":[1,40],"gorge":[1,18],"king":[3,10],"gear":[3,25],"gold":[1,16],"pour":[3,14],"hedge":[1,22],"hill":[2,12],"rift":[1,28],"carjam":[3,25],"burg":[1,18],"cart":[3,9],"pier":[1,18],"sea":[2,10],"watch":[1,22],"net":[1,40],"skull":[1,32],"army":[3,3],"keg":[1,14],"wool":[2,35],"cliff":[1,25],"bridge":[1,25],"fork":[1,14],"horde":[1,40],"sand":[1,25],"pumpkin":[3,8],"snow":[1,25],"wheat":[1,28]};
+const LEVELS={"castle":[1,35],"ice":[1,40],"gorge":[1,18],"king":[3,10],"gear":[3,25],"gold":[1,16],"pour":[3,14],"hedge":[1,22],"hill":[2,12],"rift":[1,28],"carjam":[3,25],"burg":[1,18],"cart":[3,9],"pier":[1,18],"sea":[2,10],"watch":[1,22],"net":[1,40],"skull":[1,32],"army":[3,3],"keg":[1,14],"wool":[2,35],"cliff":[1,25],"bridge":[1,25],"fork":[1,14],"horde":[1,40],"sand":[1,25],"pumpkin":[3,8],"snow":[1,25],"wheat":[1,20]};
 slots.push({v:'ask',name:tr('lost')});
 // the first moment of each game in three shapes, shown until the game itself is there: a tall phone, a phone with the browser's bars, a wide window
 // the slots whose ad video this server has (data/ads/feed; server.js fills the list in). The ad is what the feed shows; a slot without one shows its game playing by itself
