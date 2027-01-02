@@ -6140,7 +6140,7 @@ function frame(dt){const g=game;clock+=dt;
  for(const d of g.dead)if(d.fly){const x=d.x-d.cx,z=d.z-d.cz,l=Math.hypot(x,z)||1;d.dx=x/l;d.dz=z/l;d.hard=true;d.keep=.04}M.fallen(g.dead);M.end(dt);lay_();
  for(const q of LAVA)if(q.t<q.T){q.t+=dt;const u=q.t/q.T;q.m.visible=u<1;q.m.scale.setScalar(q.r*(.55+.45*Math.min(1,q.t/.10)));q.m.material.opacity=Math.min(1,(1-u)*1.6)}
  for(const q of RINGS)if(q.t<q.T){q.t+=dt;const u=Math.min(1,q.t/q.T);q.m.visible=u<1;q.m.scale.setScalar(q.r*(.35+.65*(1-(1-u)**2)));q.m.material.opacity=(1-u)*.95}
- redU.k.value=Math.max(0,redU.k.value-dt*1.5);red.visible=redU.k.value>.01;
+ redU.k.value=Math.max(0,redU.k.value-dt*2.7);red.visible=redU.k.value>.01;
  if(wave.visible){const t=g.t-g.opened;wave.material.uniforms.t.value=clock;wave.material.uniforms.k.value=clamp(t*4,0,1)*clamp((7-t)*.6,0,1)}
  planks.step(dt);straw.step(dt);scraps.step(dt);fx.step(dt);
  const dr=g.lost[0]-lostR,db=g.lost[1]-lostB;lostR=g.lost[0];lostB=g.lost[1];if(playing&&dr+db>0&&(fightT-=dt)<=0){fightT=rnd(.05,.12);play('thud',Math.min(.16,.05+.015*(dr+db)),rnd(.8,1.5))}
