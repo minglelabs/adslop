@@ -66,7 +66,7 @@ def house(k, wall, band, base, rim, top, kind, trim=None, shop=None, glasses=GLA
     if kind == 'shop':                                           # a tall sign down one side
         m.box(W/2+.1, .28, .62, .1, .3, .3, '#5d8ec0', .05); m.box(W/2+.16, .0, -.25, .16, FL, .62, '#f2a04c', .05, skip=('y-', 'y+')); m.box(W/2+.245, .0, -.25, .02, FL, .5, '#f7b766', .01, skip=('y-', 'y+'))
         for v, z_, t_ in ((.2, -.25, .36), (.5, -.37, .1), (.5, -.13, .1), (.84, -.25, .36)): m.box(W/2+.262, v, z_, .02, .14 if t_ > .2 else .3, t_, '#e0483c', .01)
-    lid(m, 0, W-.04, W-.04, '#c9a07a', False); lid(m, FL, W-.04, W-.04, '#b08a78', True)
+    lid(m, 0, W-.04, W-.04, '#c9a07a', False); lid(m, FL+.008, W-.04, W-.04, '#b08a78', True)
     r = Clay(); lid(r, 0, W-.04, W-.04, '#c9a07a', False)
     if kind == 'step':                                           # a stepped hat
         r.box(0, -.06, 0, W+.18, .26, W+.18, mix(rim, '#3050a0', .25), .06, skip=()); r.box(0, .2, 0, W+.06, .42, W+.06, rim, .07, top=(.74, .74), shade=(mix(rim, '#3a50b0', .2), mix(rim, '#ffffff', .18))); r.box(0, .6, 0, 1.0, .2, 1.0, mix(rim, '#ffffff', .2), .05, top=(.9, .9)); r.box(0, .78, 0, .56, .15, .56, mix(rim, '#ffffff', .42), .04)
@@ -99,7 +99,7 @@ def tank():
                 x, z = on(f, u, w, d); window(m, x, v, z, .3, .48, f, '#ffdba6', .08, .07, ('#4f8fd0', '#86bdf0'))
                 if f == 'z': m.lathe(x, v+.48, z+.035, [(.23, -.035), (.23, .035)], '#ffdba6', 10, sz=.2)
     for sx in (-1, 1): m.box(sx*(w/2-.04), 0, d/2-.04, .18, h, .18, '#e57f50', .05, skip=('y-', 'y+')); m.box(sx*(w/2-.04), 0, -d/2+.04, .18, h, .18, '#e57f50', .05, skip=('y-', 'y+'))
-    lid(m, 0, w-.1, d-.1, '#c9a07a', False); lid(m, h, w-.1, d-.1, '#b08a78', True)
+    lid(m, 0, w-.1, d-.1, '#c9a07a', False); lid(m, h+.008, w-.1, d-.1, '#b08a78', True)
     r = Clay(); lid(r, 0, w-.1, d-.1, '#c9a07a', False); t = .22
     for sx in (-1, 1): r.box(sx*(w/2-.02), -.05, 0, t, .46, d+.18, '#f0aa78', .07, skip=()); r.box(0, -.05, sx*(d/2-.02), w+.18, .46, t, '#f0aa78', .07, skip=())
     lid(r, .1, w-.2, d-.2, '#2f6796', True)
@@ -119,7 +119,7 @@ def office(k, w, wall, rim, top, base, panes, hat, nw=4, fl=1.05, door='#4a3850'
     m = Clay(); walls(m, 0, fl, w, w, mix(wall, '#7a5a9a', .1), mix(wall, '#ffffff', .03), cuts=(0, .5, 1))
     for f in ('z', 'x', 'z-', 'x-'):
         for i, u in enumerate(np.linspace(-w*.36, w*.36, nw)): x, z = on(f, u, w, w); window(m, x, .24, z, w*.115, .55, f, mix(wall, '#50304a', .18), .045, .025, panes)
-    lid(m, 0, w-.1, w-.1, '#c9a07a', False); lid(m, fl, w-.1, w-.1, '#b08a78', True)
+    lid(m, 0, w-.1, w-.1, '#c9a07a', False); lid(m, fl+.008, w-.1, w-.1, '#b08a78', True)
     r = Clay(); t = .24; lid(r, 0, w-.1, w-.1, '#c9a07a', False)
     for sx in (-1, 1): r.box(sx*(w/2), -.08, 0, t, .5, w+.24, rim, .07, skip=()); r.box(0, -.08, sx*(w/2), w+.24, .5, t, rim, .07, skip=())
     lid(r, .1, w-.16, w-.16, top, True); r.box(-.1, .1, -.2, 1.2, .62, 1.1, hat, .06, top=(.96, .96)); r.box(-.1, .72, -.2, .5, .06, .5, mix(hat, '#ffffff', .4), .03)
@@ -163,7 +163,7 @@ def tower():
         for sz in (-1, 1): m.box(sx*(a-.02), 0, sz*(a-.02), .14, h, .14, '#8d90e2', .04, skip=('y-', 'y+'))
     for f in ('z', 'x', 'z-', 'x-'):
         for i in range(1, n): u = -a+2*a*i/n; x, z = on(f, u, 2*a, 2*a); m.box(x, 0, z, .035, h, .035, '#2f5fc0', .01, skip=('y-', 'y+'))
-    m.box(0, h-.22, 0, w+.14, .26, w+.14, '#7d86d2', .06, skip=()); lid(m, 0, w-.1, w-.1, '#3560b4', False); lid(m, h, w-.1, w-.1, '#8480c0', True)
+    m.box(0, h-.22, 0, w+.14, .26, w+.14, '#7d86d2', .06, skip=()); lid(m, 0, w-.1, w-.1, '#3560b4', False); lid(m, h+.008, w-.1, w-.1, '#8480c0', True)
     r = Clay(); lid(r, 0, w-.1, w-.1, '#3560b4', False)
     for sx in (-1, 1): r.box(sx*(w/2), -.06, 0, .26, .5, w+.26, '#68659a', .06, skip=()); r.box(0, -.06, sx*(w/2), w+.26, .5, .26, '#68659a', .06, skip=())
     lid(r, .12, w-.2, w-.2, '#8a84c8', True); r.box(-.35, .12, -.5, 1.9, .95, 1.5, '#e0757e', .05, top=(1, 1)); r.box(-.35, 1.05, -.5, 1.96, .1, 1.56, '#f09aa0', .03); r.box(-.1, .12, .27, .4, .7, .04, '#1f5660', .01)
