@@ -63,7 +63,7 @@ def hull(c, P, col, f=MATT, bev=.06, smooth=20, tint=None):
 # ---- fence
 def log(k, r, h, side, top, rim, n=12):
     c = Clay(); c.lathe(0, 0, 0, [(r*1.02, 0), (r, h*.3), (r, h-.05)], [mix(side, '#7c3a22', .42), side, mix(side, '#ffb070', .12)], n, cap=False); c.lathe(0, 0, 0, [(r, h-.05), (r*.96, h-.012), (r*.86, h), (.0001, h)], [rim, rim, top, mix(top, '#ffffff', .12)], n, smooth=40, cap=False); keep(k, c, reach=.7, r=r, h=h)
-log('log', .222, 1.36, '#d9793f', '#fbd79b', '#f0bb78'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .222, 1.3, '#d8bcae', '#f6e2c6', '#ead0b4', 10)
+log('log', .2, 1.36, '#e08a54', '#fddb9f', '#f7cb8c'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .2, 1.32, '#d8bcae', '#f6e2c6', '#ead0b4', 10)
 # ---- a counter and its till
 def counter():
     c = Clay(); o, d = '#f58443', '#a84a35'
@@ -111,7 +111,7 @@ def bill():
 bill()
 # ---- the machine, small and big
 def jar():
-    c = Clay(); c.lathe(0, 0, 0, [(.9, 0), (.92, .05), (.92, .13), (.87, .19), (.74, .2), (.72, .17), (.0001, .17)], ['#5d80ab', '#6a90bd', '#7fa8d4', '#a9cbee', '#a9cbee', '#8fb7de', '#a8d4f3'], 40, smooth=60, cap=False); keep('jarfoot', c, reach=.8)
+    c = Clay(); c.lathe(0, 0, 0, [(.79, 0), (.82, .05), (.82, .25), (.77, .31), (.66, .32), (.63, .27), (.0001, .27)], ['#51648c', '#6074a2', '#7f9ccc', '#b9d5f3', '#b9d5f3', '#94b8df', '#b2d8f6'], 40, smooth=60, cap=False); keep('jarfoot', c, reach=.8)
     c = Clay(); b, l = '#28a6ec', '#7fd4ff'
     c.lathe(0, 1.02, 0, [(.0001, .0), (.3, .04), (.44, .16), (.5, .32), (.47, .44), (.36, .52)], [mix(b, '#ffffff', .45), mix(b, '#ffffff', .5), mix(b, '#ffffff', .4), mix(b, '#ffffff', .25), b, b], 28, SHINE, 60, cap=False)
     c.push(0, 1.5, 0, rx=-pi/2); prism(c, cog(6, .36, .5, .42), .13, b, SHINE, .05); c.pop(); c.lathe(0, 1.55, 0, [(.33, 0), (.33, .06), (.28, .09), (.0001, .09)], ['#1c6fb2', '#1c6fb2', '#8793ad', '#8793ad'], 24, smooth=40, cap=False); ring(c, 0, 1.6, 0, .3, .05, '#3a4564', 28, 8, SHINE)
@@ -132,9 +132,9 @@ def ball():
 jar(); ball()
 # ---- the furnace
 def furnace():
-    c = Clay(); b, l, o, y = '#3f93f2', '#8cc4ff', '#ff6a3a', '#ffcf3a'
+    c = Clay(); b, l, o, y = '#3f93f2', '#8cc4ff', '#ff7c46', '#ffd84a'
     c.lathe(0, 0, 0, [(1.28, 0), (1.3, .06), (1.28, .13), (1.14, .17), (1.05, .16)], [mix(b, '#1a4fa8', .5), b, l, l, b], 48, smooth=60, cap=False); ring(c, 0, .17, 0, 1.02, .07, y, 48, 8)
-    c.lathe(0, 0, 0, [(1.0, .14), (.9, .55), (.78, 1.05), (.7, 1.5), (.68, 1.6)], [mix(o, '#d83820', .5), o, mix(o, '#ff9a50', .25), mix(o, '#ff9a50', .5), '#ff9a50'], 44, smooth=70, cap=False); ring(c, 0, 1.6, 0, .7, .075, y, 44, 8)
+    c.lathe(0, 0, 0, [(1.0, .14), (.9, .55), (.78, 1.05), (.7, 1.5), (.68, 1.6)], [mix(o, '#e84a24', .4), o, mix(o, '#ff9a50', .25), mix(o, '#ff9a50', .5), '#ff9a50'], 44, smooth=70, cap=False); ring(c, 0, 1.6, 0, .7, .075, y, 44, 8)
     c.lathe(0, 0, 0, [(.7, 1.62), (.8, 1.68), (.88, 1.8)], [mix(b, '#1a4fa8', .4), b, b], 44, smooth=70, cap=False); ring(c, 0, 1.98, 0, .86, .2, b, 48, 12, MATT, .95); ring(c, 0, 2.0, 0, .86, .155, l, 48, 8, MATT, 1.25); c.lathe(0, 0, 0, [(.72, 2.0), (.68, 1.86), (.0001, 1.84)][::1], ['#e2521c', '#ff8a1e', '#ffb02a'], 40, GLOW, 70, cap=False)
     for a, r_ in ((-pi/2, .97),): c.push(math.sin(a)*r_, .62, math.cos(a)*r_, ry=a, rx=pi/2); c.lathe(0, -.1, 0, [(.2, 0), (.2, .14), (.17, .2), (.0001, .21)], ['#ffb9a0', '#ffb9a0', '#ffe0d0', '#ffe0d0'], 18, smooth=50, cap=False); c.pop()
     c.push(0, .55, .88, rx=pi/2-.15); c.lathe(0, -.05, 0, [(.24, 0), (.24, .1), (.2, .15), (.0001, .15)], ['#ffb48a', '#ffb48a', '#ff8f66', '#ff8f66'], 20, smooth=40, cap=False); c.pop(); c.push(0, .55, 1.03, rx=-.15); prism(c, [(math.cos(t)*.13, math.sin(t)*.13) for t in np.linspace(0, 2*pi, 14, endpoint=False)], .05, '#ffd9c4'); c.pop()
