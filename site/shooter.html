@@ -2153,7 +2153,7 @@ class Wheat{
   if(!this.left[g][c]){this.busyc[g][c]=0;for(const o of this.runs)if(o.c===c&&o.s===g&&o.x<0){o.c=-1;o.hit=0}if(!this.open[g]){this.open[g]=1;this.ev.push({k:'open',g,x:this.colx(g,c),z})}}}
  part(g){let n=0,all=0;this.left[g].forEach((v,c)=>{n+=v;all+=g?DEEP2[c]:DEEP});return 1-n/all}
  // the reds who got down the lane run at the cannon; when they have hacked at it for a while it blows up
- storm(dt){const L=this.loose;let at=false;for(let i=L.length-1;i>=0;i--){const m=L[i];const gx=this.gun?this.x:m.x*1.4+(m.j-.5)*3,gz=this.gun?.02:4,dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz)||1;if(this.gun&&d<.46+m.j*.1){m.busy=true;at=true;continue}m.busy=false;m.x+=dx/d*VL*dt;m.z+=dz/d*VL*dt;if(m.z>3.4)L.splice(i,1)}
+ storm(dt){const L=this.loose;let at=false;for(let i=L.length-1;i>=0;i--){const m=L[i];const gx=this.gun?this.x:clamp(m.x*1.2+(m.j-.5)*2,-2.1,2.1),gz=this.gun?.02:4,dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz)||1;if(this.gun&&d<.46+m.j*.1){m.busy=true;at=true;continue}m.busy=false;m.x+=dx/d*VL*dt;m.z+=dz/d*VL*dt;if(m.z>3.4)L.splice(i,1)}
   if(L.length<500)for(let i=0;i<L.length;i++){const a=L[i];for(let k=i+1;k<L.length;k++){const b=L[k],dx=b.x-a.x;if(dx>.17||dx<-.17)continue;const dz=b.z-a.z;if(dz>.17||dz<-.17)continue;const q=dx*dx+dz*dz;if(q>=.0289||q<1e-9)continue;const l=Math.sqrt(q),h=(.17-l)/l*.4;a.x-=dx*h;b.x+=dx*h}}
   this.hurt=at;if(at&&this.state==='play'){if(!this.bite)this.ev.push({k:'hack'});if((this.bite+=dt)>BITE)this.lose(.7)}else if(!at)this.bite=Math.max(0,this.bite-dt*.5)}
  lose(t){this.gun=0;this.state='lost';this.end=t;this.ev.push({k:'bang',x:this.x,z:0});this.ev.push({k:'lost'})}
@@ -5998,7 +5998,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x040a18);
 const EY=16.5,EZ=20.41,LOOKZ=-4.053,HW=.1706,HH=.2133,camera=new THREE.PerspectiveCamera();lens(camera,6,140);
 const CUTS={tall:[-.22,.22,-.37,.37],wide:[-.56,.56,-.246,.285]};let asp=innerWidth/innerHeight;
 const resize=a=>{asp=a;let x=HW,y=x/a;if(y>.362){y=.362;x=y*a}else if(y<HH){x=Math.min(HH*a,.54);y=x/a}camera.win=[-x,x,-y-.0045,y-.0045];G.use(a)};
-const G=land(scene,'ring',{eye:[0,EY,EZ],at:[0,0,LOOKZ],cuts:CUTS,shade:[.56,.57,.68],solids:[[-.07,.07,-.1,.30,-3.86,-1.75],[-.48,.48,-.1,.55,-5.45,-4.55]]});
+const G=land(scene,'ring',{eye:[0,EY,EZ],at:[0,0,LOOKZ],cuts:CUTS,shade:[.56,.57,.68],solids:[[-.07,.07,-.1,.30,-3.86,-1.75]],mesh:new THREE.SphereGeometry(.52,28,12,0,TAU,0,Math.PI/2).scale(1,1.02,1).translate(0,0,-5)});
 sunLamp(scene,{z:-5,r:13});
 /* ---- the boards, each between two brown posts from one point of the ground to another ---- */
 const wood=new THREE.MeshPhongMaterial({color:0x7d4a2e,specular:0x3a2c22,shininess:18});
