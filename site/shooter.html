@@ -2086,7 +2086,7 @@ class Wheat{
   this.at=new Int32Array(N).fill(-1);this.free=[];for(let i=M-1;i>=0;i--)this.free.push(i);this.top=0;this.count=[0,0,0];
   this.dist=new Int32Array(N);this.q=new Int32Array(N);this.mark=new Int32Array(N);this.tick=0;
   this.x=1.08;this.tx=this.x;this.gun=1;this.cool=FIRST;this.runs=[];this.loose=[];this.lost=[0,0,0];this.bite=0;this.boss=null;this.downs=0;this.felled=0;this.opened=0;this.gate=true;
-  this.left=[Uint8Array.from({length:COLS[0]},(_,c)=>c<3?DEEP:DEEP-1),Uint8Array.from(DEEP2)];this.busyc=this.left.map((L,g)=>new Uint8Array(COLS[g]));this.open=[0,0];this.owe=[[],[],0];this.line=8.7;
+  this.left=[Uint8Array.from({length:COLS[0]},(_,c)=>c<5?DEEP:DEEP-1),Uint8Array.from(DEEP2)];this.busyc=this.left.map((L,g)=>new Uint8Array(COLS[g]));this.open=[0,0];this.owe=[[],[],0];this.line=8.7;
   for(const p of LIST)if(zone[p]===1&&pz[p]<-8.75+(rnd()-.5)*.2)this.born(0,p)}
  born(kind,p,x=px[p],z=pz[p],hold=0){const i=this.free.pop();if(i===undefined)return-1;if(i>=this.top)this.top=i+1;this.kind[i]=kind;this.pl[i]=p;this.at[p]=i;this.j[i]=this.rnd();this.mx[i]=x;this.mz[i]=z;this.cd[i]=DUEL*(.4+this.rnd()*.7);this.age[i]=0;this.busy[i]=0;this.push[i]=hold>0?1:0;this.hold[i]=hold;this.count[kind]++;return i}
  gone(i){this.count[this.kind[i]]--;this.at[this.pl[i]]=-1;this.kind[i]=255;this.pl[i]=-1;this.free.push(i)}
@@ -2195,8 +2195,8 @@ class Wheat{
   this.run(dt);this.beat=(this.beat||0)+dt;while(this.beat>=TICK-1e-6){this.beat-=TICK;this.births();this.flood();this.field()}this.walkAll(dt);this.storm(dt);this.giant(dt);
   if(this.state==='lost'&&(this.end-=dt)<=0){this.state='lose';this.ev.push({k:'lose'})}}
 }
-/* The player of the demo: twice a second he looks whether the red army is far enough for a man or two to go into the wheat. */
-const BOT=g=>{const b=g.bot||(g.bot={next:.5,go:1});if(g.t>=b.next){b.next=g.t+.5;b.go=g.open[1]&&g.open[0]?0:g.near()<-7.1&&g.count[1]>70?0:1}return(b.go?1.2:-1.2)+Math.sin(g.t*2.1)*.15};
+/* The player of the demo: twice a second he looks whether there are men enough before the red army for a few to go into the wheat; once the knight is down in the plaza only the x99 helps, and he stays there. */
+const BOT=g=>{const b=g.bot||(g.bot={next:.5,go:1});if(g.t>=b.next){b.next=g.t+.5;b.go=g.open[1]&&g.open[0]?0:g.near()<-7.1&&g.count[1]>(b.go?230:170)||g.downs&&g.boss&&g.boss.z>-14?0:1}return(b.go?1.2:-1.2)+Math.sin(g.t*2.1)*.15};
 /* What the ad's player does: where the cannon is at each second. */
 const AD=[[0.0,1.08],[0.5,0.99],[1.0,1.0],[1.5,1.14],[2.0,1.13],[2.5,1.09],[3.0,1.16],[3.5,0.84],[4.0,0.1],[4.5,-0.77],[5.0,-1.44],[5.5,-1.54],[6.0,-1.46],[6.5,-1.06],[7.0,-1.06],[7.5,-1.03],[8.0,-0.24],[8.5,0.62],[9.0,0.95],[9.5,0.96],[10.0,0.85],[10.5,1.02],[11.0,0.91],[11.5,0.91],[12.0,1.02],[12.5,0.95],[13.0,0.63],[13.5,-0.1],[14.0,-0.88],[14.5,-1.54],[15.0,-1.76],[15.5,-1.03],[16.0,-0.42],[16.5,-0.96],[17.0,-0.99],[17.5,-0.2],[18.0,0.73],[18.5,0.95],[19.0,0.94],[19.5,0.85],[20.0,1.03],[20.5,0.95],[21.0,0.95],[21.5,0.95],[22.0,0.95],[22.5,0.96],[23.0,0.96],[23.5,0.96],[24.0,0.96],[24.5,0.95],[25.0,0.98],[25.5,0.72],[26.0,0.03],[26.5,-0.77],[27.0,-1.44],[27.5,-1.71],[28.0,-1.13],[28.5,-0.37],[29.0,-0.81],[29.5,-1.01],[30.0,-0.38],[30.5,0.66],[31.0,0.95],[31.5,0.95],[32.0,1.04],[32.5,0.9],[33.0,0.95],[33.5,1.0],[34.0,0.96],[34.5,0.57],[35.0,-0.18],[35.5,-0.96],[36.0,-1.67],[36.5,-1.72],[37.0,-1.19],[37.5,-0.56],[38.0,-0.46],[38.5,-1.05],[39.0,-0.86],[39.5,-0.01],[40.0,0.8],[40.5,0.95],[41.0,0.96],[41.5,0.95],[42.0,0.96],[42.5,0.96],[43.0,0.96],[43.5,0.93],[44.0,0.18],[44.5,-0.9],[45.0,-1.24],[45.5,-1.35],[46.0,-1.17],[46.5,-0.9],[47.0,-1.03],[47.5,-1.28],[48.0,-1.3],[48.5,-1.13],[49.0,-1.12],[49.5,-1.12],[50.0,-0.55],[50.5,0.82],[51.0,0.95]];
 const adPlay=t=>{let i=1;while(i<AD.length-1&&AD[i][0]<t)i++;const[a,p]=AD[i-1],[b,q]=AD[i];return lerp(p,q,clamp((t-a)/(b-a),0,1))};
