@@ -121,7 +121,7 @@ def jar():
     c = Clay(); c.push(.56, .5, 0, rz=-pi/2+.2); c.lathe(0, 0, 0, [(.12, 0), (.12, .05), (.085, .07), (.085, .22)], ['#35a0ea', '#35a0ea', '#8e8ba6', '#8e8ba6'], 14, METAL, 40); c.pop(); c.tube([(.76, .47, 0), (.86, .46, 0), (.93, .41, 0), (.95, .3, 0)], [.085, .09, .09, .095], '#8e8ba6', 12, METAL); keep('tap', c, False, .4)
 def ball():
     c = Clay(); b, d, y = '#22a4f5', '#0d62cf', '#ffe02e'
-    for i in range(3): a = 2*pi*i/3+.5; c.push(math.sin(a)*.72, 0, math.cos(a)*.72, ry=a); prismP = [(-.27, 0), (.27, 0), (.31, .2), (.2, .5), (-.2, .5), (-.31, .2)]; prism(c, prismP, .42, '#36bdf9', MATT, .1); c.pop()
+    for i in range(3): a = 2*pi*i/3+.5; c.push(math.sin(a)*.72, 0, math.cos(a)*.72, ry=a); prismP = [(-.27, 0), (.27, 0), (.3, .17), (.22, .29), (-.22, .29), (-.3, .17)]; prism(c, prismP, .42, '#36bdf9', MATT, .1); c.pop()
     y0 = 1.3; ring(c, 0, y0, 0, 1.25, .075, '#35aef7', 48, 8, SHINE, 1.0); ring(c, 0, y0-.1, 0, 1.235, .07, d, 48, 8, MATT, 1.2)
     for i in range(6): a = 2*pi*i/6+.12; c.push(math.sin(a)*1.3, y0-.1, math.cos(a)*1.3, ry=a); c.box(0, 0, 0, .2, .22, .14, y, .035, skip=(), shade=('#e0a81c', '#fff05a')); c.pop()
     keep('ballfoot', c, reach=.9)
