@@ -14,7 +14,8 @@ CAM = dict(sand=dict(eye=(0, 56.9*math.sin(P44), -9.1+56.9*math.cos(P44)), at=(0
            keg=dict(eye=(0, 7.576, 19.07), at=(0, 0, -6.79), tall=(-.36, .36, -.48, .34), wide=(-.62, .62, -.35, .30)),
            watch=dict(eye=(0, 15.03, 33.42), at=(0, 0, -7.87), tall=(-.20, .20, -.42, .30), wide=(-.19, .19, -.25, .24)),
            burg=dict(eye=(0, 22.75, 19.98), at=(0, 0, -5.464), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .305)),
-           hedge=dict(eye=(0, 16.53, 20.65), at=(0, 0, -3.77), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .285)))
+           hedge=dict(eye=(0, 16.53, 20.65), at=(0, 0, -3.77), tall=(-.19, .19, -.315, .315), wide=(-.56, .56, -.246, .285)),
+           ring=dict(eye=(0, 16.5, 20.41), at=(0, 0, -4.053), tall=(-.22, .22, -.37, .37), wide=(-.56, .56, -.246, .285)))
 def view(c, cut, px):
     s = bpy.context.scene; x0, x1, y0, y1 = c[cut]; d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); w = x1-x0
     d.sensor_fit = 'HORIZONTAL'; d.angle = 2*math.atan(w/2); d.shift_x = (x0+x1)/2/w; d.shift_y = (y0+y1)/2/w; d.clip_end = 900; look(o, c['at'], c['eye']); s.camera = o; s.render.resolution_x = round(w*px); s.render.resolution_y = round((y1-y0)*px); s.render.resolution_percentage = 100
@@ -592,7 +593,51 @@ def hedge(far=False):
             if u >= .62 and abs(x) < 6.5: continue
             for _ in range(int(r.integers(1, 4))): G.lily(x+r.normal()*.30, z+r.normal()*.22, s*r.uniform(.6, 1.1), LI if r.random() < .6 else LI2, r, -.62)
             if r.random() < .22: a = np.linspace(0, 6.283, 9)[:-1]; p = np.stack([np.full(8, x), np.full(8, -.59), np.full(8, z)], 1); G.leaves(p, np.stack([np.cos(a), np.full(8, .7), np.sin(a)], 1), np.stack([-np.cos(a), np.full(8, .5), -np.sin(a)], 1), .10, np.full(8, .9), BL, 'blossom')
+def ring(far=False):
+    """a round garden plaza at night: a narrow road comes in from the top, the cannon's lane leaves at the bottom, clipped hedges and stone railings all round, dark water. Wheat stands on its left half (the game draws it). Lengths as in the fourteenth map of site/shooter.html"""
+    import hedge as G
+    r = rng(14); CZ, R0, TW, BW = -5.3, 3.72, 1.40, 2.30
+    AREA = (-4.2, 4.2, -46, 9.6); F = mat('floor', '#b9bac6', .9, 0, .12); v, up = G.paving(AREA, 110, joint=.07, light=.05); h, w = v.shape; n1 = noise2(h, w, (30, 12), 3, 3).astype(np.float32)-.5; v = v*(1+.10*n1); link(F, laid(F, 'paving', v[..., None]*np.float32(lin('#b7b8c2')[:3]), AREA), bsdf(F).inputs['Base Color']); bumpy(F, (laid(F, 'joints', up, AREA), .0035), (noise(F, 34, 2, .5), .002))
+    a0 = math.asin(BW/R0); a1 = math.asin(TW/R0)   # angles from "down the page" / "up the page"
+    arc = [(R0*math.sin(t), CZ+R0*math.cos(t)) for t in np.linspace(a0, math.pi-a1, 40)]
+    right = [(BW, 9.6)]+arc+[(TW, -46)]
+    outline = right+[(-x, z) for x, z in right[::-1]]
+    patch(outline, F, 0.)
+    WH = mat('soil under the wheat', '#8a6a24', .95, 0, .02); q = ramp(WH, noise(WH, 7, 5, .65), [(.35, '#6e5118'), (.65, '#b08a30')]); link(WH, q, bsdf(WH).inputs['Base Color'])
+    left = [(-.08, -1.75), (-BW+.05, -1.75)]+[(-R0*math.sin(t)*.985, CZ+R0*math.cos(t)*.985) for t in np.linspace(a0+.12, 2.45, 24)]+[(-1.84, -8.36), (-.25, -6.63), (-.08, -5.0)]
+    patch(left, WH, .004)
+    ST = [G.stone('stone%d' % i, c) for i, c in enumerate(('#8e8d94', '#86858c', '#96959b'))]; EDGE = G.stone('edge', '#55545c')
+    LE = G.foliage('hedge', '#2b6620', '#55a032', '#8fcf4e', .5, .2); DK = mat('dark core', '#122a0c', .95, 0, .02)
+    def green(line, off, wide, high, per=900, size=(.045, .085), y=0.):
+        at, L = walk(line); n = int(per*L); s = r.random(n)*L
+        p = np.array([at(t) for t in s]); d = np.array([at(min(L, t+.05))-at(max(0, t-.05)) for t in s]); d /= np.linalg.norm(d, axis=1)[:, None]; nx = np.stack([d[:, 1], -d[:, 0]], 1)*off
+        u = r.random(n)*math.pi; c, sn = np.cos(u), np.sin(u)   # over the round back of the hedge
+        P = np.stack([p[:, 0]+nx[:, 0]*(wide*.5*(1-c)), y+high*sn**.6, p[:, 1]+nx[:, 1]*(wide*.5*(1-c))], 1)
+        N = np.stack([-nx[:, 0]*c, sn+.15, -nx[:, 1]*c], 1); N /= np.linalg.norm(N, axis=1)[:, None]
+        dd, uu = G.dress(P, N, r, .6, .55); G.leaves(P, dd, uu, r.uniform(*size, n), np.clip(r.normal(.5, .24, n), 0, 1), LE, 'hedge')
+        m = int(L/.12)+1
+        for i in range(m):
+            t = L*(i+.5)/m; a = at(t); b = at(min(L, t+.05))-at(max(0, t-.05)); b /= np.linalg.norm(b); o = np.array([b[1], -b[0]])*off*wide*.5; box(wide*.55, high*.7, .16, DK, None, T(a[0]+o[0], y+high*.35, a[1]+o[1])@R('y', math.degrees(math.atan2(b[0], b[1]))), .04, 2)
+    for k in (-1, 1):
+        rim = [(k*x, z) for x, z in right]
+        inner = [(k*(x+.09*(1 if abs(x) > 0 else 0)), z) for x, z in right]
+        # which side of the line is outside: to the right of the way it runs on the right half
+        G.railing(inner, .30, .10, ST, r, pitch=1.1, first=.2, cap=.17, post=.12)
+        off = 1 if k > 0 else -1
+        e = [(x+k*.20, z) for x, z in rim]; probe = np.array([e[0][1], 0])
+        d0 = np.array(e[1])-np.array(e[0]); n0 = np.array([d0[1], -d0[0]]); off = 1 if n0[0]*k > 0 else -1
+        green(e, off, .46, .34)
+        for a, b in zip(e, e[1:]): mesh([(a[0]+k*.40, .0, a[1]), (b[0]+k*.40, .0, b[1]), (b[0]+k*.40, -2.4, b[1]), (a[0]+k*.40, -2.4, a[1])], [(0, 1, 2, 3)], EDGE)
+        for z in (-2.36,): box(.24, .58, .24, ST[0], None, T(k*(BW+.02), .29, z), .03, 3); box(.32, .08, .32, ST[1], None, T(k*(BW+.02), .61, z), .02, 2)
+    # the middle: a clipped round bush in a stone ring, a low hedge round that
+    circle = lambda rr: [(rr*math.cos(t), -5.0+rr*math.sin(t)) for t in np.linspace(0, 2*math.pi, 60)]
+    G.railing(circle(.70), .22, .11, ST, r, pitch=9, first=0, cap=.12, post=.09)
+    green(circle(.80), 1 if True else -1, .34, .24, 1400, (.035, .065))
+    n = 9000; u = r.random(n)*2*math.pi; c = r.random(n); s = np.sqrt(1-c*c); N = np.stack([s*np.cos(u), c, s*np.sin(u)], 1); P = N*np.array([.60, .66, .60])+np.array([0, .10, -5.0]); cyl(.48, .02, .52, DK, None, T(0, 0, -5.0), 24); d, u_ = G.dress(P, N, r, .55, .55); G.leaves(P, d, u_, r.uniform(.045, .08, n), np.clip(r.normal(.55, .22, n), 0, 1), LE, 'bush')
+    G.railing([(0, -3.86), (0, -1.75)], .30, .10, ST, r, pitch=2.1, first=0, cap=.18, post=.13)
+    PO = mat('pond', '#0e1a2e', .16, 0, .30); bumpy(PO, (noise(PO, 1.7, 3, .5), .016), (noise(PO, 6, 2, .5), .004)); ground(-60, 60, -90, 40, PO, -.62)
+def nightfall(): world('#b4c2f0', .55, .45); sun((.54, -1, -.45), 2.5, 4, '#fff1dc')
 def noon(): world('#cdd8f2', .78, .4); sun((.54, -1, -.45), 2.78, 4, '#fff3df')
-MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg, hedge=hedge); LIGHT = dict(hedge=noon, burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
+MAPS = dict(sand=sand, cliff=cliff, snow=snow, siege=siege, fork=fork, keg=keg, watch=watch, burg=burg, hedge=hedge, ring=ring); LIGHT = dict(ring=nightfall, hedge=noon, burg=frost, snow=winter, siege=gorge, fork=desert, keg=vault, watch=dusk)
 if __name__ == '__main__':
     name, cut, out, *r = args(); name, _, far = name.partition('-'); px = float(r[0]) if r else 1000; s = reset(int(r[1]) if len(r) > 1 else 40); LIGHT.get(name, daylight)(); MAPS[name](*([far] if far else [])); view(CAM[name], cut, px); render(out)

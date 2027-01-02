@@ -135,6 +135,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Gold,BOT,adPlay,adHush}=new Function(s+';return GOLD')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-2.6,'lose'],['right',()=>2.4,'lose'],['ad',g=>{g.hush=adHush(g.t);return adPlay(g.t)},'lose'],['never a +99',g=>g.boss[1].act==='wait'?BOT(g):g.n<22&&g.boss[1].act==='die'&&g.boss[2].act==='wait'?-2.8:0,'lose']]){const g=new Gold(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=0;t+=1/60}
   console.log('gold',name,g.state,'t='+t.toFixed(0)+'s','cannons',g.n,'bars',g.bar.join('/'),'gorillas',g.boss.map(b=>Math.ceil(Math.max(0,b.hp))).join('/'));if(g.state!==want||name==='never a +99'&&g.boss[2].hp<2000)throw new Error('gold broken')}}
+// wheat plaza map: the bot feeds x50 and sends men into the wheat when the red army is far, which opens both x99 boards; a cannon that never moves, or stays on one side, must lose
+{const s=require('fs').readFileSync('site/shooter.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Wheat,BOT}=new Function(s+';return WHEAT')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const[name,ctl,want]of[['bot',g=>BOT(g),'win'],['idle',g=>g.x,'lose'],['left',()=>-1.2,'lose'],['right',()=>1.2,'lose']]){const g=new Wheat(seeded(7));let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<150){g.tx=ctl(g);g.update(1/60);g.ev.length=g.dead.length=0;t+=1/60}
+  console.log('wheat',name,g.state,'t='+t.toFixed(0)+'s','boards open',g.opened?2:g.open[0]?1:0,'giants down',g.downs);if(g.state!==want)throw new Error('wheat broken')}}
 // bucket battery runs in its own page: on every level the bot, which fills the net and times drops on the sliding gate, must win at least two runs of three (the last levels are meant to be close); a bucket left where it starts must always lose; beans hit for exactly what they promise
 {const s=require('fs').readFileSync('site/pour.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Pour,BOT}=new Function(s+';return{Pour,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;

@@ -1,6 +1,6 @@
 // How hard is a game? The same three people play all of them, and the share of rounds they win can be compared with the cherry blossom castle, the yardstick (about 55, 40 and 27 of 100).
 //   node scripts/level.js <game>[,<game>…] [rounds each, 24] ["old ~> new"…]     e.g. node scripts/level.js castle,horde 40     node scripts/level.js HEDGE 30 "HOUR=17 ~> HOUR=14"
-// Games: castle bridge horde army0-2 carjam0-3 king0-2 pumpkin0-2 wool0-4 pour0-2 cart0-2 gear0-2 and the maps of the cannon game: CANNON CLIFF SNOW SIEGE FORK KEG WATCH SKULL PIER RIFT BURG HEDGE GOLD.
+// Games: castle bridge horde army0-2 carjam0-3 king0-2 pumpkin0-2 wool0-4 pour0-2 cart0-2 gear0-2 and the maps of the cannon game: CANNON CLIFF SNOW SIEGE FORK KEG WATCH SKULL PIER RIFT BURG HEDGE GOLD WHEAT.
 // For most of the cannon maps the last line says when the round ends if the squad stands where the ad's player stood at every second: about as in the ad (AD_DIFF.md), whatever else is changed.
 // "old ~> new" tries a value without touching the page. MINUTES=3 stops after so long (default 5), WORKERS=4 uses fewer processes.
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
@@ -13,7 +13,7 @@ const edit=(s,E,key)=>{for(const p of E){const i=p.indexOf(' ~> '),a=p.slice(0,i
 const loosen=code=>{let n=0;const out=code.replace(/([<>]=?\s*)(-?\d*\.?\d+)(?![\d.]|\s*=>)/g,(m,a,b)=>{const v=+b;return Number.isInteger(v)&&Math.abs(v)<=3?m:`${a}(${b}*(globalThis.PLAN?globalThis.PLAN[${n++}]:1))`});return{code:out,n}};
 const plan=(n,s,r)=>Array.from({length:n},()=>Math.exp(s*Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.2832*r())));
 const R0=Math.random;let DT=1/60;   // as long as a step of the rules in the page (`advance`)
-const CLS={CANNON:'Cannon',CLIFF:'Cliff',SNOW:'Snow',SIEGE:'Siege',FORK:'Fork',KEG:'Keg',WATCH:'Watch',SKULL:'Skull',PIER:'Pier',RIFT:'Rift',BURG:'Burg',HEDGE:'Hedge',GOLD:'Gold'};
+const CLS={CANNON:'Cannon',CLIFF:'Cliff',SNOW:'Snow',SIEGE:'Siege',FORK:'Fork',KEG:'Keg',WATCH:'Watch',SKULL:'Skull',PIER:'Pier',RIFT:'Rift',BURG:'Burg',HEDGE:'Hedge',GOLD:'Gold',WHEAT:'Wheat'};
 // one round: g the game, act(g,t) what the person does before every step
 const run=(g,act,lim=200)=>{let t=0;while(g.state!=='win'&&g.state!=='lose'&&t<lim){act(g,t);if(g.tick&&!g.update)g.tick(DT);else g.update(DT);if(g.ev)g.ev.length=0;if(g.dead)g.dead.length=0;t+=DT}return{win:g.state==='win',end:g.state!=='win'&&g.state!=='lose',t}};
 // form: nobody plays every round equally fast; the same spread as his plans have
@@ -27,7 +27,7 @@ function cannon(key,E){let src=logic('shooter.html');const from=src.indexOf(`\nc
  return(w,seed)=>{const r=rng(seed*7919+13);Math.random=rng(seed*31+5);const g=new C(rng(seed*7+1));for(const k in S.BOT)delete S.BOT[k];const K=P[w];globalThis.PLAN=K?plan(Q.n,K.plan,r):null;let nx=.6,tx=g.x;const ph=r()*6;
   // what the ad's player does; the snow fort has no list of it: middle, left room until the x99 opens, right room, middle, right room
   const ad=key==='SNOW'?(g,t)=>g.t<8||g.t>=27&&g.t<33&&!!g.room.L.out?S.CX:!g.room.L.out?S.ROOM.L.pts[0][0]:S.ROOM.R.pts[0][0]:S.adPlay&&((g,t)=>S.adPlay(t));if(w==='ad'&&!ad){Math.random=R0;return{none:true}}
-  const o=run(g,(g,t)=>{let x=null;if(w==='ad'){x=ad(g,t);if(S.adHush)g.hush=S.adHush(t)}else if(w!=='idle'){x=S.BOT(g);if(K){if(t>=nx){nx=t+gap(K,r);tx=r()<K.slip?-2.8+5.6*r():x==null?g.x:x}x=tx+Math.sin(t*2.1+ph)*K.shake}}else x=['PIER','RIFT','BURG','HEDGE','GOLD','SNOW'].includes(key)?null:0;
+  const o=run(g,(g,t)=>{let x=null;if(w==='ad'){x=ad(g,t);if(S.adHush)g.hush=S.adHush(t)}else if(w!=='idle'){x=S.BOT(g);if(K){if(t>=nx){nx=t+gap(K,r);tx=r()<K.slip?-2.8+5.6*r():x==null?g.x:x}x=tx+Math.sin(t*2.1+ph)*K.shake}}else x=['PIER','RIFT','BURG','HEDGE','GOLD','SNOW','WHEAT'].includes(key)?null:0;
    if(x!=null&&(g.state==='play'||key!=='CLIFF'&&key!=='SNOW'))g.tx=x});Math.random=R0;return o}}
 const seeded=(seed,f)=>{const r=rng(seed*7919+13);Math.random=rng(seed*31+5);const o=f(r);Math.random=R0;return o};
 const M={
