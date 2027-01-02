@@ -75,10 +75,10 @@ const LV=[
  {m:[4.7,9.6],mr:[.95,1.38],plug:[3.5,9.55],pal:[4.66,7.17],cap:12,press:[.088,.048,.036],calm:7,make:[4,35],stock:435,fall:48,leak:null,first:5,price:2.5,pot:0,
   pads:{pump:[2.1,9.9,25],beltL:[1.35,4.75,25],up:[6.83,9.56,50],desk:[7.12,2.47,50],beltR:[7.9,5.1,25],grow:[4.8,1.5,150]},order:['pump','beltL','up','desk','beltR','grow'],
   path:[[[3.66,7.3],[.95,7.3],[.95,2.75],[2.25,2.75],[2.25,1]],[[5.66,7.35],[8.72,7.35],[8.72,2.5],[7.35,2.5],[7.35,1]]]},
- {m:[4.7,5.9],mr:[1.28,1.28],plug:[3.2,5.9],pal:[4.72,8.75],cap:12,press:[.062,.047,.046],calm:6,make:[4,43],stock:455,fall:51,leak:[10,10],first:5,price:3,pot:14,
+ {m:[4.7,5.9],mr:[1.28,1.28],plug:[3.2,5.9],pal:[4.72,8.75],cap:12,press:[.066,.051,.049],calm:6,make:[4,43],stock:458,fall:50.5,leak:[10,10],first:5,price:3,pot:14,
   pads:{pump:[1.95,9.3,50],beltL:[1.55,6.1,25],beltR:[7.3,6.2,25],up:[7.35,9.45,75],grow:[4.8,1.5,200]},order:['pump','beltL','beltR','up','grow'],
   path:[[[3.72,8.7],[.95,8.7],[.95,2.75],[2.25,2.75],[2.25,1]],[[5.72,8.7],[8.72,8.7],[8.72,2.5],[7.35,2.5],[7.35,1]]]},
- {m:[4.7,5.9],mr:[1.28,1.28],plug:[3.2,5.9],pal:[4.72,8.75],cap:16,press:[.058,.045,.046],calm:5,make:[5,45],stock:535,fall:55,leak:[7,7.5],first:6,price:5,pot:18,
+ {m:[4.7,5.9],mr:[1.28,1.28],plug:[3.2,5.9],pal:[4.72,8.75],cap:16,press:[.061,.048,.048],calm:5,make:[5,45.5],stock:538,fall:55.5,leak:[7,7.5],first:6,price:5,pot:18,
   pads:{pump:[1.95,9.3,75],beltL:[1.55,6.1,50],beltR:[7.3,6.2,50],up:[7.35,9.45,100],grow:[4.8,1.5,300]},order:['pump','beltL','beltR','up','grow'],
   path:[[[3.72,8.7],[.95,8.7],[.95,2.75],[2.25,2.75],[2.25,1]],[[5.72,8.7],[8.72,8.7],[8.72,2.5],[7.35,2.5],[7.35,1]]]}];
 const along=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s};
@@ -132,9 +132,9 @@ class Yard{
   for(const i of[0,1]){if(!this.open[i])continue;const z=this.zone(i);if(z&&this.cans>0&&(this.pk-=dt)<=0){this.pk=.05;this.cans--;this.stock[i]++;this.say('put',{i});if(this.stock[i]===1)this.wait[i]=.34}
    if(this.stock[i]>0){if((this.wait[i]-=dt)<=0){const b=this.belt[i],m=Math.min(this.stock[i],b?this.up?24:5:1),g=this.price()*m;this.stock[i]-=m;this.sold+=m;this.pile[i]+=g;this.wait[i]=b?.16:.075;this.say('sell',{i,n:m,g})}}
    const reach=z||this.dry&&this.z<this.zb+3.1;if(reach&&this.pile[i]>=1){const g=Math.min(Math.floor(this.pile[i]),Math.max(1,Math.round(this.pile[i]*dt*3.2)));if((this.ck-=dt)<=0){this.ck=.022;this.pile[i]-=g;this.cash+=g;this.say('cash',{i,g})}}}
-  // standing on a pad pays for it
-  let on=null;for(const p of this.pads)if(p.on&&!p.done&&Math.abs(this.x-p.x)<.86&&Math.abs(this.z-p.z)<.86)on=p;
-  if(on){this.stand+=dt;if(this.stand>.1&&this.cash>=1){const r=Math.max(38,on.c/1.1);this.sk+=dt*r;while(this.sk>=1&&this.cash>=1&&on.paid<on.c){this.sk--;this.cash--;on.paid++;this.say('pay',{p:on})}if(on.paid>=on.c)this.act(on)}}else{this.stand=0;this.sk=0}this.onPad=on;
+  // standing on a pad pays for it, but not with the hose in the hands
+  let on=null;if(!this.hose)for(const p of this.pads)if(p.on&&!p.done&&Math.abs(this.x-p.x)<.86&&Math.abs(this.z-p.z)<.86)on=p;
+  if(on){this.stand+=dt;if(this.stand>.24&&this.cash>=1){const r=Math.max(38,on.c/1.1);this.sk+=dt*r;while(this.sk>=1&&this.cash>=1&&on.paid<on.c){this.sk--;this.cash--;on.paid++;this.say('pay',{p:on})}if(on.paid>=on.c)this.act(on)}}else{this.stand=0;this.sk=0}this.onPad=on;
   this.belts(dt);
   // what else there is to buy
   if(P.pump.done&&this.t>this.pump+1.2){this.show('beltL');this.show('beltR')}
