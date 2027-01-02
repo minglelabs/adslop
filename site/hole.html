@@ -74,7 +74,7 @@ if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.do
 const SIZES=[.46,.8,1.3,1.7,2.08,2.6,2.85,3.25,3.6,3.85,4.05,4.35,4.7,5.1,5.5,6],LIP=.8;   // outer edge of the orange rim; the opening is LIP of it
 const NEED=[0,9,40,62,78,102,134,162,290,350,410,490,590,720,920,1220];
 const REST=1.25;                                                // it never grows twice within this many seconds
-const GOAL=1300,TIME=60,MAGNET=6.5;
+const GOAL=1500,TIME=60,MAGNET=6.5;
 const EDGE={x0:-23,x1:32.2,y0:-32.4,y1:38};
 // ---- the town. Pavements are [x0,y0,x1,y1]; everything between them is road, everything outside is sea
 const LAND=[-24,-33.5,33.5,39];
@@ -400,12 +400,12 @@ function draw(g,dt){const hx=g.x,hz=-g.y;look(g,dt);for(const k in SET)SET[k].n=
  // pictures: shadows first
  const S=view.d*1.28+2.5,o=view.d*.34,keep={};if(ghosts.length){for(const k in SET)keep[k]=SET[k].n;for(const[o,P,y,z,a]of ghosts)for(const[n,,y0]of P)stand(n,o.x,y+y0,z,a);for(const k in SET)if(SET[k].n!==keep[k])SET[k].done()}castShadows(hx-o*WAY,hz-o*WAY,S);for(const k in keep){SET[k].mesh.geometry.instanceCount=keep[k];SET[k].mesh.visible=keep[k]>0}renderer.setClearColor(0x0a3ccb,1);renderer.clear();renderer.render(scene,camera);
  if(ghosts.length){for(const k in SET)SET[k].n=0;const ex=camera.position,NEAR=view.d*.62;for(const[o,P,y,z,a]of ghosts)for(const[n,h,y0]of P){const t=(ex.x-o.x)*cv*WAY+(ex.y-y-y0-h/2)*Math.sin(ph)+(ex.z-z)*cv*WAY;if(t>NEAR)stand(n,o.x,y+y0,z,a)}const hid=[];scene.traverse(q=>{if(q.isMesh&&q.visible&&!q.cast){hid.push(q);q.visible=false}});for(const k in SET){const c=SET[k];c.done();c.mesh.material=c.man?MAT.man:MAT.ghost}
-  const gl=renderer.getContext();gl.colorMask(false,false,false,false);MAT.ghost.depthWrite=true;MAT.ghost.colorWrite=false;renderer.render(scene,camera);MAT.ghost.colorWrite=true;MAT.ghost.depthWrite=false;MAT.ghost.depthFunc=THREE.LessEqualDepth;renderer.render(scene,camera);for(const k in SET){const c=SET[k];c.mesh.material=c.man?MAT.man:MAT.thing}for(const q of hid)q.visible=true}}
+  MAT.ghost.depthWrite=true;MAT.ghost.colorWrite=false;renderer.render(scene,camera);MAT.ghost.colorWrite=true;MAT.ghost.depthWrite=false;MAT.ghost.depthFunc=THREE.LessEqualDepth;renderer.render(scene,camera);for(const k in SET){const c=SET[k];c.mesh.material=c.man?MAT.man:MAT.thing}for(const q of hid)q.visible=true}}
 const GHOST=[],WHITE=[1,1,1],TQ2=new Q(),MANS=.9,SLIM=.86,BALLS=[[1,.32,.68],[1,.86,.16],[.16,.84,.93]];
 /* ---- the arrow on the street, the numbers that rise out of the hole, the clock and the bar */
 const arrow=(()=>{const s=new THREE.Shape();s.moveTo(-.5,-.42);s.lineTo(0,.5);s.lineTo(.5,-.42);s.lineTo(0,-.17);const g=new THREE.ShapeGeometry(s),G=new THREE.Group(),a=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x7a3b00,transparent:true,depthTest:false})),b=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthTest:false}));a.scale.setScalar(1.3);a.position.y=-.02;a.renderOrder=7;b.renderOrder=8;G.add(a,b);G.rotation.x=-Math.PI/2;const H=new THREE.Group();H.add(G);H.visible=false;scene.add(H);return H})();
 let guide={x:0,y:0,t:0,a:0,on:0},idle=0,moved=0;const WON='adslop-hole-won',known=()=>{try{return!!localStorage.getItem(WON)}catch{return false}};
-function point(g,dt){const want=playing&&!DEMO&&g.state==='play'&&(idle>1.4||(!known()&&g.t<30&&g.pull<=0));guide.on+=((want?1:0)-guide.on)*Math.min(1,dt*8);arrow.visible=guide.on>.03;if(!arrow.visible)return;if((guide.t-=dt)<0){guide.t=.45;const b=best(g);guide.x=b[0];guide.y=b[1]}
+function point(g,dt){const want=playing&&!DEMO&&g.state==='play'&&(idle>1.4||!known()&&g.pull<=0);guide.on+=((want?1:0)-guide.on)*Math.min(1,dt*8);arrow.visible=guide.on>.03;if(!arrow.visible)return;if((guide.t-=dt)<0){guide.t=.45;const b=best(g);guide.x=b[0];guide.y=b[1]}
  const to=Math.atan2(guide.x-g.x,guide.y-g.y);let d=to-guide.a;d-=Math.round(d/6.2832)*6.2832;guide.a+=d*Math.min(1,dt*9);const r=g.R*1.12+view.d*.06+Math.sin(clock*7)*view.d*.008,s=view.d*.085;arrow.position.set(g.x+Math.sin(guide.a)*r,KERB+.06,-(g.y+Math.cos(guide.a)*r));arrow.rotation.y=-guide.a;arrow.scale.setScalar(s);for(const m of arrow.children[0].children)m.material.opacity=guide.on*(m.material.color.r>.9?1:.55)}
 const fx=$('fx'),fc=fx.getContext('2d');let queue=[],next=0,shown={};
 function numbers(g,dt){fc.setTransform(FD,0,0,FD,0,0);fc.clearRect(0,0,W,H);next-=dt;if(next<=0&&queue.length){let v=queue.shift();while(queue.length>2)v+=queue.shift();labels.push({v,t:0,x:(Math.random()-.5)*.3});next=.13}
