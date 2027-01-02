@@ -93,8 +93,10 @@ def can(k, body, lid, dark, line):
     for z in (-.02, .1, .22): c.box(X+.04, .05, z, .085, h*.62, .05, mix(body, dark, .35), .015, skip=())          # the three bars of the handle
     c.box(X+.065, .07, .1, .04, h*.45, .3, mix(body, dark, .6), .012, skip=()); c.push(X+.03, .115, -.2, rz=-pi/2); c.lathe(0, 0, 0, [(.085, 0), (.085, .05), (.07, .065)], mix(body, '#ffffff', .08), 12); c.lathe(0, .05, 0, [(.045, 0), (.045, .03)], dark, 10); c.pop(); return c
 keep('can', can('can', '#ee2230', '#ff6a70', '#8a0d1a', '#c2202c'), reach=.3, h=.235)
-def far():                                                       # a can far down in the tower: a box
-    c = Clay(); c.box(0, 0, 0, .84, .235, .62, '#ee2230', .03, skip=('y-',), shade=('#a81420', '#f5343f')); c.box(.42, .05, .1, .05, .14, .32, '#8a0d1a', .01, skip=('y-', 'x-')); keep('can1', c, reach=.3)
+def far():                                                       # a can down in the tower: a box with its cap and the bars of its handle
+    c = Clay(); c.box(-.035, 0, 0, .77, .235, .62, '#ee2230', .03, skip=('y-',), shade=('#a81420', '#f5343f'))
+    for z in (-.02, .1, .22): c.box(.39, .05, z, .085, .145, .05, '#b51624', 0, skip=('y-', 'x-'))
+    c.push(.38, .115, -.2, rz=-pi/2); c.lathe(0, 0, 0, [(.085, 0), (.085, .05), (.0001, .051)], '#f0323f', 7); c.pop(); keep('can1', c, reach=.3)
 far()
 def bar(k, a, b, hi):                                            # metal bars of the second and third yard
     c = Clay(); w, h, d = .84, .235, .5; V = [(x*w/2*s, y, z*d/2*q) for y, s, q in ((0, 1, 1), (h*.86, .84, .78), (h, .78, .7)) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; Q = [(8, 9, 10, 11)]+[(i*4+j, i*4+(j+1) % 4, i*4+4+(j+1) % 4, i*4+4+j) for i in (0, 1) for j in range(4)]; c.faces(V, Q, a, METAL, 20)

@@ -61,6 +61,6 @@ def figure(worker, k=1.):
     return b
 def make():
     out = {}
-    for name, w, k in (('worker', 1, 1.15), ('buyer', 0, .62)):
+    for name, w, k in (('worker', 1, 1.15), ('buyer', 0, .4)):
         P, N, C, F, A, B, W = figure(w, k).mesh(); sky = bake(P, N, floor=False, reach=.3, n=36); sky = .25+.75*sky; out[name] = (P, N, C, F, sky, A, B, W, dict(h=1.5))
     return out
