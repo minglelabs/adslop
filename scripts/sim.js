@@ -157,6 +157,11 @@ for(let l=0;l<3;l++)for(const bot of[true,false]){const g=new Board(l);let t=0,c
  const{Town,BOT,HOUSES}=new Function(s+';return{Town,BOT,HOUSES}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
  {const g=new Town(seeded(3)),h=g.things.find(o=>o.k==='red');g.x=h.x;g.y=h.y;g.update(1/60);if(h.gone)throw new Error('hole takes a house too early');g.R=g.R0=3.25;g.update(1/60);if(!h.gone)throw new Error('hole takes no house');const c=g.things.find(o=>o.k==='column');g.x=c.x;g.y=c.y;g.update(1/60);if(!c.gone||g.balls.length<100)throw new Error('hole column broken')}
  for(const play of[true,false])for(const k of play?[11,977,4021]:[11]){const g=new Town(seeded(k));while(g.state==='play'){if(play)BOT(g);g.update(1/60);g.ev.length=0}console.log('hole',play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','points',g.score);if((g.state==='win')!==play)throw new Error('hole broken')}}
+// the oil yard runs in its own page: in every yard the built-in player must win at least two runs of three, and a worker who stands still must always lose to the film
+{const s=require('fs').readFileSync('site/oil.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+ const{Yard,BOT}=new Function(s+';return{Yard,BOT}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;
+ for(const l of[0,1,2])for(const play of[true,false]){let won=0;for(const k of[11,977,4021]){const g=new Yard(l,seeded(k));while(g.state==='play'&&g.t<200){if(play)BOT(g);g.update(1/60);g.ev.length=0}
+  console.log('oil',l,play?'bot':'idle',g.state,'t='+g.t.toFixed(0)+'s','sold',g.sold,g.why);won+=g.state==='win'}if(play?won<2:won)throw new Error('oil level '+l+' broken')}}
 // caveman gears runs in its own page: on every level a player who moves the most useful gear every 1.1 s must win at least two runs of three and a board nobody touches must always lose; two equal gears must become one with their sum, and a place without a peg must take nothing
 {const s=require('fs').readFileSync('site/gear.html','utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
  const{Gears,best,PX,PY}=new Function(s+';return{Gears,best,PX,PY}')(),seeded=k=>()=>(k=k*16807%2147483647)/2147483647;

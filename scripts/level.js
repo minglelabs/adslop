@@ -1,6 +1,6 @@
 // How hard is a game? The same three people play all of them, and the share of rounds they win can be compared with the cherry blossom castle, the yardstick (about 55, 40 and 27 of 100).
 //   node scripts/level.js <game>[,<game>…] [rounds each, 24] ["old ~> new"…]     e.g. node scripts/level.js castle,horde 40     node scripts/level.js HEDGE 30 "HOUR=17 ~> HOUR=14"
-// Games: castle bridge horde army0-2 carjam0-3 king0-2 pumpkin0-2 wool0-4 pour0-2 cart0-2 gear0-2 hole and the maps of the cannon game: CANNON CLIFF SNOW SIEGE FORK KEG WATCH SKULL PIER RIFT BURG HEDGE GOLD WHEAT.
+// Games: castle bridge horde army0-2 carjam0-3 king0-2 pumpkin0-2 wool0-4 pour0-2 cart0-2 gear0-2 hole oil0-2 and the maps of the cannon game: CANNON CLIFF SNOW SIEGE FORK KEG WATCH SKULL PIER RIFT BURG HEDGE GOLD WHEAT.
 // For most of the cannon maps the last line says when the round ends if the squad stands where the ad's player stood at every second: about as in the ad (AD_DIFF.md), whatever else is changed.
 // "old ~> new" tries a value without touching the page. MINUTES=3 stops after so long (default 5), WORKERS=4 uses fewer processes.
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
@@ -81,6 +81,10 @@ const M={
  hole(l,E){const{Town,BOT}=new Function(edit(logic('hole.html'),E,'hole')+';return{Town,BOT}')();
   return(w,seed)=>seeded(seed,r=>{const g=new Town(rng(seed*7+1)),K=P[w];let nx=.3,a=null;return run(g,(g,t)=>{if(w==='idle')return;if(!K)return BOT(g);
    if(t>=nx){nx=t+gap(K,r);if(r()<K.slip)a=r()*6.2832;else{g.aim=null;BOT(g);a=Math.atan2(g.dy,g.dx)+(r()+r()-1)*K.shake*2.2}}if(a!==null){g.dx=Math.cos(a);g.dy=Math.sin(a)}})})},
+ // he walks to where he thinks he is needed next, and stands a little off
+ oil(l,E){const s=edit(logic('oil.html'),E,'oil'),i=s.lastIndexOf('const plan='),Q=loosen(s.slice(i));const{Yard,BOT,plan:next}=new Function(s.slice(0,i)+Q.code+';return{Yard,BOT,plan}')();
+  return(w,seed)=>seeded(seed,r=>{const g=new Yard(l,rng(seed*7+1)),K=P[w];globalThis.PLAN=K?plan(Q.n,K.plan,r):null;let nx=.8,T=null;const ph=r()*6;return run(g,(g,t)=>{if(w==='idle')return;if(!K)return BOT(g);
+   if(t>=nx){nx=t+gap(K,r);T=r()<K.slip?{x:1+7.6*r(),z:g.zb+1+(g.len-2)*r()}:next(g)}if(!T)return;const dx=T.x+Math.sin(t*1.7+ph)*K.shake-g.x,dz=T.z+Math.cos(t*1.3+ph)*K.shake-g.z,d=Math.hypot(dx,dz);if(d>.3){g.dx=dx/d;g.dz=dz/d}else g.dx=g.dz=0})})},
  gear(l,E){const{Gears,best,PX,PY}=new Function(edit(logic('gear.html'),E,'gear')+';return{Gears,best,PX,PY}')();
   return(w,seed)=>seeded(seed,r=>{const g=new Gears(l,rng(seed*7+1)),K=P[w],F=form(K,r);let nx=.6;return run(g,(g,t)=>{if(w==='idle'||t<nx)return;if(!K){const m=best(g);if(m){g.grab(m.x,m.y);g.release(PX[m.c],PY[m.r])}nx=t+(m?1.1:.2);return}
    nx=t+(1+1.4*K.think)*(.7+.6*r())*F;
