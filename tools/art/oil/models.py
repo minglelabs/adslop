@@ -63,7 +63,7 @@ def hull(c, P, col, f=MATT, bev=.06, smooth=20, tint=None):
 # ---- fence
 def log(k, r, h, side, top, rim, n=12):
     c = Clay(); c.lathe(0, 0, 0, [(r*1.02, 0), (r, h*.3), (r, h-.05)], [mix(side, '#7c3a22', .42), side, mix(side, '#ffb070', .12)], n, cap=False); c.lathe(0, 0, 0, [(r, h-.05), (r*.96, h-.012), (r*.86, h), (.0001, h)], [rim, rim, top, mix(top, '#ffffff', .12)], n, smooth=40, cap=False); keep(k, c, reach=.7, r=r, h=h)
-log('log', .2, 1.36, '#e08a54', '#fddb9f', '#f7cb8c'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .2, 1.32, '#d8bcae', '#f6e2c6', '#ead0b4', 10)
+log('log', .2, 1.36, '#e08a54', '#fbd49a', '#f4c486'); log('post', .262, 1.78, '#c9703c', '#f3c68a', '#e3a869', 14); log('pale', .2, 1.32, '#d8bcae', '#f6e2c6', '#ead0b4', 10)
 # ---- a counter and its till
 def counter():
     c = Clay(); o, d = '#f58443', '#a84a35'
