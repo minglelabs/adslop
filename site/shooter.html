@@ -2053,10 +2053,10 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
 const TICK=1/60,PACE=1.25,FX=.17,FZ=.19,NC=45,MID=22,NR=150,ZT=-1.6,N=NR*NC,                                     // the places of the men: files and rows
  R=3.62,CZ=-5.3,TW=1.36,BZ=-5.0,BR=1.13,                                                              // the round plaza, half the road that comes down into it, the bush in its middle
  NUM=[50,99,99],LOW=-5.14,A=[-1.84,-8.36],B=[-.25,-6.63],                                              // what the boards give; the line of the lower yellow board, the ends of the slanting one
- COLS=[7,6],X0=[-2.55,-2.45],CW=[.33,.36],Z0=-1.75,DEEP=7,CD=.45,ZB=-5.4,CB=.40,EVEN=2,              // the wheat in two pieces: columns, the far left of them, how wide a bite is; where the first begins, how many bites deep, how deep one is; the same for the second
+ COLS=[7,6],X0=[-2.55,-2.45],CW=[.33,.36],Z0=-1.75,DEEP=9,CD=.35,ZB=-5.4,CB=.40,EVEN=2,              // the wheat in two pieces: columns, the far left of them, how wide a bite is; where the first begins, how many bites deep, how deep one is; the same for the second
  COOL=.835,FIRST=.42,XMAX=1.9,VC=1.8,VB=1.15,VS=2.6,VR=1.3,VF=.98,VL=1.6,HACK=.8,BITES=1,SHINE=.44,           // VF = how fast the front of the red army comes down the road; BITES = how many a man takes out of the wheat
  DUEL=.16,HARD=[12,10],THIN=[6,.03,.4],DIE=.06,PUSH=26,STEPUP=20,TRAIL=[.2,.3],
- HOUR=0,REST=.3,FROM=[-29,-23],GH=[280,1000],BODY=[1.05,1.35],HIT=.24,SPENT=[.5,.75],ARM=[1.5,2.0],FORE=[1.15,1.2],BLOW=[2.0,2.1],RAISE=[.50,.55],AFTER=.75,PAUSE=[.95,1.0],EAGER=[.02,.06],OPEN=.45,LEAP=[.35,1.4],RAGE=[.5,.55,.35],CROWD=12,VG=[.95,.78],VI=[.30,.26],FAST=[[[-18.4,1.77],[-12.9,.52]],[[-16.5,2.4],[-10.6,1.3]]],
+ HOUR=0,REST=6,FROM=[-29,-23],GH=[280,1000],BODY=[1.05,1.35],HIT=.24,SPENT=[.5,.75],ARM=[1.5,2.0],FORE=[1.15,1.2],BLOW=[2.0,2.1],RAISE=[.50,.55],AFTER=.75,PAUSE=[.95,1.0],EAGER=[.02,.06],OPEN=.45,LEAP=[.35,1.4],RAGE=[.5,.55,.35],CROWD=12,VG=[.95,.78],VI=[.30,.26],FAST=[[[-18.4,1.77],[-12.9,.52]],[[-16.5,1.8],[-10.6,1.3]]],
  LANCE=-2.5,THRUST=.72,BITE=1.4,OUT=[350,1500,2200];                                                   // where a giant stops and lifts his lance at the cannon, how long until it is there
 const px=new Float32Array(N),pz=new Float32Array(N),zone=new Uint8Array(N);
 const lineZ=x=>B[1]+(x-B[0])*(B[1]-A[1])/(B[0]-A[0]),                                                  // the slanting board
@@ -2086,7 +2086,7 @@ class Wheat{
   this.at=new Int32Array(N).fill(-1);this.free=[];for(let i=M-1;i>=0;i--)this.free.push(i);this.top=0;this.count=[0,0,0];
   this.dist=new Int32Array(N);this.q=new Int32Array(N);this.mark=new Int32Array(N);this.tick=0;
   this.x=1.08;this.tx=this.x;this.gun=1;this.cool=FIRST;this.runs=[];this.loose=[];this.lost=[0,0,0];this.bite=0;this.boss=null;this.downs=0;this.felled=0;this.opened=0;this.gate=true;
-  this.left=[Uint8Array.from({length:COLS[0]},(_,c)=>c<7?DEEP:DEEP-1),Uint8Array.from(DEEP2)];this.busyc=this.left.map((L,g)=>new Uint8Array(COLS[g]));this.open=[0,0];this.owe=[[],[],0];this.line=8.7;
+  this.left=[Uint8Array.from({length:COLS[0]},(_,c)=>c<4?DEEP:DEEP-1),Uint8Array.from(DEEP2)];this.busyc=this.left.map((L,g)=>new Uint8Array(COLS[g]));this.open=[0,0];this.owe=[[],[],0];this.line=8.7;
   for(const p of LIST)if(zone[p]===1&&pz[p]<-8.75+(rnd()-.5)*.2)this.born(0,p)}
  born(kind,p,x=px[p],z=pz[p],hold=0){const i=this.free.pop();if(i===undefined)return-1;if(i>=this.top)this.top=i+1;this.kind[i]=kind;this.pl[i]=p;this.at[p]=i;this.j[i]=this.rnd();this.mx[i]=x;this.mz[i]=z;this.cd[i]=DUEL*(.4+this.rnd()*.7);this.age[i]=0;this.busy[i]=0;this.push[i]=hold>0?1:0;this.hold[i]=hold;this.count[kind]++;return i}
  gone(i){this.count[this.kind[i]]--;this.at[this.pl[i]]=-1;this.kind[i]=255;this.pl[i]=-1;this.free.push(i)}
@@ -6098,8 +6098,8 @@ function guide(g,dt){const w=teach&&!DEMO&&g.state==='play'&&(playing||g.t<.1)?W
  // from the cannon sideways into the right lane, then up it
  const P=[[g.x,-.62],[lerp(g.x,tx,.5),-.80],[tx,-1.05],[tx,way<0?-1.75:-2.9]],L=[0];for(let i=1;i<4;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const all=L[3],n=Math.max(3,Math.min(7,Math.round(all/.42)));
  CHEV.forEach((m,i)=>{m.visible=!!way&&i<n;if(!m.visible)return;const u=((clock*.9+i)/n)%1,d=u*all;let k=1;while(k<3&&d>L[k])k++;const q=(d-L[k-1])/Math.max(1e-3,L[k]-L[k-1]),dx=P[k][0]-P[k-1][0],dz=P[k][1]-P[k-1][1];m.position.set(lerp(P[k-1][0],P[k][0],q),.02,lerp(P[k-1][1],P[k][1],q));m.rotation.y=Math.atan2(-dx,-dz);m.material.color.set(way<0?GOLD_:SKY_);m.material.opacity=Math.min(1,u*6,(1-u)*6)*.95*wayK})}
-const gauge=(()=>{const o=new THREE.Group(),w=2.18,box=(W,H,c,z,ro)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({color:c}));m.position.z=z;m.renderOrder=ro;o.add(m);return m};box(w+.09,.27,0x2a1206,0,1.3);const f=box(w,.18,0xffffff,.012,1.31);o.position.set(-2.41,1.36,LOW+.03);o.rotation.x=-.5;scene.add(o);let v=0,hot=0;
- return{o,clear(){v=hot=0;o.visible=false},step(g,dt){let to=0;const L=g.left[0];for(let c=0;c<L.length;c++)to=Math.max(to,1-L[c]/DEEP);if(to>v+.02&&to>(this.to||0))hot=1;this.to=to;v+=(to-v)*Math.min(1,dt*8);hot=Math.max(0,hot-dt*3);o.visible=to>0&&!g.opened&&!DEMO;f.scale.x=Math.max(.001,v);f.position.x=-w/2*(1-v);f.material.color.setRGB(1,lerp(.66,1,hot)+.14*v,lerp(.06,.85,hot));o.scale.setScalar(1+.07*hot)}}})();
+const gauge=(()=>{const o=new THREE.Group(),w=2.18,box=(W,H,c,z,ro)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({color:c}));m.position.z=z;m.renderOrder=ro;o.add(m);return m};box(w+.09,.27,0x2a1206,0,1.3);const f=box(w,.18,0xffffff,.012,1.31);o.position.set(-2.41,1.36,LOW+.03);o.rotation.x=-.5;scene.add(o);let v=0,hot=0,full=null;
+ return{o,clear(){v=hot=0;full=null;o.visible=false},step(g,dt){let to=0;const L=g.left[0];full=full||L.slice();for(let c=0;c<L.length;c++)to=Math.max(to,1-L[c]/full[c]);if(to>v+.02&&to>(this.to||0))hot=1;this.to=to;v+=(to-v)*Math.min(1,dt*8);hot=Math.max(0,hot-dt*3);o.visible=to>0&&!g.opened&&!DEMO;f.scale.x=Math.max(.001,v);f.position.x=-w/2*(1-v);f.material.color.setRGB(1,lerp(.66,1,hot)+.14*v,lerp(.06,.85,hot));o.scale.setScalar(1+.07*hot)}}})();
 let game,clock=0,camX=0,shake=0,recoil=0,stepT=0,tingT=0,fightT=0,marchT=0,snipT=0,lostR=0,lostB=0,wreck=0,hpWas=0,hurt=0,rest=0,cheer=0,seen=0;
 function build(){game=new Wheat(Math.random);clock=0;wreck=0;cheer=0;resize(asp);camera.updateProjectionMatrix();camX=.16*game.x+.05;shake=recoil=hurt=rest=0;lostR=lostB=0;redU.k.value=0;wave.visible=false;
  for(const b of BOARDS){b.on=0;b.o.visible=true}for(const q of TUFT)q.cut=q.g===0&&q.d<DEEP-game.left[0][q.c]?1:0;for(const q of[...LAVA,...RINGS]){q.t=9;q.m.visible=false}
@@ -6127,7 +6127,7 @@ function happen(e){const g=game;
  else if(e.k==='lose'){tune([392,349,294,220],'triangle',.1,.2,.4);finish(false)}}
 function giants(g,dt){const b=g.boss;hurt=Math.max(0,hurt-dt*7);rest-=dt;bar.s.visible=false;for(const f of FOES)f.t.begin();
  // the knight waits far up the road until the ogre is down
- if(!g.downs||b&&!b.big){const f=FOES[1];f.u=clock*.2;bend(f,POSE[1].walk(f.u),dt,9);f.t.put(0,0,lerp(-27,FROM[1],b&&b.st==='fall'?clamp(b.t/1.9,0,1):0),0,SIZE[1])}
+ if(!b&&g.downs<2||b&&!b.big){const f=FOES[1];f.u=clock*.2;bend(f,POSE[1].walk(f.u),dt,9);f.t.put(0,0,lerp(-27,FROM[1],b&&b.st==='fall'?clamp(b.t/1.9,0,1):0),0,SIZE[1])}
  if(b){const f=FOES[b.big],S=SIZE[b.big],P=POSE[b.big],up=RAISE[b.big];let pose,rate=11,y=0,grey=0,lift=0;
   if(b.hp<hpWas){hpWas=b.hp;if(rest<=0){hurt=1;rest=.30}}
   if(b.st==='fall'){pose=P.fall;rate=b.t<.12?3:7;grey=clamp(b.t*3,0,1);y=b.last?0:-Math.max(0,b.t-1.5)*1.6}
