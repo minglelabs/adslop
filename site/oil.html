@@ -540,8 +540,8 @@ const SND={
  take(n){if(!gap('take',.05))return;sfx(700*1.018**n,.05,'triangle',.11,1.06);sfx(150,.06,'sine',.16,.6)},
  put(n){if(!gap('put',.045))return;const f=620*1.05**Math.min(16,(SND.run=ac.currentTime-(SND.last||0)<.3?(SND.run||0)+1:0));SND.last=ac.currentTime;sfx(f,.05,'triangle',.11);sfx(f*1.5,.05,'triangle',.07,0,.03);sfx(170,.05,'sine',.12,.6)},
  sell(n){if(gap('sell',.06)){noise(.07,.12,1500,'bandpass',.7,.25);sfx(430,.08,'sine',.09,1.7,.2)}if(gap('joy',.9+Math.random()*1.3)){const k=.85+Math.random()*.4;voice([[0,300*k],[.35,560*k],[1,260*k]],.42,.05,OO,.1);if(Math.random()<.6)voice([[0,260*k],[.4,470*k],[1,230*k]],.4,.04,AH,.2)}},
- cash(){if(!gap('cash',.055))return;sfx(3200,.1,'sine',.045);sfx(5200,.08,'sine',.03);sfx(900,.04,'triangle',.05,1.3)},
- pay(q){if(!gap('pay',.05))return;noise(.05,.03,5200,'bandpass',1.4);sfx(360+620*q,.06,'triangle',.1,1.5)},
+ cash(){if(!gap('cash',.055))return;sfx(3200,.1,'sine',.08);sfx(5200,.08,'sine',.05);sfx(900,.04,'triangle',.08,1.3)},
+ pay(q){if(!gap('pay',.05))return;noise(.1,.03,5200,'bandpass',1.4);sfx(360+620*q,.06,'triangle',.18,1.5)},
  can(n){if(!gap('can',.07))return;sfx(260,.07,'sine',.1,.55);sfx(1150+Math.random()*120,.03,'square',.018)},
  hose(){sfx(300,.12,'sine',.12,2.2);noise(.06,.1,1800)},drop(){sfx(520,.12,'sine',.1,.5)},
  clean(){chord([784,988,1319],.055)},pad(){sfx(620,.09,'triangle',.08);sfx(930,.12,'triangle',.08,0,.07)},
@@ -550,10 +550,10 @@ const SND={
  build(){if(!gap('build',.1))return;sfx(120,.32,'sine',.34,.45);noise(.13,.28,700,'lowpass',.6);chord([1047,1319,1568,2093],.04,.06,.045,.4);if(S&&S.joy>1)for(let i=0;i<3;i++)voice([[0,420],[.3,640],[1,430]],.13,.07,AH,.35+i*.15)},
  big(){sfx(80,.7,'sine',.42,.4);noise(.2,.5,500,'lowpass',.6);noise(.06,.6,3800,'highpass',.5,.05);chord([523,784,1047,1319,1568],.055,.08,.06,.6);voice([[0,380],[.35,700],[1,400]],.5,.07,OO,.45)},
  down(){noise(.16,.5,420,'lowpass',.6);sfx(110,.4,'sine',.25,.4)},rise(){for(let i=0;i<14;i++)sfx(300+i*34,.05,'triangle',.06,1.3,i*.045);noise(.08,.7,1200)},
- alarm(p){sfx(282,.3,'sawtooth',.03+.03*p);sfx(564,.3,'square',.014+.012*p);sfx(283.5,.3,'square',.012)},warn(w){sfx(880,.11,'square',.022+.02*w);sfx(660,.13,'square',.022+.02*w,0,.12)},
+ alarm(p){sfx(282,.3,'sawtooth',.07+.08*p);sfx(564,.3,'square',.035+.03*p);sfx(283.5,.3,'square',.03)},warn(w){sfx(880,.11,'square',.035+.035*w);sfx(660,.13,'square',.035+.035*w,0,.12)},
  flood(){noise(.5,2.2,520,'lowpass',.5,0,.35);noise(.26,1.5,1700,'bandpass',.5);noise(.35,.14,3200,'highpass');sfx(70,1.5,'sine',.5,.5);voice([[0,420],[.3,760],[1,300]],.8,.1,AH,.25)},
  crash(){sfx(75,1,'sine',.45,.45);noise(.3,1.2,420,'lowpass',.6,.25);for(let i=0;i<26;i++){const t=.2+Math.random()*1.3;sfx(380+Math.random()*900,.09,'square',.022,.8,t);noise(.07,.05,1700+Math.random()*2500,'bandpass',2,t)}voice([[0,420],[.3,720],[1,280]],.7,.09,AH,.1)},
- clank(){if(gap('clank',.05)){sfx(420+Math.random()*700,.07,'square',.018,.8);noise(.05,.05,2400,'bandpass',2)}},
+ clank(){if(gap('clank',.05)){sfx(420+Math.random()*700,.07,'square',.03,.8);noise(.08,.05,2400,'bandpass',2)}},
  win(){chord([523,659,784,1047,1319],.07,.05,.09,.5);sfx(65,.8,'sine',.3,.6);for(let i=0;i<3;i++)voice([[0,300+i*60],[.35,620+i*70],[1,330]],.55,.045,OO,.35+i*.12)}};
 function sound(k,v){if(ac&&!DEMO&&playing&&!document.hidden)SND[k](v)}
 // the vacuum and the machine run on: one wind, one low tone, turned up and down
@@ -585,7 +585,7 @@ function tick(ts){const real=(ts-last)/1000||0,dt=Math.min(.05,real);last=ts;acc
  if(!endShown&&(game.state==='win'?game.over>(game.l<2?3.1:3.6):game.state==='lose'&&game.over>1.9))showEnd();requestAnimationFrame(tick)}
 let tag=null;
 function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=1.7;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+ try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=1.9;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
   if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
  try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
 for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
